@@ -6,8 +6,8 @@ import {
 } from '@hiva/contracts';
 import { apiGet } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
-import { exactCurrency, formatCurrency, formatNumber, localDigits, toLatinDigits } from '../../lib/format';
-import { Badge, Input, ProgressBar, cx, type Tone } from '../../components/ui';
+import { exactCurrency, formatCurrency, formatNumber, localDigits } from '../../lib/format';
+import { Badge, ProgressBar, cx, type Tone } from '../../components/ui';
 import { isEnglish, tr } from '../../i18n';
 
 /**
@@ -62,20 +62,8 @@ export const MoneyList = ({ rows, empty = '—' }: { rows: { currency: string; a
     ? <span className="text-ink-400">{empty}</span>
     : <span className="flex flex-col">{rows.filter((r) => Number(r.amount) !== 0).map((r) => <Money key={r.currency} value={r.amount} currency={r.currency} />)}</span>;
 
-/**
- * A sum typed as people type it — Persian digits, thousands separators — kept as the decimal string the
- * API takes, never a float. Shows its grouping as it is typed.
- */
-export function AmountInput({ value, onChange, placeholder, id, invalid, ...rest }: { value: string | null | undefined; onChange: (v: string) => void; placeholder?: string; id?: string; invalid?: boolean; 'aria-label'?: string }) {
-  const shown = value ? localDigits(value.replace(/\B(?=(\d{3})+(?!\d))/g, ',')) : '';
-  return (
-    <Input
-      id={id} inputMode="decimal" dir="ltr" className={cx('nums text-end', invalid && 'ring-rose-400')} placeholder={placeholder ?? '0'}
-      value={shown} aria-label={rest['aria-label']}
-      onChange={(e) => onChange(toLatinDigits(e.target.value).replace(/[^\d.]/g, '').replace(/^(\d*\.\d{0,2}).*$/, '$1'))}
-    />
-  );
-}
+/** The venues module's amount field is the app's own (components/AmountInput.tsx). */
+export { AmountInput } from '../../components/AmountInput';
 
 export function Completeness({ score, missing }: { score: number; missing?: string[] }) {
   const tone: Tone = score >= 100 ? 'success' : score >= 60 ? 'warning' : 'danger';

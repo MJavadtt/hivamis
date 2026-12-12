@@ -19,6 +19,7 @@ import { ProposalApprovalCard } from '../components/ClientApprovals';
 import { tr } from '../i18n';
 import { UnitTag } from '../components/UnitTag';
 import { SuggestedForms } from '../components/SuggestedForms';
+import { AmountInput } from '../components/AmountInput';
 
 /* ── Briefs ────────────────────────────────────────────────────────────── */
 
@@ -396,7 +397,7 @@ function PricingModal({ proposal, onClose }: { proposal: any; onClose: () => voi
         <br />{tr('طبق قانون ۱۲، قیمت فروش پس از ثبت باید توسط مقام مجاز تأیید شود.')}</p>
       <div className="space-y-4">
         <Field label={tr('قیمت فروش (ریال)')} required>
-          <Input type="number" value={salePrice} onChange={(e) => setSalePrice(e.target.value)} className="ltr" />
+          <AmountInput value={salePrice} onChange={(x) => setSalePrice(x)} />
         </Field>
         {price > 0 && (
           <div className="rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-800">{tr('حاشیه سود محاسبه‌شده:')}{' '}<strong className="nums">{tr('{0}٪', localDigits(margin.toFixed(1)))}</strong>

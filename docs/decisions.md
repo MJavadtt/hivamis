@@ -4171,3 +4171,31 @@ client page missing the client's leads, out-of-home projects, rentals and metro 
 the like). Keying those changes who `removeUser` may delete, so it waits for the owner's word. The server's
 flagged records (7 groups of same-named clients, 5 shared phones, 36 leads named like a client, 4 converted
 leads without one, 1 unit whose manager left) are the owner's to resolve on the review page.
+
+## ADR-137 — Every amount grouped by «,»; a calendar above every layer; a person picked from a list in a table
+
+**Context.** The owner (2026-11-21): «هر بخشی که شامل اعداد مبلغ دار است، برای اعداد , بذار» and «تقویم زیر
+سایر بخش ها میرود». The master engineering brief that followed (2026-12-12) adds that user-selection menus
+«fail to open».
+
+**Decision.**
+- **Display.** `persianNumber` parts thousands by «,» (۴,۴۰۰,۰۰۰٫۵), which reads clearly at every size; the
+  Persian «٬» from Hivamis task 10 was too faint. `formatCurrency` shows the full amount by default. It
+  abbreviates («۴٫۳ میلیارد ریال») only when a caller passes `compact` on purpose. The server's texts follow:
+  the estimate check and the budget alert give the exact amount through `pdf/fmt.num`, and two routing-rule
+  descriptions read «۵,۰۰۰,۰۰۰,۰۰۰ ریال».
+- **Entry.** `AmountInput` groups as the person types, takes Persian or Latin digits and a pasted «٬» or «,»,
+  and sends the plain decimal string. No float and no commas are ever stored. Every money field uses it,
+  form fields included; a cost impact keeps a leading minus.
+- **The calendar** is drawn on the page's top layer through a portal, fixed beside its field. It opens below
+  the field or above it, whichever has room, stays inside the window and follows the field when the page or a
+  dialog scrolls. Dialogs sit at z-70 and toasts at z-80; the calendar is z-75. Choosing a day does not close
+  the dialog it was opened from (`data-floating-layer`, honoured by `useDismissable`), and Escape closes the
+  calendar alone.
+- **Table fields.** A column is a field like any other. A «مسئول» column offered no list; it was a bare text
+  box. Unit and record columns were the same, and a money column took ungrouped digits. Each column now gets
+  the control the same field gets on its own. The table scrolls sideways instead of clipping, and the people
+  picker lists only active people (`GET /users?active=true`).
+
+**Not changed.** Values stored or exported keep their machine form: CSV and the accounting export are read by
+programs, not people.

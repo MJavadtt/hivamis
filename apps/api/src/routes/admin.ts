@@ -72,9 +72,11 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
   app.get('/users', { preHandler: [app.authenticate] }, async (req) => {
     const actor = actorFrom(req);
     const q = parse(paginationSchema, req.query);
-    const { unit, roleCode } = req.query as Record<string, string | undefined>;
+    const { unit, roleCode, active } = req.query as Record<string, string | undefined>;
     const where = {
       organizationId: actor.organizationId, deletedAt: null,
+      // A picker offers only people who can still do the work; the admin list shows everyone.
+      ...(active === 'true' ? { isActive: true } : {}),
       ...(unit ? { department: { code: unit } } : {}),
       ...(roleCode ? { roles: { some: { role: { code: roleCode } } } } : {}),
       ...(q.q ? { OR: [{ fullName: { contains: q.q, mode: 'insensitive' as const } }, { email: { contains: q.q, mode: 'insensitive' as const } }] } : {}),

@@ -23,6 +23,7 @@ import { PortalUsersCard } from '../components/PortalAdmin';
 import { BrandLibraryCard } from '../components/BrandLibrary';
 import { pair, tr, trx } from '../i18n';
 import { SuggestedForms } from '../components/SuggestedForms';
+import { AmountInput } from '../components/AmountInput';
 
 /** A contact's kind in words — the list showed MEETING as the API spells it (screen sweep, 2026-11-07). */
 const ACTIVITY_KINDS: Record<string, string> = { CALL: tr('تماس'), MEETING: tr('جلسه'), EMAIL: tr('ایمیل'), VISIT: tr('بازدید'), NOTE: tr('یادداشت') };
@@ -171,7 +172,7 @@ function LeadModal({ onClose }: { onClose: () => void }) {
           </div>
         )}
         <Field label={tr('ایمیل')}><Input type="email" value={form.email ?? ''} onChange={(e) => set('email', e.target.value)} className="ltr" /></Field>
-        <Field label={tr('ارزش تخمینی (ریال)')}><Input type="number" value={form.estimatedValue ?? ''} onChange={(e) => set('estimatedValue', e.target.value)} className="ltr" /></Field>
+        <Field label={tr('ارزش تخمینی (ریال)')}><AmountInput value={form.estimatedValue ?? ''} onChange={(x) => set('estimatedValue', x)} /></Field>
         <div className="sm:col-span-2">
           <span className="mb-1 flex items-center gap-1 text-xs font-medium text-ink-700">{tr('منبع ورودی')}{' '}<span className="text-rose-700">*</span></span>
           <LeadSourcePicker value={source} onChange={setSource} />
@@ -225,7 +226,7 @@ function ConvertModal({ lead, onClose }: { lead: any; onClose: () => void }) {
           </Select>
         </Field>
         <Field label={tr('عنوان فرصت')} required><Input value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
-        <Field label={tr('ارزش تخمینی (ریال)')}><Input type="number" value={value} onChange={(e) => setValue(e.target.value)} className="ltr" /></Field>
+        <Field label={tr('ارزش تخمینی (ریال)')}><AmountInput value={value} onChange={(x) => setValue(x)} /></Field>
       </div>
     </Modal>
   );

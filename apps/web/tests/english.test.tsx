@@ -69,7 +69,8 @@ describe('in English', () => {
   it('writes numbers, money and dates for an English reader', () => {
     expect(localDigits(1405)).toBe('1405');
     expect(formatNumber(1234567)).toBe('1,234,567');
-    expect(formatCurrency(4_300_000_000)).toBe('4.3 billion Rials');
+    expect(formatCurrency(4_300_000_000)).toBe('4,300,000,000 Rials');
+    expect(formatCurrency(4_300_000_000, true)).toBe('4.3 billion Rials');
     expect(formatCurrency(12_000, false)).toBe('12,000 Rials');
     expect(formatPercent(12.34)).toBe('12.3%');
     expect(formatDate('2026-10-03T08:00:00Z')).toBe('3 Oct 2026');

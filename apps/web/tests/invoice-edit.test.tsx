@@ -50,7 +50,7 @@ describe('Editing an invoice (ADR-110)', () => {
     const dialog = within(await screen.findByRole('dialog'));
     await waitFor(() => expect((dialog.getByLabelText('شماره') as HTMLInputElement).value).toBe('INV-1405-007'));
     await waitFor(() => expect(dialog.getByRole('option', { name: 'مشتری دورتر' })).toBeTruthy());
-    expect((dialog.getByLabelText('قیمت واحد') as HTMLInputElement).value).toBe('1000000');
+    expect((dialog.getByLabelText('قیمت واحد') as HTMLInputElement).value).toBe('۱,۰۰۰,۰۰۰');
     fireEvent.change(dialog.getByLabelText('قیمت واحد'), { target: { value: '1500000' } });
     fireEvent.change(dialog.getByLabelText('یادداشت'), { target: { value: 'تصحیح مبلغ' } });
     fireEvent.click(dialog.getByRole('button', { name: 'ذخیره' }));

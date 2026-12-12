@@ -16,6 +16,7 @@ import { WorkflowActions } from '../components/common';
 import { ReturnNote, StagePill } from '../components/WorkCard';
 import { Button, Checkbox, ErrorBlock, Field, Input, LoadingBlock, Select, Textarea, useToast } from '../components/ui';
 import { flow, isEnglish, tr } from '../i18n';
+import { AmountInput } from '../components/AmountInput';
 
 /**
  * A customer, from first contact to a brief sent for review (the owner's brief, 2026-11-02): register
@@ -432,7 +433,7 @@ function NewBrief({ opportunityId, customer, onDone }: { opportunityId: string; 
       <Field label={tr('برای چه کسانی؟')} hint={tr('مخاطب هدف')}><Textarea value={v.targetAudience} onChange={(e) => set('targetAudience', e.target.value)} rows={2} aria-label={tr('مخاطب هدف')} /></Field>
       <Field label={tr('چه کاری باید انجام شود؟')} hint={tr('محدودهٔ کار')}><Textarea value={v.scope} onChange={(e) => set('scope', e.target.value)} rows={2} aria-label={tr('محدودهٔ کار')} /></Field>
       <Field label={tr('چه چیزهایی تحویل داده می‌شود؟')} hint={tr('مثلاً: لوگو، تیزر ۳۰ ثانیه‌ای، بیلبورد')}><Textarea value={v.expectedDeliverables} onChange={(e) => set('expectedDeliverables', e.target.value)} rows={2} aria-label={tr('خروجی‌های مورد انتظار')} /></Field>
-      <Field label={tr('بودجه (ریال)')}><Input type="number" inputMode="decimal" value={v.budgetRange} onChange={(e) => set('budgetRange', e.target.value)} className="ltr" aria-label={tr('بودجه')} /></Field>
+      <Field label={tr('بودجه (ریال)')}><AmountInput value={v.budgetRange} onChange={(x) => set('budgetRange', x)} aria-label={tr('بودجه')} /></Field>
       <Field label={tr('تا کی؟')}><JalaliDateInput mode="date" value={v.desiredDeadline || null} onChange={(d) => set('desiredDeadline', d)} label={tr('مهلت مطلوب')} /></Field>
       <div className="sm:col-span-2">
         <fieldset>

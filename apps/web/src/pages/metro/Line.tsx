@@ -12,6 +12,7 @@ import { Money } from '../sites/shared';
 import { tr } from '../../i18n';
 import { LineEditor } from './Home';
 import { LineChip, MetroNav, kindFa, type Line, type Space, type Station, type Train, type Wagon } from './shared';
+import { AmountInput } from '../../components/AmountInput';
 
 interface LineDetail extends Omit<Line, 'stations' | 'trains'> { stations: Station[]; trains: Train[] }
 
@@ -208,7 +209,7 @@ function TemplateFields({ t, setT }: { t: Record<MetroSpaceKind, { n: string; p:
         <div key={k} className="grid grid-cols-[6rem_1fr_1fr] items-center gap-2">
           <span className="text-sm font-semibold">{kindFa(k)}</span>
           <Input value={t[k].n} onChange={(e) => setT({ ...t, [k]: { ...t[k], n: e.target.value } })} inputMode="numeric" className="ltr" aria-label={tr('تعداد {0}', kindFa(k))} placeholder={tr('تعداد')} />
-          <Input value={t[k].p} onChange={(e) => setT({ ...t, [k]: { ...t[k], p: e.target.value } })} inputMode="numeric" className="ltr" aria-label={tr('قیمت ماهانهٔ هر {0}', kindFa(k))} placeholder={tr('قیمت ماهانه (ریال)')} />
+          <AmountInput value={t[k].p} onChange={(x) => setT({ ...t, [k]: { ...t[k], p: x } })} aria-label={tr('قیمت ماهانهٔ هر {0}', kindFa(k))} placeholder={tr('قیمت ماهانه (ریال)')} />
         </div>
       ))}
     </div>
@@ -294,7 +295,7 @@ function SpaceEditor({ wagon, space, onClose }: { wagon: Wagon; space?: Space; o
         <Field label={tr('نوع')}><Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as MetroSpaceKind })}>{METRO_SPACE_KINDS.map((k) => <option key={k} value={k}>{kindFa(k)}</option>)}</Select></Field>
         <Field label={tr('عنوان')}><Input value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} /></Field>
         <Field label={tr('تعداد واحد')}><Input value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} inputMode="numeric" className="ltr" /></Field>
-        <Field label={tr('قیمت ماهانهٔ هر واحد (ریال)')}><Input value={f.monthlyPrice} onChange={(e) => setF({ ...f, monthlyPrice: e.target.value })} inputMode="numeric" className="ltr" /></Field>
+        <Field label={tr('قیمت ماهانهٔ هر واحد (ریال)')}><AmountInput value={f.monthlyPrice} onChange={(x) => setF({ ...f, monthlyPrice: x })} /></Field>
         <Field label={tr('عرض (سانتی‌متر)')}><Input value={f.widthCm} onChange={(e) => setF({ ...f, widthCm: e.target.value })} inputMode="numeric" className="ltr" /></Field>
         <Field label={tr('ارتفاع (سانتی‌متر)')}><Input value={f.heightCm} onChange={(e) => setF({ ...f, heightCm: e.target.value })} inputMode="numeric" className="ltr" /></Field>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.isActive} onChange={(e) => setF({ ...f, isActive: e.target.checked })} />{tr('فعال')}</label>

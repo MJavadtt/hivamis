@@ -3341,5 +3341,7 @@
   "رزروهای مترو": "Metro bookings",
   "اصلاح مطابق دلیل عدم تأیید": "Correct as the rejection reason says",
   "سرنخ را با دکمهٔ «تبدیل به فرصت» در فهرست سرنخ‌ها تبدیل کنید تا مشتری و فرصت فروشش هم‌زمان ساخته شوند.": "Convert the lead with «Convert to opportunity» in the leads list, so its client and opportunity are made with it.",
-  "از فرم تبدیل سرنخ (با مشتری و فرصت فروش) انجام شود": "Done through the lead conversion form (with client and opportunity)"
+  "از فرم تبدیل سرنخ (با مشتری و فرصت فروش) انجام شود": "Done through the lead conversion form (with client and opportunity)",
+  "مبلغ قرارداد بیش از ۵,۰۰۰,۰۰۰,۰۰۰ ریال باشد": "The contract amount is more than 5,000,000,000 Rials",
+  "هزینهٔ تخمینی بیش از ۵۰۰,۰۰۰,۰۰۰ ریال باشد": "The estimated cost is more than 500,000,000 Rials"
 }

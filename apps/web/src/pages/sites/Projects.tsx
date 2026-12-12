@@ -197,21 +197,21 @@ export function ProjectForm({ project, venueId, projectId, companyId, onClose, o
           <Field label={tr('مدل همکاری')}><Select value={p.cooperationCode} onChange={(e) => up({ cooperationCode: e.target.value })}><option value="">{tr('— برگزینید —')}</option>{opts.choices('COOPERATION').map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</Select></Field>
           <Field label={tr('آغاز قرارداد')}><JalaliDateInput value={p.contractStart} onChange={(v) => up({ contractStart: v })} label={tr('آغاز قرارداد')} /></Field>
           <Field label={tr('پایان قرارداد')}><JalaliDateInput value={p.contractEnd} onChange={(v) => up({ contractEnd: v })} label={tr('پایان قرارداد')} /></Field>
-          <Field label={tr('مبلغ ودیعه')}><AmountInput value={p.depositAmount} onChange={(v) => up({ depositAmount: v })} aria-label={tr('مبلغ ودیعه')} /></Field>
-          <Field label={tr('مبلغ اجاره')}><AmountInput value={p.rentAmount} onChange={(v) => up({ rentAmount: v })} aria-label={tr('مبلغ اجاره')} /></Field>
+          <Field label={tr('مبلغ ودیعه')}><AmountInput value={p.depositAmount} onChange={(x) => up({ depositAmount: x })} aria-label={tr('مبلغ ودیعه')} /></Field>
+          <Field label={tr('مبلغ اجاره')}><AmountInput value={p.rentAmount} onChange={(x) => up({ rentAmount: x })} aria-label={tr('مبلغ اجاره')} /></Field>
           <Field label={tr('دورهٔ اجاره')}><Select value={p.rentPeriod} onChange={(e) => up({ rentPeriod: e.target.value })}>{RENT_PERIODS.map((r) => <option key={r} value={r}>{pairLabel(RENT_PERIOD_LABELS, r)}</option>)}</Select></Field>
           <Field label={tr('سررسید اجاره (روز پس از آغاز دوره)')}><Input type="number" min={0} max={27} value={p.rentDueDay} onChange={(e) => up({ rentDueDay: Number(e.target.value) })} /></Field>
           <Field label={tr('نحوهٔ پرداخت اجاره')} hint={cheque(p.rentMethodCode) ? tr('شمارهٔ و تاریخ هر چک هنگام ثبت پرداخت پرسیده می‌شود.') : undefined}><Select value={p.rentMethodCode} onChange={(e) => up({ rentMethodCode: e.target.value })}><option value="">—</option>{methods.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</Select></Field>
           <Field label={tr('ارز')}><Select value={p.currency} onChange={(e) => up({ currency: e.target.value })}>{CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}</Select></Field>
-          <Field label={tr('شارژ ماهیانه')}><AmountInput value={p.chargeAmount} onChange={(v) => up({ chargeAmount: v })} aria-label={tr('شارژ ماهیانه')} /></Field>
+          <Field label={tr('شارژ ماهیانه')}><AmountInput value={p.chargeAmount} onChange={(x) => up({ chargeAmount: x })} aria-label={tr('شارژ ماهیانه')} /></Field>
           <Field label={tr('سررسید شارژ (روز پس از آغاز دوره)')}><Input type="number" min={0} max={27} value={p.chargeDueDay} onChange={(e) => up({ chargeDueDay: Number(e.target.value) })} /></Field>
           <Field label={tr('نحوهٔ پرداخت شارژ')}><Select value={p.chargeMethodCode} onChange={(e) => up({ chargeMethodCode: e.target.value })}><option value="">—</option>{methods.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</Select></Field>
         </div>
       </fieldset>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <Field label={tr('تاریخ برنامهٔ نصب')}><JalaliDateInput value={p.installPlannedAt} onChange={(v) => up({ installPlannedAt: v })} label={tr('تاریخ برنامهٔ نصب')} /></Field>
-        <Field label={tr('هزینهٔ نصب')}><AmountInput value={p.installCost} onChange={(v) => up({ installCost: v })} aria-label={tr('هزینهٔ نصب')} /></Field>
-        <Field label={tr('هزینهٔ حمل و نقل')}><AmountInput value={p.transportCost} onChange={(v) => up({ transportCost: v })} aria-label={tr('هزینهٔ حمل و نقل')} /></Field>
+        <Field label={tr('هزینهٔ نصب')}><AmountInput value={p.installCost} onChange={(x) => up({ installCost: x })} aria-label={tr('هزینهٔ نصب')} /></Field>
+        <Field label={tr('هزینهٔ حمل و نقل')}><AmountInput value={p.transportCost} onChange={(x) => up({ transportCost: x })} aria-label={tr('هزینهٔ حمل و نقل')} /></Field>
         <div className="sm:col-span-3"><Field label={tr('یادداشت')}><Textarea value={p.notes} onChange={(e) => up({ notes: e.target.value })} /></Field></div>
       </div>
     </Modal>
@@ -412,9 +412,9 @@ function NegotiationForm({ p, onClose }: { p: Project; onClose: () => void }) {
         <Field label={tr('نوع')}><Select value={n.channel} onChange={(e) => up({ channel: e.target.value })}>{NEGOTIATION_CHANNELS.map((c) => <option key={c} value={c}>{pairLabel(NEGOTIATION_LABELS, c)}</option>)}</Select></Field>
         <Field label={tr('نتیجه')}><Select value={n.outcome} onChange={(e) => up({ outcome: e.target.value })}>{NEGOTIATION_OUTCOMES.map((c) => <option key={c} value={c}>{pairLabel(NEGOTIATION_LABELS, c)}</option>)}</Select></Field>
         <div className="sm:col-span-3"><Field label={tr('خلاصهٔ گفت‌وگو')} required><Textarea value={n.summary} onChange={(e) => up({ summary: e.target.value })} /></Field></div>
-        <Field label={tr('اجارهٔ پیشنهادی')}><AmountInput value={n.proposedRent} onChange={(v) => up({ proposedRent: v })} aria-label={tr('اجارهٔ پیشنهادی')} /></Field>
-        <Field label={tr('ودیعهٔ پیشنهادی')}><AmountInput value={n.proposedDeposit} onChange={(v) => up({ proposedDeposit: v })} aria-label={tr('ودیعهٔ پیشنهادی')} /></Field>
-        <Field label={tr('شارژ پیشنهادی')}><AmountInput value={n.proposedCharge} onChange={(v) => up({ proposedCharge: v })} aria-label={tr('شارژ پیشنهادی')} /></Field>
+        <Field label={tr('اجارهٔ پیشنهادی')}><AmountInput value={n.proposedRent} onChange={(x) => up({ proposedRent: x })} aria-label={tr('اجارهٔ پیشنهادی')} /></Field>
+        <Field label={tr('ودیعهٔ پیشنهادی')}><AmountInput value={n.proposedDeposit} onChange={(x) => up({ proposedDeposit: x })} aria-label={tr('ودیعهٔ پیشنهادی')} /></Field>
+        <Field label={tr('شارژ پیشنهادی')}><AmountInput value={n.proposedCharge} onChange={(x) => up({ proposedCharge: x })} aria-label={tr('شارژ پیشنهادی')} /></Field>
         <div className="sm:col-span-3"><Field label={tr('سایر هزینه‌ها یا امتیازها')}><Input value={n.otherTerms} onChange={(e) => up({ otherTerms: e.target.value })} /></Field></div>
         <div className="sm:col-span-3">
           <span className="mb-1 block text-xs font-bold text-ink-700">{tr('حاضران از مکان')}</span>
@@ -547,9 +547,9 @@ function ContractVersionForm({ p, amendment, onClose }: { p: Project; amendment:
         <div className="sm:col-span-2"><Field label={tr('یادداشت')}><Textarea value={c.notes} onChange={(e) => setC({ ...c, notes: e.target.value })} /></Field></div>
         {amendment ? <>
           <p className="text-xs text-ink-600 sm:col-span-2">{tr('آنچه الحاقیه تغییر می‌دهد؛ با تأیید، شرایط پروژه می‌شود و جدول اجاره باید دوباره ساخته شود.')}</p>
-          <Field label={tr('اجاره')}><AmountInput value={c.rentAmount} onChange={(v) => setC({ ...c, rentAmount: v })} aria-label={tr('اجاره')} /></Field>
-          <Field label={tr('شارژ ماهیانه')}><AmountInput value={c.chargeAmount} onChange={(v) => setC({ ...c, chargeAmount: v })} aria-label={tr('شارژ ماهیانه')} /></Field>
-          <Field label={tr('ودیعه')}><AmountInput value={c.depositAmount} onChange={(v) => setC({ ...c, depositAmount: v })} aria-label={tr('ودیعه')} /></Field>
+          <Field label={tr('اجاره')}><AmountInput value={c.rentAmount} onChange={(x) => setC({ ...c, rentAmount: x })} aria-label={tr('اجاره')} /></Field>
+          <Field label={tr('شارژ ماهیانه')}><AmountInput value={c.chargeAmount} onChange={(x) => setC({ ...c, chargeAmount: x })} aria-label={tr('شارژ ماهیانه')} /></Field>
+          <Field label={tr('ودیعه')}><AmountInput value={c.depositAmount} onChange={(x) => setC({ ...c, depositAmount: x })} aria-label={tr('ودیعه')} /></Field>
           <Field label={tr('پایان قرارداد')}><JalaliDateInput value={c.contractEnd} onChange={(v) => setC({ ...c, contractEnd: v })} label={tr('پایان قرارداد')} /></Field>
         </> : <p className="text-xs text-ink-600 sm:col-span-2">{tr('شرایط فعلی پروژه در این نسخه ثبت می‌شود.')}</p>}
       </div>
@@ -600,8 +600,8 @@ function Installation({ p, open }: { p: Project; open: boolean }) {
         <Field label={tr('تاریخ برنامهٔ نصب')}><JalaliDateInput value={inst.installPlannedAt} disabled={!editable} onChange={(v) => setInst({ ...inst, installPlannedAt: v })} label={tr('تاریخ برنامهٔ نصب')} /></Field>
         <Field label={tr('تاریخ واقعی نصب')}><JalaliDateInput value={inst.installedAt} disabled={!editable} onChange={(v) => setInst({ ...inst, installedAt: v })} label={tr('تاریخ واقعی نصب')} /></Field>
         <Field label={tr('مدت نصب (روز)')}><Input type="number" min={0} disabled={!editable} value={inst.installDays} onChange={(e) => setInst({ ...inst, installDays: e.target.value })} /></Field>
-        <Field label={tr('هزینهٔ نصب')}><AmountInput value={inst.installCost} onChange={(v) => setInst({ ...inst, installCost: v })} aria-label={tr('هزینهٔ نصب')} /></Field>
-        <Field label={tr('هزینهٔ حمل و نقل')}><AmountInput value={inst.transportCost} onChange={(v) => setInst({ ...inst, transportCost: v })} aria-label={tr('هزینهٔ حمل و نقل')} /></Field>
+        <Field label={tr('هزینهٔ نصب')}><AmountInput value={inst.installCost} onChange={(x) => setInst({ ...inst, installCost: x })} aria-label={tr('هزینهٔ نصب')} /></Field>
+        <Field label={tr('هزینهٔ حمل و نقل')}><AmountInput value={inst.transportCost} onChange={(x) => setInst({ ...inst, transportCost: x })} aria-label={tr('هزینهٔ حمل و نقل')} /></Field>
         <Field label={tr('وضعیت نصب')}><div className="pt-2"><StateBadge state={p.installStatus} /></div></Field>
         <div className="sm:col-span-3"><Field label={tr('تأخیرها، استثناها و اقدام اصلاحی')}><Textarea disabled={!editable} value={inst.installNotes} onChange={(e) => setInst({ ...inst, installNotes: e.target.value })} /></Field></div>
         {editable && <div className="sm:col-span-3"><Button size="sm" variant="primary" onClick={() => void run(() => apiPatch(`/site-projects/${p.id}`, {
@@ -668,7 +668,7 @@ function Installation({ p, open }: { p: Project; open: boolean }) {
             <Field label={tr('عرض')}><Input type="number" min={0} value={counter.widthCm ?? ''} onChange={(e) => setCounter({ ...counter, widthCm: e.target.value ? Number(e.target.value) : null })} /></Field>
             <Field label={tr('عمق')}><Input type="number" min={0} value={counter.depthCm ?? ''} onChange={(e) => setCounter({ ...counter, depthCm: e.target.value ? Number(e.target.value) : null })} /></Field>
             <Field label={tr('ارتفاع')}><Input type="number" min={0} value={counter.heightCm ?? ''} onChange={(e) => setCounter({ ...counter, heightCm: e.target.value ? Number(e.target.value) : null })} /></Field>
-            <Field label={tr('هزینهٔ ساخت هر عدد')}><AmountInput value={counter.unitCost ?? ''} onChange={(v) => setCounter({ ...counter, unitCost: v })} aria-label={tr('هزینهٔ ساخت هر عدد')} /></Field>
+            <Field label={tr('هزینهٔ ساخت هر عدد')}><AmountInput value={counter.unitCost ?? ''} onChange={(x) => setCounter({ ...counter, unitCost: x })} aria-label={tr('هزینهٔ ساخت هر عدد')} /></Field>
             <div className="sm:col-span-2"><Field label={tr('مشخصات یا حجم‌های قابل استفاده')}><Input value={counter.specs ?? ''} onChange={(e) => setCounter({ ...counter, specs: e.target.value })} /></Field></div>
           </div>
         </Modal>

@@ -23,6 +23,7 @@ import { Outbox } from '../components/Outbox';
 import { enqueue, newKey } from '../lib/outbox';
 import { evaluateRouting, buildStages, type ApprovalStage, type ResolvedStage, type RoutingRule } from '@hiva/contracts';
 import { flow, loc, tr } from '../i18n';
+import { AmountInput } from '../components/AmountInput';
 
 /** Doc_H unit codes → Persian names, so routing reads as language rather than symbols. */
 const DEPT_FA: Record<string, string> = {
@@ -375,7 +376,9 @@ export function FormField({ field, value, onChange, error, writeKind }: {
     case 'percent':
       return (
         <Field label={t(field, "label")} {...common} hint={field.type === 'currency' ? tr('مبلغ به ریال') : common.hint}>
-          <Input type="number" value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)} className="ltr" />
+          {field.type === 'percent'
+            ? <Input type="number" value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)} className="ltr" />
+            : <AmountInput allowNegative={field.type === 'number'} value={(value as string) ?? ''} onChange={onChange} />}
         </Field>
       );
     case 'date':
@@ -505,6 +508,38 @@ function AttachmentField({ label, value, onChange, error }: { label: string; val
   );
 }
 
+/**
+ * One cell of a table field. A column is a field like any other, so it gets the control the same field
+ * gets on its own (2026-12-12): a person from the staff list, a unit, a record, an amount grouped by
+ * «,». Before, only a choice and a date had their own control — a «مسئول» column was a bare text box
+ * with no list to open, and a sum went in ungrouped.
+ */
+function TableCell({ column: c, value, onChange }: { column: FieldDef; value: unknown; onChange: (v: unknown) => void }) {
+  const text = String(value ?? '');
+  switch (c.type) {
+    case 'select':
+      return (
+        <Select value={text} onChange={(e) => onChange(e.target.value)} className="py-1 text-xs" aria-label={loc(c, 'label')}>
+          <option value="">—</option>
+          {c.options?.map((o) => <option key={o.value} value={o.value}>{loc(o, 'label')}</option>)}
+        </Select>
+      );
+    case 'date':
+      return <JalaliDateInput mode="date" value={text} onChange={onChange} label={loc(c, 'label')} />;
+    case 'user':
+      return <UserSelect value={text} onChange={onChange} label={loc(c, 'label')} />;
+    case 'department':
+      return <DepartmentSelect value={text} onChange={onChange} />;
+    case 'entityRef':
+      return <EntitySelect entity={c.entity!} value={text} onChange={onChange} />;
+    case 'currency':
+    case 'number':
+      return <AmountInput value={text} onChange={onChange} allowNegative={c.type === 'number'} className="py-1 text-xs" aria-label={loc(c, 'label')} />;
+    default:
+      return <Input value={text} onChange={(e) => onChange(e.target.value)} className="py-1 text-xs" aria-label={loc(c, 'label')} />;
+  }
+}
+
 function TableField({ field, value, onChange, error }: {
   field: FieldDef; value: Record<string, unknown>[]; onChange: (v: unknown) => void; error?: string;
 }) {
@@ -517,8 +552,8 @@ function TableField({ field, value, onChange, error }: {
 
   return (
     <Field label={t(field, "label")} error={error}>
-      <div className="overflow-hidden rounded-lg ring-1 ring-inset ring-ink-300">
-        <table className="w-full text-xs">
+      <div className="overflow-x-auto rounded-lg ring-1 ring-inset ring-ink-300">
+        <table className="w-full min-w-[36rem] text-xs">
           <thead className="bg-ink-50">
             <tr>
               {field.columns?.map((c) => (
@@ -532,31 +567,7 @@ function TableField({ field, value, onChange, error }: {
               <tr key={i} className="border-t border-ink-100">
                 {field.columns?.map((c) => (
                   <td key={c.key} className="p-1">
-                    {c.type === 'select' ? (
-                      <Select
-                        value={String(row[c.key] ?? '')}
-                        onChange={(e) => setCell(i, c.key, e.target.value)}
-                        className="py-1 text-xs"
-                      >
-                        <option value="">—</option>
-                        {c.options?.map((o) => <option key={o.value} value={o.value}>{loc(o, 'label')}</option>)}
-                      </Select>
-                    ) : (
-                      c.type === 'date' ? (
-                        <JalaliDateInput
-                          mode="date"
-                          value={String(row[c.key] ?? '')}
-                          onChange={(v) => setCell(i, c.key, v)}
-                        />
-                      ) : (
-                        <Input
-                          type={['number', 'currency'].includes(c.type) ? 'number' : 'text'}
-                          value={String(row[c.key] ?? '')}
-                          onChange={(e) => setCell(i, c.key, e.target.value)}
-                          className={cx('py-1 text-xs', ['number', 'currency'].includes(c.type) && 'ltr')}
-                        />
-                      )
-                    )}
+                    <TableCell column={c} value={row[c.key]} onChange={(v) => setCell(i, c.key, v)} />
                   </td>
                 ))}
                 <td className="p-1 text-center">
@@ -592,12 +603,12 @@ function DepartmentSelect({ value, onChange }: { value: string; onChange: (v: st
 }
 
 /** Exported for the minutes dialog (roadmap #23): one people picker, not two. */
-export function UserSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function UserSelect({ value, onChange, label }: { value: string; onChange: (v: string) => void; label?: string }) {
   const { data } = useQuery<{ items: { id: string; fullName: string; department: { nameFa: string } | null }[] }>({
-    queryKey: ['/users', 'picker'], queryFn: () => apiGet('/users', { pageSize: 200 }), staleTime: 300_000,
+    queryKey: ['/users', 'picker'], queryFn: () => apiGet('/users', { pageSize: 200, active: 'true' }), staleTime: 300_000,
   });
   return (
-    <Select value={value} onChange={(e) => onChange(e.target.value)}>
+    <Select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
       <option value="">{tr('— انتخاب کاربر —')}</option>
       {data?.items.map((u) => (
         <option key={u.id} value={u.id}>

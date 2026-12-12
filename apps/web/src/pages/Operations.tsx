@@ -15,7 +15,7 @@ import { PdfBundleButton } from '../components/PdfBundleButton';
 import { REVISION_REASON_LABELS, stateLabelFa } from '@hiva/contracts';
 import { useAction } from '../hooks/queries';
 import {
-  Badge, Button, Card, DescRow, EmptyState, ErrorBlock, Field, Input, LoadingBlock,
+  Badge, Button, Card, DescRow, EmptyState, ErrorBlock, Field, LoadingBlock,
   Modal, ProgressBar, Select, StateBadge, StatTile, Table, Td, Textarea, Th, Tr, cx,
 } from '../components/ui';
 import { daysFromNow, formatCurrency, formatDate, formatRelative, localDigits } from '../lib/format';
@@ -27,6 +27,7 @@ import { tr, trx } from '../i18n';
 import { UnitTag } from '../components/UnitTag';
 import { PersonLink } from './People';
 import { SuggestedForms } from '../components/SuggestedForms';
+import { AmountInput } from '../components/AmountInput';
 
 const UNITS = [
   { value: 'ST', label: tr('استراتژی') }, { value: 'CR', label: tr('ایده و اجرا') },
@@ -422,9 +423,9 @@ function CostModal({ workOrder, onClose }: { workOrder: any; onClose: () => void
     >
       <p className="mb-4 rounded-lg bg-ink-50 px-3 py-2 text-xs text-ink-600">{tr('قانون ۱۲ — واحد اجرایی فقط قیمت تمام‌شده را اعلام می‌کند. تعیین قیمت فروش در فرآیند Pricing و توسط نقش‌های مجاز انجام می‌شود.')}</p>
       <div className="space-y-4">
-        <Field label={tr('هزینه داخلی (ریال)')} required><Input type="number" value={internal} onChange={(e) => setInternal(e.target.value)} className="ltr" /></Field>
+        <Field label={tr('هزینه داخلی (ریال)')} required><AmountInput value={internal} onChange={(x) => setInternal(x)} /></Field>
         <div className="grid grid-cols-[1fr_12rem] gap-3">
-          <Field label={tr('هزینه خارجی')} hint={tr('رسانهٔ خارجی، لایسنس یا فریلنسر خارجی را به ارز خودش وارد کنید')}><Input type="number" value={external} onChange={(e) => setExternal(e.target.value)} className="ltr" aria-label={tr('هزینه خارجی')} /></Field>
+          <Field label={tr('هزینه خارجی')} hint={tr('رسانهٔ خارجی، لایسنس یا فریلنسر خارجی را به ارز خودش وارد کنید')}><AmountInput value={external} onChange={(x) => setExternal(x)} aria-label={tr('هزینه خارجی')} /></Field>
           <Field label={tr('ارز هزینهٔ خارجی')}><CurrencySelect value={externalCurrency} onChange={setExternalCurrency} label={tr('ارز هزینهٔ خارجی')} /></Field>
         </div>
         <FxPreview currency={externalCurrency} amount={Number(external || 0)} on={null} />
@@ -655,12 +656,12 @@ function ImpactModal({ change, onClose }: { change: any; onClose: () => void }) 
         {IMPACT_FIELDS.map((f) => (
           <Field key={f.key} label={f.label} required>
             {f.type === 'number'
-              ? <Input type="number" value={values[f.key]} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))} className="ltr" />
+              ? <AmountInput allowNegative value={values[f.key]} onChange={(x) => setValues((v) => ({ ...v, [f.key]: x }))} />
               : <Textarea rows={2} value={values[f.key]} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))} />}
           </Field>
         ))}
         <Field label={tr('قیمت پیشنهادی به مشتری (ریال)')}>
-          <Input type="number" value={values.proposedPrice} onChange={(e) => setValues((v) => ({ ...v, proposedPrice: e.target.value }))} className="ltr" />
+          <AmountInput value={values.proposedPrice} onChange={(x) => setValues((v) => ({ ...v, proposedPrice: x }))} />
         </Field>
       </div>
     </Modal>

@@ -15,6 +15,7 @@ import { WorkflowActions } from '../components/common';
 import { ReturnNote, StagePill } from '../components/WorkCard';
 import { Button, EmptyState, ErrorBlock, Field, Input, LoadingBlock, Select, Textarea, useToast } from '../components/ui';
 import { isEnglish, trx, tr } from '../i18n';
+import { AmountInput } from '../components/AmountInput';
 
 /**
  * Account's part of a sale, step by step (the owner's brief, 2026-11-02): review the brief, open the
@@ -296,7 +297,7 @@ function StartWork({ brief: b, companyId, project, hasProposal, onDone }: { brie
     <div className="grid gap-3 rounded-lg bg-ink-50/60 p-3 sm:grid-cols-2" data-testid="start-work">
       {!project && <>
         <Field label={tr('نام پروژه')} required><Input value={v.name} onChange={(e) => set('name', e.target.value)} aria-label={tr('نام پروژه')} /></Field>
-        <Field label={tr('بودجه (ریال)')}><Input type="number" value={v.plannedBudget} onChange={(e) => set('plannedBudget', e.target.value)} className="ltr" aria-label={tr('بودجهٔ پروژه')} /></Field>
+        <Field label={tr('بودجه (ریال)')}><AmountInput value={v.plannedBudget} onChange={(x) => set('plannedBudget', x)} aria-label={tr('بودجهٔ پروژه')} /></Field>
         <Field label={tr('شروع')}><JalaliDateInput mode="date" value={v.plannedStart} onChange={(d) => set('plannedStart', d)} label={tr('شروع پروژه')} /></Field>
         <Field label={tr('پایان')}><JalaliDateInput mode="date" value={v.plannedEnd || null} onChange={(d) => set('plannedEnd', d)} label={tr('پایان پروژه')} /></Field>
         <div className="sm:col-span-2"><Field label={tr('هدف پروژه')}><Textarea value={v.objective} onChange={(e) => set('objective', e.target.value)} rows={2} aria-label={tr('هدف پروژه')} /></Field></div>

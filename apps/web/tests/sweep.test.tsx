@@ -23,12 +23,13 @@ afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe('Numbers as Persian writes them', () => {
   it('uses «٫» for the decimal point and «٬» between thousands, and leaves an address alone', () => {
-    expect(persianNumber('4,400,000.5')).toBe('۴٬۴۰۰٬۰۰۰٫۵');
+    expect(persianNumber('4,400,000.5')).toBe('۴,۴۰۰,۰۰۰٫۵');
     expect(persianNumber('12.5')).toBe('۱۲٫۵');
     expect(persianNumber('192.168.1.10')).toBe('۱۹۲.۱۶۸.۱.۱۰');
     expect(persianNumber('1405/07/13')).toBe('۱۴۰۵/۰۷/۱۳');
-    expect(formatNumber(4400000)).toBe('۴٬۴۰۰٬۰۰۰');
-    expect(formatCurrency(4_300_000_000)).toBe('۴٫۳ میلیارد ریال');
+    expect(formatNumber(4400000)).toBe('۴,۴۰۰,۰۰۰');
+    expect(formatCurrency(4_300_000_000)).toBe('۴,۳۰۰,۰۰۰,۰۰۰ ریال');
+    expect(formatCurrency(4_300_000_000, true)).toBe('۴٫۳ میلیارد ریال');
   });
 });
 

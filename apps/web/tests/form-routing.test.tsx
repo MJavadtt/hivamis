@@ -12,7 +12,7 @@ const routing = {
     { key: 'scaleBand', labelFa: 'اشل', type: 'select', options: [{ value: 'L', labelFa: 'بزرگ' }] },
   ],
   rules: [{
-    id: 'contract.large-value', whenFa: 'مبلغ قرارداد بیش از ۵٬۰۰۰٬۰۰۰٬۰۰۰ ریال باشد',
+    id: 'contract.large-value', whenFa: 'مبلغ قرارداد بیش از ۵,۰۰۰,۰۰۰,۰۰۰ ریال باشد',
     describedFa: '«مبلغ قرارداد» بزرگ‌تر از 5000000000 باشد',
     when: { field: 'contractValue', op: 'gt', value: 5_000_000_000 },
     addApprovers: ['LEGAL_MANAGER', 'CEO'], source: 'DEFAULT',

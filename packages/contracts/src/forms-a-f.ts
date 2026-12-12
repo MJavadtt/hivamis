@@ -359,7 +359,7 @@ export const FORMS_A_F: readonly FormDef[] = [
     ],
     routing: [
       {
-        id: 'outsource.costly', whenFa: 'هزینهٔ تخمینی بیش از ۵۰۰٬۰۰۰٬۰۰۰ ریال باشد',
+        id: 'outsource.costly', whenFa: 'هزینهٔ تخمینی بیش از ۵۰۰,۰۰۰,۰۰۰ ریال باشد',
         when: { field: 'estimatedCost', op: 'gt', value: 500_000_000 },
         addApprovers: ['CEO'], notifyRoles: ['FINANCE_MANAGER'], source: 'DEFAULT',
       },
@@ -652,7 +652,7 @@ export const FORMS_A_F: readonly FormDef[] = [
     ],
     routing: [
       {
-        id: 'contract.large-value', whenFa: 'مبلغ قرارداد بیش از ۵٬۰۰۰٬۰۰۰٬۰۰۰ ریال باشد',
+        id: 'contract.large-value', whenFa: 'مبلغ قرارداد بیش از ۵,۰۰۰,۰۰۰,۰۰۰ ریال باشد',
         when: { field: 'contractValue', op: 'gt', value: 5_000_000_000 },
         addApprovers: ['LEGAL_MANAGER', 'CEO'], source: 'DEFAULT',
       },

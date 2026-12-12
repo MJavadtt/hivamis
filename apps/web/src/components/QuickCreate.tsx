@@ -14,6 +14,7 @@ import { useAuth, useSystemAdmin } from '../lib/auth';
 import { JalaliDateInput } from './JalaliDateInput';
 import { Button, Checkbox, Field, IconPencil, IconPlus, Input, LoadingBlock, Modal, Select, Textarea, useToast } from './ui';
 import { isEnglish, tr, trx } from '../i18n';
+import { AmountInput } from './AmountInput';
 
 /**
  * Adding any record from anywhere — the system administrator's (the owner's instruction, 2026-10-28:
@@ -206,7 +207,7 @@ function FieldControl({ f, value, set }: { f: FieldSpec; value: unknown; set: (k
   const label = labelOf(f.key);
   switch (f.kind) {
     case 'long': return <Textarea value={(value as string) ?? ''} onChange={(e) => set(f.key, e.target.value)} />;
-    case 'number': return <Input type="number" inputMode="decimal" value={(value as string) ?? ''} onChange={(e) => set(f.key, e.target.value)} />;
+    case 'number': return <AmountInput allowNegative value={(value as string | number) ?? ''} onChange={(x) => set(f.key, x)} aria-label={label} />;
     case 'date': return <JalaliDateInput value={(value as string) ?? ''} onChange={(d) => set(f.key, d)} label={label} />;
     case 'bool': return <Checkbox label={label} checked={!!value} onChange={(e) => set(f.key, e.target.checked)} />;
     case 'enum': return (

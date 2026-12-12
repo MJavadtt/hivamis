@@ -237,7 +237,7 @@ function PaymentForm({ project: p, obligations, balances, purpose, preset, onClo
     <Modal open wide onClose={onClose} title={pairLabel(PAYMENT_PURPOSE_LABELS, purpose)}
       footer={<><Button onClick={onClose}>{tr('انصراف')}</Button><Button variant="primary" loading={busy} disabled={!f.amount || !f.methodCode || (cheque && !f.chequeNumber)} onClick={() => void save()}>{tr('ثبت پرداخت')}</Button></>}>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Field label={tr('مبلغ')} required><AmountInput value={f.amount} onChange={(v) => setF({ ...f, amount: v })} aria-label={tr('مبلغ')} /></Field>
+        <Field label={tr('مبلغ')} required><AmountInput value={f.amount} onChange={(x) => setF({ ...f, amount: x })} aria-label={tr('مبلغ')} /></Field>
         <Field label={tr('تاریخ پرداخت')} required><JalaliDateInput value={f.paidAt} onChange={(v) => setF({ ...f, paidAt: v })} label={tr('تاریخ پرداخت')} /></Field>
         <Field label={tr('نحوهٔ پرداخت')} required><Select value={f.methodCode} onChange={(e) => setF({ ...f, methodCode: e.target.value })}><option value="">—</option>{opts.choices('PAYMENT_METHOD').map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</Select></Field>
         <Field label={tr('شمارهٔ پیگیری / مرجع')}><Input value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} /></Field>
@@ -256,7 +256,7 @@ function PaymentForm({ project: p, obligations, balances, purpose, preset, onClo
               <thead className="bg-ink-50/60"><tr><Th>{tr('قلم')}</Th><Th>{tr('سررسید')}</Th><Th>{tr('مانده')}</Th><Th>{tr('این پرداخت')}</Th></tr></thead>
               <tbody>{open.map((o) => (
                 <Tr key={o.id}><Td>{kindLabel(o.kind)}<span className="block text-xs text-ink-500">{o.description ?? period(o)}</span></Td><Td>{formatDate(o.dueDate)}</Td><Td><Money value={o.outstanding} currency={p.currency} exact /></Td>
-                  <Td><AmountInput value={pick[o.id] ?? ''} onChange={(v) => setPick({ ...pick, [o.id]: v })} aria-label={tr('مبلغ برای {0}', kindLabel(o.kind))} /></Td></Tr>
+                  <Td><AmountInput value={pick[o.id] ?? ''} onChange={(x) => setPick({ ...pick, [o.id]: x })} aria-label={tr('مبلغ برای {0}', kindLabel(o.kind))} /></Td></Tr>
               ))}</tbody>
             </Table>
           )}
@@ -283,7 +283,7 @@ function ObligationForm({ project: p, onClose }: { project: Project; onClose: ()
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={tr('نوع')}><Select value={o.kind} onChange={(e) => setO({ ...o, kind: e.target.value })}>{OBLIGATION_KINDS.map((k) => <option key={k} value={k}>{kindLabel(k)}</option>)}</Select></Field>
         <Field label={tr('دستهٔ هزینه')}><Select value={o.categoryCode} onChange={(e) => setO({ ...o, categoryCode: e.target.value })}><option value="">—</option>{opts.choices('CHARGE_CATEGORY').map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</Select></Field>
-        <Field label={tr('مبلغ')} required><AmountInput value={o.amount} onChange={(v) => setO({ ...o, amount: v })} aria-label={tr('مبلغ')} /></Field>
+        <Field label={tr('مبلغ')} required><AmountInput value={o.amount} onChange={(x) => setO({ ...o, amount: x })} aria-label={tr('مبلغ')} /></Field>
         <Field label={tr('سررسید')} required><JalaliDateInput value={o.dueDate} onChange={(v) => setO({ ...o, dueDate: v })} label={tr('سررسید')} /></Field>
         <div className="sm:col-span-2"><Field label={tr('شرح')}><Input value={o.description} onChange={(e) => setO({ ...o, description: e.target.value })} /></Field></div>
       </div>
@@ -306,7 +306,7 @@ function DeductionForm({ project: p, obligations, remaining, onClose }: { projec
     <Modal open onClose={onClose} title={tr('کسر از ودیعه')} footer={<><Button onClick={onClose}>{tr('انصراف')}</Button><Button variant="primary" disabled={!d.amount || d.reason.trim().length < 3} onClick={() => void save()}>{tr('ثبت')}</Button></>}>
       <div className="space-y-3">
         <p className="text-sm text-ink-600">{tr('ماندهٔ قابل کسر:')} <Money value={remaining} currency={p.currency} exact /></p>
-        <Field label={tr('مبلغ')} required><AmountInput value={d.amount} onChange={(v) => setD({ ...d, amount: v })} aria-label={tr('مبلغ')} /></Field>
+        <Field label={tr('مبلغ')} required><AmountInput value={d.amount} onChange={(x) => setD({ ...d, amount: x })} aria-label={tr('مبلغ')} /></Field>
         <Field label={tr('بابت قلم')} hint={tr('اگر مکان بدهی‌ای (اجاره، شارژ، جریمه) را از ودیعه برداشته، همان قلم با تأیید کسر تسویه می‌شود.')}>
           <Select value={d.obligationId} onChange={(e) => setD({ ...d, obligationId: e.target.value })}><option value="">{tr('— بابت خسارت یا هزینه‌ای بیرون از اقلام —')}</option>
             {open.map((o) => <option key={o.id} value={o.id}>{kindLabel(o.kind)} · {formatDate(o.dueDate)} · {o.outstanding}</option>)}</Select>

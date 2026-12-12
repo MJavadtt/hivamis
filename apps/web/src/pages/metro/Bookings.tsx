@@ -12,6 +12,7 @@ import { EntitySelect } from '../Forms';
 import { Money } from '../sites/shared';
 import { tr } from '../../i18n';
 import { BookingState, LineChip, MetroNav, kindFa, plusDays, stateFa, today, type Line } from './shared';
+import { AmountInput } from '../../components/AmountInput';
 
 interface Row { id: string; code: string; title: string | null; client: string | null; state: string; startDate: string; endDate: string; amount: number; paid: number; balance: number; units: Record<string, number>; lines: { number: number; color: string }[] }
 
@@ -144,7 +145,7 @@ export function BookingForm({ booking, onClose }: { booking?: Detail; onClose: (
           <Field label={tr('پروژه')}><EntitySelect entity="project" value={f.projectId} onChange={(v) => setF({ ...f, projectId: v })} /></Field>
           <Field label={tr('از')} required><JalaliDateInput value={f.startDate} onChange={(v) => setF({ ...f, startDate: v })} label={tr('از')} /></Field>
           <Field label={tr('تا')} required error={ok ? undefined : tr('پایان پیش از آغاز است.')}><JalaliDateInput value={f.endDate} onChange={(v) => setF({ ...f, endDate: v })} label={tr('تا')} /></Field>
-          <Field label={tr('مبلغ (ریال)')} hint={tr('خالی بماند، مبلغ پیشنهادی ثبت می‌شود.')}><Input value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} inputMode="numeric" className="ltr" placeholder={String(suggested)} /></Field>
+          <Field label={tr('مبلغ (ریال)')} hint={tr('خالی بماند، مبلغ پیشنهادی ثبت می‌شود.')}><AmountInput value={f.amount} onChange={(x) => setF({ ...f, amount: x })} placeholder={String(suggested)} /></Field>
           {!booking && <Field label={tr('وضعیت')}><Select value={f.state} onChange={(e) => setF({ ...f, state: e.target.value })}><option value="HOLD">{stateFa('HOLD')}</option><option value="CONFIRMED">{stateFa('CONFIRMED')}</option></Select></Field>}
         </div>
         <div className="rounded-lg bg-ink-50/60 p-3 ring-1 ring-ink-200">
@@ -286,7 +287,7 @@ function PaymentForm({ bookingId, balance, onClose }: { bookingId: string; balan
       <Button variant="primary" loading={busy} disabled={!Number(f.amount)} onClick={() => void save()}>{tr('ثبت')}</Button>
     </>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={tr('مبلغ (ریال)')} required><Input value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} inputMode="numeric" className="ltr" /></Field>
+        <Field label={tr('مبلغ (ریال)')} required><AmountInput value={f.amount} onChange={(x) => setF({ ...f, amount: x })} /></Field>
         <Field label={tr('تاریخ')} required><JalaliDateInput value={f.paidAt} onChange={(v) => setF({ ...f, paidAt: v })} label={tr('تاریخ')} /></Field>
         <Field label={tr('روش پرداخت')}><Input value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })} /></Field>
         <Field label={tr('شمارهٔ پیگیری')}><Input value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} className="ltr" /></Field>

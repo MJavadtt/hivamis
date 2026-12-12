@@ -16,6 +16,7 @@ import { businessHoursBetween, hoursPerDay } from '../lib/business-calendar.js';
 import { loadCalendar } from '../sla/engine.js';
 import { cosine, localEmbed, normalisePersian } from '../memory/embed.js';
 import { hourlyCostOf } from './time.js';
+import { num as faAmount } from '../pdf/fmt.js';
 
 /** Below this many comparables, a range is noise and the answer says so. */
 export const MIN_COMPARABLES = 3;
@@ -74,7 +75,8 @@ function range(values: number[]): Range | null {
 }
 const round = (n: number) => Math.round(n);
 const fa = (n: number) => new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(n);
-const money = (n: number) => `${fa(Math.round(n / 1_000_000))} میلیون ریال`;
+// The exact amount, thousands parted by «,» (2026-11-21: the owner wants every amount grouped, not abbreviated).
+const money = (n: number) => `${faAmount(Math.round(n))} ریال`;
 
 const textOf = (w: { title: string; scopeOfWork: string; expectedOutput: string; outputFormat: string }) =>
   `${w.title}\n${w.scopeOfWork}\n${w.expectedOutput}\n${w.outputFormat}`;

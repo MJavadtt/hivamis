@@ -9,6 +9,7 @@ import { formatCurrency, localDigits, sep } from '../lib/format';
 import { PageBody, PageHeader } from '../components/Shell';
 import { Badge, Button, Card, EmptyState, Field, Input, LoadingBlock, Modal, ProgressBar, Select, Table, Tabs, Td, Th, Tr, cx, useToast } from '../components/ui';
 import { isEnglish, tr } from '../i18n';
+import { AmountInput } from '../components/AmountInput';
 
 /**
  * Running the rooms (audit F-9, step 4): the meeting platform's admin panel, as a Hivamis page in both
@@ -221,7 +222,7 @@ function CateringOptions() {
       <div className="grid gap-2 border-t border-ink-100 p-4 sm:grid-cols-4">
         <Input value={labelFa} onChange={(e) => setLabelFa(e.target.value)} placeholder={tr('نام فارسی')} aria-label={tr('نام فارسی')} />
         <Input value={labelEn} onChange={(e) => setLabelEn(e.target.value)} placeholder="English name" aria-label={tr('نام انگلیسی')} className="ltr" />
-        <Input type="number" min={0} value={price} onChange={(e) => setPrice(Math.max(0, Number(e.target.value) || 0))} aria-label={tr('بهای واحد')} />
+        <AmountInput min={0} value={price} onChange={(x) => setPrice(Math.max(0, Number(x) || 0))} aria-label={tr('بهای واحد')} />
         <Button disabled={labelFa.trim().length < 2 || labelEn.trim().length < 2} onClick={() => void add()}>{tr('افزودن')}</Button>
       </div>
     </Card>

@@ -20,14 +20,16 @@ export const toPersianDigits = (input: string | number): string =>
   String(input).replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)]);
 
 /**
- * A number as Persian writes it: Persian digits, «٫» for the decimal point and «٬» between thousands
- * (۴٬۴۰۰٫۵) — not the Latin «.» and «,» between Persian digits. A string with several dots (an
- * address, a version) is not a decimal and keeps its dots (Hivamis task 10).
+ * A number as Persian writes it: Persian digits and «٫» for the decimal point. Thousands are parted by
+ * «,» (۴,۴۰۰,۰۰۰٫۵): the owner asked for the comma, which reads clearly at every size, where the
+ * Persian «٬» was too faint to tell an amount's groups apart (2026-11-21; it replaced Hivamis task 10's
+ * «٬»). A «٬» typed or stored anywhere is shown as «,» too. A string with several dots (an address, a
+ * version) is not a decimal and keeps its dots.
  */
 export function persianNumber(input: string | number): string {
   let s = String(input);
   if ((s.match(/\./g) ?? []).length <= 1) s = s.replace(/(\d)\.(\d)/g, '$1٫$2');
-  s = s.replace(/(\d),(?=\d{3}(?:\D|$))/g, '$1٬');
+  s = s.replace(/([\d۰-۹])٬(?=[\d۰-۹]{3})/g, '$1,');
   return toPersianDigits(s);
 }
 
@@ -47,10 +49,11 @@ export function formatNumber(value: number | string | null | undefined, fraction
 const rials = (amount: string) => (isEnglish() ? `${amount} Rials` : `${amount} ریال`);
 
 /**
- * Rial amounts run to billions, so large figures are abbreviated («۴٫۳ میلیارد ریال», "4.3 billion
- * Rials") with the exact value available on hover.
+ * An amount in full, its thousands parted by «,» (۴,۳۰۰,۰۰۰,۰۰۰ ریال): the owner wants every amount's
+ * digits grouped so the sum can be read at a glance (2026-11-21). Abbreviating («۴٫۳ میلیارد ریال»)
+ * is still there for a caller that passes `compact` on purpose, where width is all there is.
  */
-export function formatCurrency(value: number | string | null | undefined, compact = true): string {
+export function formatCurrency(value: number | string | null | undefined, compact = false): string {
   if (value === null || value === undefined || value === '') return '—';
   const n = Number(value);
   if (Number.isNaN(n)) return '—';

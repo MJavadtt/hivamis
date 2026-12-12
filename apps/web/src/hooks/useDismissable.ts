@@ -28,6 +28,9 @@ export function useDismissable<T extends HTMLElement = HTMLDivElement>({
     };
     // mousedown, not click: a click that starts inside and ends outside should not dismiss.
     const onDown = (e: MouseEvent) => {
+      // A calendar or menu a field inside opened is drawn on the page's top layer, outside this
+      // overlay in the DOM, but it belongs to it: choosing a day must not close the dialog.
+      if ((e.target as Element | null)?.closest?.('[data-floating-layer]')) return;
       if (ref.current && !ref.current.contains(e.target as Node)) onClose();
     };
 

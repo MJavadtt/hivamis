@@ -10,6 +10,7 @@ import { AttachButton, onRecord } from './RecordFiles';
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, Select, StateBadge, StatTile, Table, Td, Th, Tr, useToast } from './ui';
 import { formatCurrency, formatDate, localDateOnly, localDigits } from '../lib/format';
 import { loc, tr, trx } from '../i18n';
+import { AmountInput } from './AmountInput';
 
 /* Roadmap #31 — media bought on a client's behalf: the vendor's net passes through, the commission is the agency's. */
 
@@ -170,7 +171,7 @@ function NewMediaOrder({ projectId, onClose }: { projectId: string; onClose: () 
           </Select>
         </Field>
         <Field label={v.pricingModel === 'COMMISSION' ? tr('درصد کمیسیون') : tr('درصد کارمزد')}><Input type="number" value={v.commissionPercent} onChange={(e) => setV({ ...v, commissionPercent: e.target.value })} className="ltr" aria-label={tr('درصد')} /></Field>
-        <Field label={v.pricingModel === 'COMMISSION' ? tr('مبلغ ناخالص رسانه') : tr('مبلغ خالص رسانه')} required><Input type="number" value={v.amount} onChange={(e) => setV({ ...v, amount: e.target.value })} className="ltr" aria-label={tr('مبلغ رسانه')} /></Field>
+        <Field label={v.pricingModel === 'COMMISSION' ? tr('مبلغ ناخالص رسانه') : tr('مبلغ خالص رسانه')} required><AmountInput value={v.amount} onChange={(x) => setV({ ...v, amount: x })} aria-label={tr('مبلغ رسانه')} /></Field>
         <Field label={tr('ارز')}><CurrencySelect value={v.currency} onChange={(c) => setV({ ...v, currency: c })} /></Field>
       </div>
       {amount > 0 && (
@@ -203,7 +204,7 @@ function VendorInvoice({ order, onClose }: { order: MediaOrder; onClose: () => v
       <div className="grid gap-3">
         <p className="text-xs text-ink-600">{tr('خالص رزروشده:')}{' '}<strong>{money(expected, order.currency)}</strong></p>
         <Field label={tr('شمارهٔ صورت‌حساب رسانه')} required><Input value={v.number} onChange={(e) => setV({ ...v, number: e.target.value })} className="ltr" aria-label={tr('شماره')} /></Field>
-        <Field label={tr('مبلغ ({0})', order.currency)} required><Input type="number" value={v.amount} onChange={(e) => setV({ ...v, amount: e.target.value })} className="ltr" aria-label={tr('مبلغ صورت‌حساب')} /></Field>
+        <Field label={tr('مبلغ ({0})', order.currency)} required><AmountInput value={v.amount} onChange={(x) => setV({ ...v, amount: x })} aria-label={tr('مبلغ صورت‌حساب')} /></Field>
         <Field label={tr('تاریخ')}><JalaliDateInput mode="date" value={v.invoiceDate} onChange={(d) => setV({ ...v, invoiceDate: d || v.invoiceDate })} /></Field>
         {off && (
           <>

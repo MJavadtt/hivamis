@@ -10,6 +10,7 @@
 import type { Tx } from '../db.js';
 import { money, sumOf, toMoney, ZERO, type Money } from '../lib/money.js';
 import { notify } from '../mail/notify.js';
+import { num as faAmount } from '../pdf/fmt.js';
 
 /** Declared cost at or above this share of budget is "near"; above 100% is "over". */
 export const NEAR_THRESHOLD = 0.9;
@@ -126,7 +127,7 @@ export async function checkWorkOrderBudget(
         title: over
           ? `عبور از بودجه — ${wo.code}`
           : `نزدیک به سقف بودجه — ${wo.code}`,
-        body: `${wo.title} (${wo.targetDepartmentCode}): اعلام‌شده ${Math.round(declared).toLocaleString('fa-IR')} از بودجهٔ ${Math.round(budget!).toLocaleString('fa-IR')} ریال — پروژهٔ ${wo.project.code}`,
+        body: `${wo.title} (${wo.targetDepartmentCode}): اعلام‌شده ${faAmount(Math.round(declared))} از بودجهٔ ${faAmount(Math.round(budget!))} ریال — پروژهٔ ${wo.project.code}`,
         entityType: 'workOrder', entityId: workOrderId,
       });
       notified.push(userId);

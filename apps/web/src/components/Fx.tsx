@@ -10,6 +10,7 @@ import { Badge, Button, Card, Checkbox, EmptyState, Field, Input, Modal, Select,
 import { DraftScope, useDraftState } from '../lib/drafts';
 import { formatCurrency, formatDate, formatNumber, localDateOnly, localDigits } from '../lib/format';
 import { loc, tr, trx } from '../i18n';
+import { AmountInput } from './AmountInput';
 
 /** How a payment was made, in words — the payments list showed TRANSFER as the API spells it (audit UI-V). */
 export const PAYMENT_METHODS: Record<string, string> = {
@@ -148,7 +149,7 @@ function RateModal({ onClose }: { onClose: () => void }) {
           </Select>
         </Field>
         <Field label={tr('از تاریخ')} required><JalaliDateInput mode="date" value={v.effectiveDate} onChange={(d) => setV({ ...v, effectiveDate: d || v.effectiveDate })} /></Field>
-        <Field label={tr('نرخ — ریال برای هر {0}', currencyFa(v.currency))} required><Input type="number" value={v.rate} onChange={(e) => setV({ ...v, rate: e.target.value })} className="ltr" aria-label={tr('نرخ')} /></Field>
+        <Field label={tr('نرخ — ریال برای هر {0}', currencyFa(v.currency))} required><AmountInput value={v.rate} onChange={(x) => setV({ ...v, rate: x })} aria-label={tr('نرخ')} /></Field>
         <Field label={tr('توضیح')} hint={needsReason ? tr('برای این روز نرخی ثبت شده است؛ دلیل جایگزینی را بنویسید.') : tr('منبع نرخ، یا دلیل اصلاح')}>
           <Input value={v.note} onChange={(e) => setV({ ...v, note: e.target.value })} aria-label={tr('توضیح')} />
         </Field>
@@ -438,8 +439,8 @@ function InvoiceDialog({ onClose, invoiceId, draftKey }: { onClose: () => void; 
             <Input placeholder={tr('شرح')} value={l.description} aria-label={tr('شرح')} className="col-span-2 sm:col-span-1" onChange={(e) => setLine(i, 'description', e.target.value)} />
             <Input type="number" value={l.quantity} aria-label={tr('تعداد')} className="ltr" onChange={(e) => setLine(i, 'quantity', e.target.value)} />
             <Input placeholder={tr('واحد')} value={l.unit} aria-label={tr('واحد')} onChange={(e) => setLine(i, 'unit', e.target.value)} />
-            <Input type="number" placeholder={tr('قیمت واحد')} value={l.unitPrice} aria-label={tr('قیمت واحد')} className="ltr" onChange={(e) => setLine(i, 'unitPrice', e.target.value)} />
-            <Input type="number" placeholder={tr('تخفیف')} value={l.discount} aria-label={tr('تخفیف')} className="ltr" onChange={(e) => setLine(i, 'discount', e.target.value)} />
+            <AmountInput placeholder={tr('قیمت واحد')} value={l.unitPrice} aria-label={tr('قیمت واحد')} onChange={(x) => setLine(i, 'unitPrice', x)} />
+            <AmountInput placeholder={tr('تخفیف')} value={l.discount} aria-label={tr('تخفیف')} onChange={(x) => setLine(i, 'discount', x)} />
             <Button size="sm" variant="ghost" disabled={lines.length === 1} onClick={() => setLines(lines.filter((_, j) => j !== i))}>{tr('حذف')}</Button>
             {l.passThrough && <span className="col-span-2 text-xs text-ink-500 sm:col-span-7">{tr('هزینهٔ عبوری رسانه: در درآمد آژانس شمرده نمی‌شود.')}</span>}
           </div>
@@ -502,7 +503,7 @@ export function NewPaymentModal({ onClose }: { onClose: () => void }) {
           <p className="rounded-lg bg-ink-50 px-3 py-2 text-xs text-ink-700">{tr('این فاکتور به {0} است: {1} از {2} تسویه شده. دریافت را به {3} یا به ریال ثبت کنید؛ ریال با نرخ روز دریافت به {4} شمرده می‌شود.', currencyFa(invoice.currency), money(invoice.originalPaidAmount ?? 0, invoice.currency), money(invoice.originalTotal, invoice.currency), currencyFa(invoice.currency), currencyFa(invoice.currency))}</p>
         )}
         <div className="grid grid-cols-2 gap-3">
-          <Field label={tr('مبلغ')} required><Input type="number" value={v.amount} onChange={(e) => setV({ ...v, amount: e.target.value })} className="ltr" aria-label={tr('مبلغ')} /></Field>
+          <Field label={tr('مبلغ')} required><AmountInput value={v.amount} onChange={(x) => setV({ ...v, amount: x })} aria-label={tr('مبلغ')} /></Field>
           <Field label={tr('ارز مبلغ')}><CurrencySelect value={v.currency} onChange={(c) => setV({ ...v, currency: c })} label={tr('ارز مبلغ')} /></Field>
         </div>
         <Field label={tr('تاریخ')} required><JalaliDateInput mode="date" value={v.occurredAt} onChange={(d) => setV({ ...v, occurredAt: d || v.occurredAt })} /></Field>

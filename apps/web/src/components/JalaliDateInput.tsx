@@ -1,4 +1,5 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   JALALI_MONTHS, JALALI_WEEKDAYS, formatJalaliInput, isoToJalaliParts, jalaliDaysInMonth,
   jalaliFirstWeekday, jalaliPartsToValue, parseJalaliInput, todayJalaliParts, toPersianDigits,
@@ -83,6 +84,7 @@ function JalaliEntry({ value, onChange, mode = 'date', disabled, id, invalid, la
   const [badInput, setBadInput] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
 
   // Re-sync when the value changes underneath us (a form reset, or a sibling field driving it),
   // but never while the user is mid-edit or the caret jumps.
@@ -95,16 +97,18 @@ function JalaliEntry({ value, onChange, mode = 'date', disabled, id, invalid, la
 
   useEffect(() => {
     if (!open) return;
+    // Escape closes the calendar only, not the dialog the field sits in: caught before it bubbles.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setOpen(false); fieldRef.current?.focus(); }
+      if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); fieldRef.current?.focus(); }
     };
     const onDown = (e: MouseEvent) => {
-      if (!boxRef.current?.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (!boxRef.current?.contains(t) && !popRef.current?.contains(t)) setOpen(false);
     };
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey, true);
     document.addEventListener('mousedown', onDown);
     return () => {
-      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('keydown', onKey, true);
       document.removeEventListener('mousedown', onDown);
     };
   }, [open]);
@@ -171,6 +175,8 @@ function JalaliEntry({ value, onChange, mode = 'date', disabled, id, invalid, la
 
       {open && !disabled && (
         <CalendarPopover
+          anchor={boxRef}
+          popRef={popRef}
           selected={parts}
           mode={mode}
           onPick={pick}
@@ -181,9 +187,52 @@ function JalaliEntry({ value, onChange, mode = 'date', disabled, id, invalid, la
   );
 }
 
+/**
+ * Where the calendar opens (the owner, 2026-11-21: «تقویم زیر سایر بخش‌ها می‌رود»). It used to sit
+ * inside the field's box, absolutely placed, so a card that clips its contents, a scrolling dialog or
+ * a later glass panel with its own stacking cut it off or covered it. It is drawn on the page's top
+ * layer instead, fixed beside the field: below it when there is room, above it when there is more room
+ * there, kept inside the window, and following the field when the page or a dialog scrolls.
+ */
+const GAP = 4;
+const MARGIN = 8;
+function useAnchoredPosition(anchor: React.RefObject<HTMLElement | null>, pop: React.RefObject<HTMLElement | null>) {
+  const [pos, setPos] = useState<{ top: number; left: number; maxHeight: number } | null>(null);
+  useLayoutEffect(() => {
+    const place = () => {
+      const a = anchor.current?.getBoundingClientRect();
+      const p = pop.current;
+      if (!a || !p) return;
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const w = p.offsetWidth, h = p.scrollHeight;
+      const below = vh - a.bottom - GAP - MARGIN, above = a.top - GAP - MARGIN;
+      const down = h <= below || below >= above;
+      const room = Math.max(160, down ? below : above);
+      const shown = Math.min(h, room);
+      const top = down ? a.bottom + GAP : Math.max(MARGIN, a.top - GAP - shown);
+      // The calendar's start edge on the field's start edge: right in Persian, left in English.
+      const rtl = getComputedStyle(anchor.current!).direction === 'rtl';
+      const wanted = rtl ? a.right - w : a.left;
+      const left = Math.min(Math.max(MARGIN, wanted), vw - w - MARGIN);
+      setPos({ top, left, maxHeight: room });
+    };
+    place();
+    window.addEventListener('resize', place);
+    // Capture: a scroll inside a dialog or a scrolling card moves the field too.
+    window.addEventListener('scroll', place, true);
+    // A month with a sixth row of days is taller: placed above the field, it must move up to fit.
+    const grows = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
+    if (pop.current) grows?.observe(pop.current);
+    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); grows?.disconnect(); };
+  }, [anchor, pop]);
+  return pos;
+}
+
 function CalendarPopover({
-  selected, mode, onPick, onClose,
+  anchor, popRef, selected, mode, onPick, onClose,
 }: {
+  anchor: React.RefObject<HTMLElement | null>;
+  popRef: React.RefObject<HTMLDivElement | null>;
   selected: JalaliParts | null;
   mode: 'date' | 'datetime';
   onPick: (p: JalaliParts) => void;
@@ -204,11 +253,17 @@ function CalendarPopover({
     return { ...v, jm: n };
   });
 
-  return (
+  const pos = useAnchoredPosition(anchor, popRef);
+
+  return createPortal(
     <div
+      ref={popRef}
       role="dialog"
       aria-label={tr('تقویم')}
-      className="bg-panel absolute z-30 mt-1 w-[17.5rem] rounded-xl p-3 shadow-glass ring-1 ring-edge"
+      data-floating-layer=""
+      dir={isEnglish() ? 'ltr' : 'rtl'}
+      style={pos ? { top: pos.top, left: pos.left, maxHeight: pos.maxHeight } : { top: 0, left: 0, visibility: 'hidden' }}
+      className="bg-panel fixed z-[75] w-[17.5rem] overflow-y-auto rounded-xl p-3 shadow-glass ring-1 ring-edge"
     >
       <div className="mb-2 flex items-center justify-between">
         {/* In RTL the "previous month" control sits on the right, so the arrows are mirrored. */}
@@ -272,6 +327,7 @@ function CalendarPopover({
         <button type="button" onClick={onClose}
           className="text-[12.5px] text-ink-500 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">{tr('بستن')}</button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
