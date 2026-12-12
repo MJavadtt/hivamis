@@ -169,7 +169,7 @@ const portalRoutes: FastifyPluginAsync = async (app) => {
     const pr = await prisma.project.findFirst({ where: { id, organizationId: actor.organizationId }, select: { id: true } });
     if (!pr) throw notFound('پروژه');
     return prisma.document.findMany({
-      where: { organizationId: actor.organizationId, deletedAt: null, supersededAt: null, OR: [{ projectId: id }, { deliverable: { projectId: id } }] },
+      where: { confidential: false, organizationId: actor.organizationId, deletedAt: null, supersededAt: null, OR: [{ projectId: id }, { deliverable: { projectId: id } }] },
       orderBy: { createdAt: 'desc' },
       select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true, clientVisible: true, version: true, lineageId: true, metadata: true, deliverable: { select: { code: true, name: true } }, uploadedBy: { select: { fullName: true } } },
     });
@@ -179,8 +179,10 @@ const portalRoutes: FastifyPluginAsync = async (app) => {
     const actor = actorFrom(req);
     const { clientVisible } = parse(documentVisibilitySchema, req.body);
     const { id } = req.params as { id: string };
-    const d = await prisma.document.findFirst({ where: { id, organizationId: actor.organizationId, deletedAt: null }, select: { id: true, projectId: true, deliverableId: true, clientVisible: true } });
+    const d = await prisma.document.findFirst({ where: { id, organizationId: actor.organizationId, deletedAt: null }, select: { id: true, projectId: true, deliverableId: true, clientVisible: true, confidential: true } });
     if (!d) throw notFound('سند');
+    // ADR-139: a confidential file is never the client's.
+    if (d.confidential && clientVisible) throw new AppError(422, 'DOCUMENT_CONFIDENTIAL', 'فایل محرمانه در پورتال مشتری نشان داده نمی‌شود.');
     // Only a project's own files: a contract, a form attachment or a client record is never shown this way.
     if (!d.projectId && !d.deliverableId) throw new AppError(422, 'PORTAL_NOT_PROJECT_FILE', 'فقط فایل‌های پروژه و خروجی‌های آن در پورتال نشان داده می‌شوند.');
     const updated = await prisma.document.update({ where: { id }, data: { clientVisible }, select: { id: true, clientVisible: true } });

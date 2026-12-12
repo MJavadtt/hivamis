@@ -57,7 +57,7 @@ async function filesFor(
   if (clauses.length === 0) return [];
 
   const docs = await prisma.document.findMany({
-    where: { organizationId: orgId, deletedAt: null, supersededAt: null, OR: clauses },
+    where: { confidential: false, organizationId: orgId, deletedAt: null, supersededAt: null, OR: clauses },
     orderBy: { createdAt: 'desc' },
     take: 100,
   });

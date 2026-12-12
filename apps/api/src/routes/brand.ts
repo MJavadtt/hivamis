@@ -18,7 +18,7 @@ const brandRoutes: FastifyPluginAsync = async (app) => {
     const [kit, files] = await Promise.all([
       prisma.brandKit.findUnique({ where: { companyId: id } }),
       prisma.document.findMany({
-        where: { organizationId: actor.organizationId, companyId: id, brandRole: { not: null }, deletedAt: null, supersededAt: null },
+        where: { confidential: false, organizationId: actor.organizationId, companyId: id, brandRole: { not: null }, deletedAt: null, supersededAt: null },
         orderBy: { createdAt: 'desc' },
         select: { id: true, lineageId: true, fileName: true, mimeType: true, sizeBytes: true, brandRole: true, version: true, metadata: true, createdAt: true, uploadedBy: { select: { fullName: true } } },
       }),

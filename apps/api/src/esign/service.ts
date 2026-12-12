@@ -66,7 +66,7 @@ export async function options(actor: Actor, contractId: string) {
   const c = await prisma.contract.findFirst({ where: { id: contractId, organizationId: actor.organizationId } });
   if (!c) throw notFound('قرارداد');
   const [documents, contacts, people, live] = await Promise.all([
-    prisma.document.findMany({ where: { contractId, deletedAt: null, supersededAt: null, mimeType: 'application/pdf' }, orderBy: { createdAt: 'desc' }, select: { id: true, fileName: true, sizeBytes: true, createdAt: true, version: true } }),
+    prisma.document.findMany({ where: { confidential: false, contractId, deletedAt: null, supersededAt: null, mimeType: 'application/pdf' }, orderBy: { createdAt: 'desc' }, select: { id: true, fileName: true, sizeBytes: true, createdAt: true, version: true } }),
     prisma.contact.findMany({ where: { companyId: c.companyId, deletedAt: null, email: { not: null } }, select: { id: true, fullName: true, email: true, jobTitle: true }, orderBy: [{ isPrimary: 'desc' }, { fullName: 'asc' }] }),
     signatories(actor.organizationId),
     prisma.signatureEnvelope.findFirst({ where: { contractId, status: 'SENT' }, select: { code: true } }),

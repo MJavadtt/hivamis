@@ -167,3 +167,27 @@ describe('Files on every record', () => {
     expect(follow).not.toHaveBeenCalled();
   });
 });
+
+describe('Confidential files (ADR-139)', () => {
+  it('sends a file marked confidential when the box is ticked, ahead of the file', async () => {
+    const sent = mount(<FileShelf target={onRecord('task', 't-1')} notes={false} />);
+    fireEvent.click(await screen.findByRole('checkbox', { name: /محرمانه/ }));
+    const input = screen.getByLabelText('الصاق فایل') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['x'], 'salary.pdf', { type: 'application/pdf' })] } });
+    await waitFor(() => expect(sent.some((s) => s.method === 'POST' && s.path === '/documents')).toBe(true));
+    const form = sent.find((s) => s.method === 'POST' && s.path === '/documents')!.body as FormData;
+    expect([...form.keys()]).toEqual(['recordType', 'recordId', 'confidential', 'file']);
+    expect(form.get('confidential')).toBe('true');
+  });
+
+  it('marks a confidential file, and offers its readers only to whoever uploaded it', async () => {
+    mount(<FileShelf target={onRecord('task', 't-1')} notes={false} />, '/', undefined, [
+      { id: 'mine', fileName: 'mine.pdf', mimeType: 'application/pdf', confidential: true, uploadedById: 'u1' },
+      { id: 'theirs', fileName: 'theirs.pdf', mimeType: 'application/pdf', confidential: true, uploadedById: 'u2' },
+    ]);
+    expect(await screen.findByText('mine.pdf')).toBeTruthy();
+    expect(screen.getAllByLabelText('محرمانه')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'دسترسی mine.pdf' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'دسترسی theirs.pdf' })).toBeNull();
+  });
+});

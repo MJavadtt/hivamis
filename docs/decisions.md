@@ -4228,3 +4228,31 @@ alerts that are never duplicated and respect the organisation's time zone.
   skipped, so a restarted or repeated job tells nobody twice.
 - **Choosing a person.** The assignment dialog keeps the capacity-ranked suggestions and adds «یا هر همکار
   دیگری» from the active staff list, which applies when the right person is not among the suggestions.
+
+## ADR-139 — Confidential files and who reads them
+
+**Context.** The master engineering brief (2026-12-12), Phase 7: a document the uploader marks confidential is
+read only by the people they choose. Every access is logged, and nothing about the file reaches anyone else.
+
+**Decision.**
+- `documents.confidential` (default false; no existing file changes) and `document_access` (document, person,
+  who granted).
+- **One gate.** `mayReadConfidential` sits inside `mayReadFile`, the gate every byte-serving route passes:
+  download, preview, versions, the PDF bundle and note targets. A confidential file is read by its uploader,
+  the people named, and the system administrator in their own right, never through a delegation. Anyone else
+  gets the same 404 as for a file that is not there. A row marked confidential that carries no uploader is
+  refused (default deny).
+- **Everywhere else, absent.** The record's files card (`GET /documents`) runs each row through the gate.
+  Every other query that lists or serves files leaves confidential ones out. That covers the venue, deployment
+  project, client, contract, form, deliverable and annotation pages, QC, the brand library, client approvals,
+  e-signature, PDF attachments, the client portal and stage-zero. A confidential file cannot be shown in the
+  portal (`DOCUMENT_CONFIDENTIAL`), and making a file confidential takes it out of the portal. A chat file,
+  QC evidence or a brand-library file cannot be confidential.
+- **Choosing the readers.** On upload, `confidential=true` and `accessUserIds` (active people of the
+  organisation). Afterwards, `GET/PUT /documents/:id/access` is answered only to the uploader and the system
+  administrator. A change applies to every version of the file, and a new version inherits its predecessor's
+  confidentiality and readers. Each change is audited with the reader list before and after.
+- **Logged reads.** Every download is a `FILE_DOWNLOAD` event and every view a `FILE_VIEW` event (once per
+  person, file and hour), as for every file. The anomaly scan already watches both.
+- **Screen.** The files card has a «محرمانه» box with the colleague list. A confidential file shows a lock, and
+  its uploader (or the administrator) opens the lock to change who reads it.

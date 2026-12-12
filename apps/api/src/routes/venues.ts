@@ -168,7 +168,7 @@ const venueRoutes: FastifyPluginAsync = async (app) => {
         createdBy: { select: { id: true, fullName: true } },
         contacts: { where: { archivedAt: null }, orderBy: [{ isPrimary: 'desc' }, { fullName: 'asc' }], include: { channels: { orderBy: { createdAt: 'asc' } } } },
         channels: { where: { contactId: null }, orderBy: { createdAt: 'asc' } },
-        documents: { where: { deletedAt: null, supersededAt: null }, orderBy: [{ category: 'asc' }, { createdAt: 'desc' }], select: { id: true, fileName: true, mimeType: true, sizeBytes: true, category: true, caption: true, takenAt: true, createdAt: true, uploadedBy: { select: { fullName: true } } } },
+        documents: { where: { confidential: false, deletedAt: null, supersededAt: null }, orderBy: [{ category: 'asc' }, { createdAt: 'desc' }], select: { id: true, fileName: true, mimeType: true, sizeBytes: true, category: true, caption: true, takenAt: true, createdAt: true, uploadedBy: { select: { fullName: true } } } },
         siteProjects: { orderBy: { createdAt: 'desc' }, select: { id: true, code: true, name: true, state: true, placement: true, contractStart: true, contractEnd: true, cooperationCode: true, responsible: { select: { id: true, fullName: true } } } },
       },
     });

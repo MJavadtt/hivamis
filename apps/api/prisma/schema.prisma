@@ -350,6 +350,8 @@ model User {
   accountProjects          Project[]                    @relation("ProjectAccountOwner")
   assignedTasks            Task[]                       @relation("TaskAssignee")
   taskMemberships          TaskMember[]                 @relation("TaskMemberUser")
+  documentAccess           DocumentAccess[]             @relation("DocumentAccessUser")
+  documentAccessGranted    DocumentAccess[]             @relation("DocumentAccessGrantedBy")
   taskMembersAdded         TaskMember[]                 @relation("TaskMemberAddedBy")
   workOrderOwnerships      WorkOrder[]                  @relation("WorkOrderOwner")
   allocations              Allocation[]
@@ -1994,6 +1996,22 @@ model SlaPause {
  * ═══════════════════════ Documents ═══════════════════════
  */
 
+/// ADR-139 — one person the uploader of a confidential file chose to let read it.
+model DocumentAccess {
+  id          String   @id @default(uuid())
+  documentId  String
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation("DocumentAccessUser", fields: [userId], references: [id], onDelete: Cascade)
+  grantedById String?
+  grantedBy   User?    @relation("DocumentAccessGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+
+  @@unique([documentId, userId])
+  @@index([userId])
+  @@map("document_access")
+}
+
 model Document {
   id                 String            @id @default(uuid())
   organizationId     String
@@ -2046,6 +2064,10 @@ model Document {
   takenAt            DateTime?
   /// Roadmap #34: shown to the client in the portal. Off unless someone in Account turns it on.
   clientVisible      Boolean           @default(false)
+  /// ADR-139: a confidential file is read only by its uploader, the people they name (`access`) and the
+  /// system administrator — whatever the record it sits on lets others see. Never shown to the client.
+  confidential       Boolean           @default(false)
+  access             DocumentAccess[]
   /// Roadmap #42: the family of versions this file belongs to — the first version's id — and, once
   /// a newer version is uploaded, when and by which file it was superseded. `version` counts within it.
   lineageId          String?

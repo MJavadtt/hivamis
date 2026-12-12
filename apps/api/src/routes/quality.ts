@@ -43,7 +43,7 @@ const qualityRoutes: FastifyPluginAsync = async (app) => {
           deliverable: { select: { id: true, code: true, name: true, projectId: true } },
           proposal: { select: { id: true, code: true, title: true } },
           // The photos taken at the review (roadmap #49).
-          documents: { where: { deletedAt: null }, select: { id: true, fileName: true, mimeType: true }, orderBy: { createdAt: 'asc' } },
+          documents: { where: { confidential: false, deletedAt: null }, select: { id: true, fileName: true, mimeType: true }, orderBy: { createdAt: 'asc' } },
         },
         orderBy: { reviewedAt: 'desc' },
         skip: (q.page - 1) * q.pageSize, take: q.pageSize,
@@ -288,7 +288,7 @@ const qualityRoutes: FastifyPluginAsync = async (app) => {
       select: {
         id: true, code: true, verdict: true, findings: true, reviewedAt: true,
         reviewer: { select: { fullName: true } },
-        documents: { where: { deletedAt: null }, select: { id: true, fileName: true, mimeType: true }, orderBy: { createdAt: 'asc' as const } },
+        documents: { where: { confidential: false, deletedAt: null }, select: { id: true, fileName: true, mimeType: true }, orderBy: { createdAt: 'asc' as const } },
       },
     };
     // The lists capped, oldest first (audit PERF-4); the counts counted, so they stay true when a list is cut.

@@ -6,7 +6,8 @@ import { prisma } from '../db.js';
 import { env } from '../env.js';
 import { parse, actorFrom } from '../lib/http.js';
 import { AppError, badRequest, conflict, notFound } from '../lib/errors.js';
-import { BRAND_ROLES, isViewableImage, legalHoldSchema, type BrandRole } from '@hiva/contracts';
+import { BRAND_ROLES, documentAccessSchema, isViewableImage, legalHoldSchema, type BrandRole } from '@hiva/contracts';
+import { isSystemAdmin } from '../auth/grants.js';
 import { extractMetadata } from '../documents/metadata.js';
 import { SIGNATURE_HEAD_BYTES, signatureMatches } from '../lib/file-signature.js';
 import { assertDiskFor, assertStorageFor, assertStoredFile, writeUpload } from '../documents/storage.js';
@@ -248,6 +249,21 @@ const documentRoutes: FastifyPluginAsync = async (app) => {
      * organisation. Another's record, or none, answers as `links` do below.
      */
     const record = replaced ? { recordType: replaced.recordType, recordId: replaced.recordId } : { recordType: val('recordType'), recordId: val('recordId') };
+
+    /*
+     * ADR-139: a confidential file. A new version keeps its predecessor's confidentiality and readers; a new
+     * file names its readers by id — active people of this organisation, the uploader needing no grant.
+     */
+    const confidential = replaced ? replaced.confidential : val('confidential') === 'true';
+    const readerIds = replaced
+      ? (await prisma.documentAccess.findMany({ where: { documentId: replaced.id }, select: { userId: true }, take: 500 })).map((a) => a.userId)
+      : [...new Set((val('accessUserIds') ?? '').split(',').map((x) => x.trim()).filter(Boolean))].filter((u) => u !== actor.id);
+    if (!confidential && readerIds.length && !replaced) return fail('ACCESS_NEEDS_CONFIDENTIAL', 'فهرست دسترسی فقط برای فایل محرمانه است.');
+    if (confidential && (chatConversationId || qcReviewId || brandRole)) return fail('CONFIDENTIAL_NOT_HERE', 'فایل گفتگو، شاهد کیفیت یا کتابخانهٔ برند محرمانه نمی‌شود.');
+    if (confidential && !replaced && readerIds.length) {
+      const found = await prisma.user.count({ where: { id: { in: readerIds }, organizationId: actor.organizationId, isActive: true } });
+      if (found !== readerIds.length) return fail('UNKNOWN_REFERENCE', 'یکی از افرادی که برای دسترسی انتخاب شده پیدا نشد یا غیرفعال است.', 422);
+    }
     if (!replaced && (record.recordType || record.recordId)) {
       const { recordType, recordId } = record;
       if (!isFileRecord(recordType) || !recordId) return fail('VALIDATION_ERROR', 'پرونده‌ای که فایل به آن پیوست می‌شود نامعتبر است.');
@@ -292,8 +308,12 @@ const documentRoutes: FastifyPluginAsync = async (app) => {
           version: replaced ? replaced.version + 1 : 1,
           metadata: (metadata ?? undefined) as object | undefined,
           brandRole: brandRole ?? null,
+          confidential,
         },
       });
+      if (confidential && readerIds.length) {
+        await tx.documentAccess.createMany({ data: readerIds.map((userId) => ({ documentId: id, userId, grantedById: actor.id })), skipDuplicates: true });
+      }
       if (replaced) {
         // Only the current version may be replaced; two uploads racing on it cannot both win.
         const r = await tx.document.updateMany({ where: { id: replaced.id, supersededAt: null }, data: { supersededAt: new Date(), supersededById: id } });
@@ -305,7 +325,7 @@ const documentRoutes: FastifyPluginAsync = async (app) => {
     await audit({
       organizationId: actor.organizationId, actorId: actor.id, action: 'FILE_UPLOAD',
       entityType: 'document', entityId: document.id,
-      after: { fileName: document.fileName, sizeBytes: size, ...(replaced ? { replaces: replaced.id, version: document.version } : {}), ...(brandRole ? { brandRole } : {}), ...(qcReviewId ? { qcReviewId } : {}), ...(chatConversationId ? { chatConversationId } : {}) },
+      after: { fileName: document.fileName, sizeBytes: size, ...(replaced ? { replaces: replaced.id, version: document.version } : {}), ...(brandRole ? { brandRole } : {}), ...(qcReviewId ? { qcReviewId } : {}), ...(chatConversationId ? { chatConversationId } : {}), ...(confidential ? { confidential: true, readers: readerIds.length } : {}) },
       ipAddress: actor.ipAddress, requestId: actor.requestId,
     });
     return reply.code(201).send(document);
@@ -420,6 +440,54 @@ const documentRoutes: FastifyPluginAsync = async (app) => {
       return u;
     });
     return { id, legalHold: updated.legalHold, legalHoldReason: updated.legalHoldReason };
+  });
+
+  /**
+   * ADR-139: who reads a confidential file. Only its uploader and the system administrator see or change the
+   * list; to anyone else the route answers as if the file were not there. Each change is audited with the
+   * list before and after.
+   */
+  const accessOwner = async (actor: ReturnType<typeof actorFrom>, id: string) => {
+    const doc = await prisma.document.findFirst({ where: { id, organizationId: actor.organizationId, deletedAt: null, chatConversationId: null } });
+    if (!doc || !(await mayReadFile(actor, doc)) || (doc.uploadedById !== actor.id && !isSystemAdmin(actor))) throw notFound('سند');
+    return doc;
+  };
+  const readersOf = (documentId: string) => prisma.documentAccess.findMany({
+    where: { documentId }, orderBy: { createdAt: 'asc' }, take: 500,
+    select: { user: { select: { id: true, fullName: true, jobTitle: true } }, createdAt: true },
+  });
+
+  app.get('/documents/:id/access', { preHandler: [app.authenticate, app.requirePermissions('document.read')] }, async (req) => {
+    const actor = actorFrom(req);
+    const doc = await accessOwner(actor, (req.params as { id: string }).id);
+    return { confidential: doc.confidential, readers: (await readersOf(doc.id)).map((r) => ({ ...r.user, since: r.createdAt })) };
+  });
+
+  app.put('/documents/:id/access', { preHandler: [app.authenticate, app.requirePermissions('document.write')] }, async (req) => {
+    const actor = actorFrom(req);
+    const doc = await accessOwner(actor, (req.params as { id: string }).id);
+    const body = parse(documentAccessSchema, req.body);
+    if (body.confidential && (doc.qcReviewId || doc.brandRole)) throw new AppError(422, 'CONFIDENTIAL_NOT_HERE', 'فایل گفتگو، شاهد کیفیت یا کتابخانهٔ برند محرمانه نمی‌شود.');
+    const userIds = body.confidential ? [...new Set(body.userIds)].filter((u) => u !== doc.uploadedById) : [];
+    if (userIds.length) {
+      const found = await prisma.user.count({ where: { id: { in: userIds }, organizationId: actor.organizationId, isActive: true } });
+      if (found !== userIds.length) throw new AppError(422, 'UNKNOWN_REFERENCE', 'یکی از افرادی که برای دسترسی انتخاب شده پیدا نشد یا غیرفعال است.');
+    }
+    const before = (await readersOf(doc.id)).map((r) => r.user.id);
+    // Every version of the file is the same file: its confidentiality and readers go with the family.
+    const family = await prisma.document.findMany({ where: { organizationId: actor.organizationId, OR: [{ id: doc.id }, ...(doc.lineageId ? [{ lineageId: doc.lineageId }] : [])] }, select: { id: true }, take: 500 });
+    const ids = family.map((f) => f.id);
+    await prisma.$transaction(async (tx) => {
+      await tx.document.updateMany({ where: { id: { in: ids } }, data: { confidential: body.confidential, ...(body.confidential ? { clientVisible: false } : {}) } });
+      await tx.documentAccess.deleteMany({ where: { documentId: { in: ids } } });
+      if (userIds.length) await tx.documentAccess.createMany({ data: ids.flatMap((documentId) => userIds.map((userId) => ({ documentId, userId, grantedById: actor.id }))), skipDuplicates: true });
+    });
+    await audit({
+      organizationId: actor.organizationId, actorId: actor.id, action: 'UPDATE', entityType: 'document', entityId: doc.id,
+      before: { confidential: doc.confidential, readers: before }, after: { confidential: body.confidential, readers: userIds },
+      reason: 'confidential access', ipAddress: actor.ipAddress, requestId: actor.requestId,
+    });
+    return { confidential: body.confidential, readers: (await readersOf(doc.id)).map((r) => ({ ...r.user, since: r.createdAt })) };
   });
 
   app.delete('/documents/:id', {

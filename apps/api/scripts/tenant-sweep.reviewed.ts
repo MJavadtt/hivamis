@@ -496,4 +496,8 @@ export const REVIEWED: Record<string, Verdict> = {
   // ADR-138: a task found in the caller's organisation first, then its co-assignees by its id.
   ...of('EARLIER', ["routes/delivery.ts#GET /tasks/:id/members", "routes/delivery.ts#POST /tasks/:id/members", "routes/delivery.ts#DELETE /tasks/:id/members/:userId"]),
   ...of('SYSTEM', ["tasks/overdue.ts#sendOverdueDigest"]),
+  // ADR-139: a confidential file's readers, by the id of a file already found in the caller's organisation;
+  // its family of versions found there too before they are updated.
+  ...of('CALLER', ["documents/records.ts#mayReadConfidential", "routes/documents.ts#readersOf"]),
+  ...of('EARLIER', ["routes/documents.ts#PUT /documents/:id/access"]),
 };

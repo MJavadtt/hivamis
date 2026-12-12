@@ -47,6 +47,21 @@ type Reader = BookingViewer & Parameters<typeof isSystemAdmin>[0] & { department
 interface FileLinks {
   venueId: string | null; siteProjectId: string | null; siteRecordType: string | null; recordType: string | null; recordId: string | null;
   projectId?: string | null; companyId?: string | null; contractId?: string | null; deliverableId?: string | null; proposalId?: string | null;
+  /** ADR-139: present on a file row; a link-only check (a note's target) carries none. */
+  id?: string; confidential?: boolean; uploadedById?: string;
+}
+
+/**
+ * ADR-139: a confidential file is its uploader's, the people they named, and the system administrator's —
+ * no one else's, whatever the record it sits on lets them see. Default deny: a row that says it is
+ * confidential but carries no id or uploader is refused.
+ */
+export async function mayReadConfidential(actor: Reader, doc: Pick<FileLinks, 'id' | 'confidential' | 'uploadedById'>): Promise<boolean> {
+  if (!doc.confidential) return true;
+  if (isSystemAdmin(actor)) return true;
+  if (!doc.id || !doc.uploadedById) return false;
+  if (doc.uploadedById === actor.id) return true;
+  return !!(await prisma.documentAccess.findUnique({ where: { documentId_userId: { documentId: doc.id, userId: actor.id } }, select: { id: true } }));
 }
 /** The records a file is filed on by a column of its own. */
 const COLUMNS: readonly [keyof FileLinks, VisibleModel][] = [
@@ -66,6 +81,7 @@ export async function mayReadRecord(actor: Reader, type: FileRecordType, id: str
 /** The one gate every route that reads a file passes through. */
 export async function mayReadFile(actor: Reader, doc: FileLinks): Promise<boolean> {
   if (!mayReadSiteFile(actor.permissions, doc)) return false;
+  if (!(await mayReadConfidential(actor, doc))) return false;
   const filedOn = COLUMNS.filter(([column]) => doc[column]);
   if (filedOn.length) {
     const reach = await reachOfReader(actor);

@@ -31,7 +31,7 @@ const notesRoutes: FastifyPluginAsync = async (app) => {
     });
     const ids = [...new Set(notes.flatMap((n) => n.documentIds))];
     const docs = ids.length
-      ? await prisma.document.findMany({ where: { id: { in: ids }, organizationId: actor.organizationId, deletedAt: null }, select: { id: true, fileName: true, mimeType: true } })
+      ? await prisma.document.findMany({ where: { confidential: false, id: { in: ids }, organizationId: actor.organizationId, deletedAt: null }, select: { id: true, fileName: true, mimeType: true } })
       : [];
     const byId = new Map(docs.map((d) => [d.id, d]));
     const admin = isSystemAdmin(actor);

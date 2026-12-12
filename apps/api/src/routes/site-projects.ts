@@ -131,7 +131,7 @@ const siteProjectRoutes: FastifyPluginAsync = async (app) => {
         counters: { orderBy: { createdAt: 'asc' }, include: { supplier: { select: { id: true, name: true } } } },
         assignments: { orderBy: [{ role: 'asc' }, { createdAt: 'asc' }], include: { user: { select: { id: true, fullName: true } } } },
         documents: {
-          where: { deletedAt: null, supersededAt: null },
+          where: { confidential: false, deletedAt: null, supersededAt: null },
           orderBy: { createdAt: 'desc' },
           select: { id: true, fileName: true, mimeType: true, sizeBytes: true, siteRecordType: true, siteRecordId: true, category: true, caption: true, takenAt: true, createdAt: true, version: true, uploadedBy: { select: { fullName: true } } },
         },

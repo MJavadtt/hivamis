@@ -4580,5 +4580,12 @@
   "واگذارشده — در انتظار پذیرش": "Reassigned — awaiting acceptance",
   "درخواست توضیح": "Ask for clarification",
   "پاسخ به درخواست توضیح": "Answer the question",
-  "واگذاری به فرد دیگر": "Reassign"
+  "واگذاری به فرد دیگر": "Reassign",
+  "چه کسانی این فایل را ببینند": "Who may see this file",
+  "— همکاری پیدا نشد —": "— no colleague found —",
+  "دسترسی {0}": "Access to {0}",
+  "دسترسی فایل ذخیره شد.": "File access saved.",
+  "دسترسی — {0}": "Access — {0}",
+  "محرمانه — فقط من، افرادی که انتخاب می‌کنم و مدیر سیستم": "Confidential — only me, the people I choose and the system administrator",
+  "هر بار دریافت یا دیدن این فایل در گزارش رویدادها ثبت می‌شود.": "Every download or view of this file is recorded in the event log."
 }

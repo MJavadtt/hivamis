@@ -21,7 +21,7 @@ const annotationRoutes: FastifyPluginAsync = async (app) => {
     if (!d) throw notFound('خروجی');
     const [documents, annotations] = await Promise.all([
       // Older versions stay listed, marked as such: their marks are how the new version is checked.
-      prisma.document.findMany({ where: { deliverableId: id, deletedAt: null }, orderBy: [{ supersededAt: { sort: 'desc', nulls: 'first' } }, { createdAt: 'desc' }], select: { id: true, fileName: true, mimeType: true, sizeBytes: true, checksum: true, createdAt: true, version: true, lineageId: true, supersededAt: true, metadata: true } }),
+      prisma.document.findMany({ where: { confidential: false, deliverableId: id, deletedAt: null }, orderBy: [{ supersededAt: { sort: 'desc', nulls: 'first' } }, { createdAt: 'desc' }], select: { id: true, fileName: true, mimeType: true, sizeBytes: true, checksum: true, createdAt: true, version: true, lineageId: true, supersededAt: true, metadata: true } }),
       prisma.annotation.findMany({ where: { deliverableId: id }, orderBy: [{ documentId: 'asc' }, { number: 'asc' }], include: withPlace }),
     ]);
     return {

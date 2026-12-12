@@ -791,6 +791,12 @@ export const updateOrganizationSchema = z.object({
 }).refine((o) => o.workStartHour == null || o.workEndHour == null || o.workStartHour < o.workEndHour, { message: 'ساعت پایان کار باید پس از شروع باشد', path: ['workEndHour'] });
 
 /** Audit LOG-5: a legal hold keeps a document's file whatever happens to the document; its reason is required. */
+/** ADR-139: who may read a confidential file — set by its uploader or the system administrator. */
+export const documentAccessSchema = z.object({
+  confidential: z.boolean(),
+  userIds: z.array(z.string().uuid()).max(200).default([]),
+});
+
 export const legalHoldSchema = z.object({
   hold: z.boolean(),
   reason: z.string().trim().min(3).max(500).optional(),

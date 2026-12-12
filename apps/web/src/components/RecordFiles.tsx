@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth';
 import { formatRelative, localDigits } from '../lib/format';
 import { Button, Modal, Textarea, useToast } from './ui';
 import { tr } from '../i18n';
+import { AccessButton, Lock, ReaderPicker, useMayManageAccess } from './ConfidentialAccess';
 
 /**
  * Files on any record (the owner, 2026-11-06, ADR-121). One shelf — what is attached, opened through
@@ -18,7 +19,7 @@ import { tr } from '../i18n';
 export type FileTarget = Record<string, string>;
 export const onRecord = (recordType: FileRecordType, recordId: string): FileTarget => ({ recordType, recordId });
 
-interface DocumentRow { id: string; fileName: string; mimeType: string }
+interface DocumentRow { id: string; fileName: string; mimeType: string; confidential?: boolean; uploadedById?: string }
 
 /** A picture or a PDF a browser shows by itself; a Word file or a sheet it can only hand over. */
 const opensInBrowser = (mime: string) => isViewableImage(mime) || mime === 'application/pdf';
@@ -175,11 +176,16 @@ function FilesOnly({ target, label, hideIds }: { target: FileTarget; label: stri
   const notes = useNotes(hideIds ? target : null);
   const picker = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  // ADR-139: the next files sent go to the people chosen here alone.
+  const [secret, setSecret] = useState(false);
+  const [readers, setReaders] = useState<string[]>([]);
+  const mayManage = useMayManageAccess();
+  const { user } = useAuth();
 
   const upload = async (list: FileList | null) => {
     if (!list?.length) return;
     setUploading(true);
-    const failed = await uploadFiles(target, Array.from(list));
+    const failed = await uploadFiles(secret ? { ...target, confidential: 'true', ...(readers.length ? { accessUserIds: readers.join(',') } : {}) } : target, Array.from(list));
     setUploading(false);
     if (picker.current) picker.current.value = '';
     await qc.invalidateQueries({ queryKey: ['/documents'] });
@@ -202,7 +208,9 @@ function FilesOnly({ target, label, hideIds }: { target: FileTarget; label: stri
         <ul className="flex flex-wrap gap-2">
           {rows.map((f) => (
             <li key={f.id} className="inline-flex items-center gap-1 rounded-full bg-ink-50 px-3 py-1 text-xs ring-1 ring-ink-200">
+              {f.confidential && <span className="text-amber-700" title={tr('محرمانه')} aria-label={tr('محرمانه')}><Lock /></span>}
               <button type="button" onClick={() => reach(openFile, f)} className="text-brand-700 hover:underline">{f.fileName}</button>
+              {mayManage(f) && <AccessButton file={f} />}
               {opensInBrowser(f.mimeType) && <button type="button" onClick={() => reach(download, f)} className="text-ink-400 hover:text-brand-700" aria-label={tr('دریافت {0}', f.fileName)} title={tr('دریافت')}><DownloadArrow /></button>}
               {can('document.delete') && <button type="button" onClick={() => void remove(f)} className="text-ink-400 hover:text-rose-700" aria-label={tr('برداشتن {0}', f.fileName)}>×</button>}
             </li>
@@ -212,6 +220,11 @@ function FilesOnly({ target, label, hideIds }: { target: FileTarget; label: stri
       {can('document.write') && (
         <>
           <input ref={picker} type="file" multiple className="hidden" onChange={(e) => void upload(e.target.files)} aria-label={label} />
+          <label className="mt-2 flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} />
+            {tr('محرمانه — فقط من، افرادی که انتخاب می‌کنم و مدیر سیستم')}
+          </label>
+          {secret && <div className="mt-1"><ReaderPicker value={readers} onChange={setReaders} exclude={user?.id} /></div>}
           <Button size="sm" variant="secondary" className="mt-2" loading={uploading} onClick={() => picker.current?.click()}>{label}</Button>
           <p className="mt-1 text-xs text-ink-500">{tr('PDF، عکس، Word، Excel، PowerPoint، فایل طراحی، ویدیو، صدا و فایل فشرده.')}</p>
         </>

@@ -462,7 +462,7 @@ const deliveryRoutes: FastifyPluginAsync = async (app) => {
         prisma.allocation.findMany({
           where: { projectId: id }, include: { user: { select: { id: true, fullName: true } } },
         }),
-        prisma.document.findMany({ where: { projectId: id, deletedAt: null, supersededAt: null }, orderBy: { createdAt: 'desc' } }),
+        prisma.document.findMany({ where: { confidential: false, projectId: id, deletedAt: null, supersededAt: null }, orderBy: { createdAt: 'desc' } }),
       ]);
     // This project's clocks and its records' — asked for by id, in this organisation. (Before, the first
     // hundred clocks of every organisation were read and filtered here, which could miss this one's.)
@@ -967,7 +967,7 @@ const deliveryRoutes: FastifyPluginAsync = async (app) => {
       project: { select: { id: true, code: true, name: true } },
       qcReviews: { orderBy: { reviewedAt: 'desc' } },
       revisions: { orderBy: { createdAt: 'desc' } },
-      documents: { where: { supersededAt: null } },
+      documents: { where: { confidential: false, supersededAt: null } },
     },
   });
 };

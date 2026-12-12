@@ -3364,5 +3364,9 @@
   "شما به وظیفهٔ {0} اضافه شدید": "You were added to task {0}",
   "همکار وظیفه": "Task co-assignee",
   "برای واگذاری، فرد تازه را انتخاب کنید": "Choose the new person to reassign to",
-  "این وظیفه هم‌اکنون با همین فرد است": "The task is already with this person"
+  "این وظیفه هم‌اکنون با همین فرد است": "The task is already with this person",
+  "فایل محرمانه در پورتال مشتری نشان داده نمی‌شود.": "A confidential file is never shown in the client portal.",
+  "فهرست دسترسی فقط برای فایل محرمانه است.": "A reader list is only for a confidential file.",
+  "یکی از افرادی که برای دسترسی انتخاب شده پیدا نشد یا غیرفعال است.": "One of the people chosen to read it was not found or is inactive.",
+  "فایل گفتگو، شاهد کیفیت یا کتابخانهٔ برند محرمانه نمی‌شود.": "A chat file, QC evidence or a brand-library file cannot be confidential."
 }

@@ -178,7 +178,7 @@ export async function project(p: PortalAccount, id: string) {
   const deliverableIds = deliverables.map((d) => d.id);
   const [documents, approvals] = await Promise.all([
     prisma.document.findMany({
-      where: { organizationId: p.organizationId, deletedAt: null, clientVisible: true, OR: [{ projectId: id }, { deliverableId: { in: deliverableIds } }] },
+      where: { confidential: false, organizationId: p.organizationId, deletedAt: null, clientVisible: true, OR: [{ projectId: id }, { deliverableId: { in: deliverableIds } }] },
       orderBy: { createdAt: 'desc' }, select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true, deliverableId: true, version: true, lineageId: true },
     }),
     prisma.clientApproval.findMany({
@@ -213,7 +213,7 @@ export function newestShared<T extends { id: string; lineageId: string | null; v
 /** A shared file of one of the company's visible projects. */
 export async function sharedDocument(p: PortalAccount, id: string) {
   const d = await prisma.document.findFirst({
-    where: { id, organizationId: p.organizationId, deletedAt: null, clientVisible: true },
+    where: { confidential: false, id, organizationId: p.organizationId, deletedAt: null, clientVisible: true },
     include: { project: { select: { id: true } }, deliverable: { select: { projectId: true } } },
   });
   const projectId = d?.project?.id ?? d?.deliverable?.projectId;
