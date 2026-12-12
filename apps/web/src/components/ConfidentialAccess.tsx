@@ -26,7 +26,7 @@ export function ReaderPicker({ value, onChange, exclude }: { value: string[]; on
   return (
     <fieldset className="max-h-48 overflow-y-auto rounded-lg p-2 ring-1 ring-ink-200" aria-label={tr('چه کسانی این فایل را ببینند')}>
       <legend className="px-1 text-xs font-bold text-ink-600">{tr('چه کسانی این فایل را ببینند')}</legend>
-      {!list.length && <p className="text-xs text-ink-500">{tr('— همکاری پیدا نشد —')}</p>}
+      {!list.length && !people.isLoading && <p className="text-xs text-ink-500">{tr('— همکاری پیدا نشد —')}</p>}
       {list.map((p) => (
         <label key={p.id} className="flex items-center gap-2 py-0.5 text-sm">
           <input type="checkbox" checked={value.includes(p.id)} onChange={() => toggle(p.id)} />{p.fullName}
