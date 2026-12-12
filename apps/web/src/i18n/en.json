@@ -4587,5 +4587,11 @@
   "دسترسی فایل ذخیره شد.": "File access saved.",
   "دسترسی — {0}": "Access — {0}",
   "محرمانه — فقط من، افرادی که انتخاب می‌کنم و مدیر سیستم": "Confidential — only me, the people I choose and the system administrator",
-  "هر بار دریافت یا دیدن این فایل در گزارش رویدادها ثبت می‌شود.": "Every download or view of this file is recorded in the event log."
+  "هر بار دریافت یا دیدن این فایل در گزارش رویدادها ثبت می‌شود.": "Every download or view of this file is recorded in the event log.",
+  "محرمانه کردن این فایل": "Make this file confidential",
+  "آمادهٔ الصاق — هر فایلی را که باید محرمانه باشد علامت بزنید": "Ready to attach — tick each file that should be confidential",
+  "محرمانه: {0}": "Confidential: {0}",
+  "فایل‌های محرمانه را فقط شما، این افراد و مدیر سیستم می‌بینند؛ بعداً با قفل کنار هر فایل، افرادش را جدا تغییر دهید.": "Only you, these people and the system administrator see the confidential files; later, change each file's readers on its own with the lock beside it.",
+  "الصاق {0} فایل": "Attach {0} file(s)",
+  "افزودن فایل دیگر": "Add another file"
 }

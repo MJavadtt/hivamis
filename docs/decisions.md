@@ -4254,5 +4254,11 @@ read only by the people they choose. Every access is logged, and nothing about t
   confidentiality and readers. Each change is audited with the reader list before and after.
 - **Logged reads.** Every download is a `FILE_DOWNLOAD` event and every view a `FILE_VIEW` event (once per
   person, file and hour), as for every file. The anomaly scan already watches both.
-- **Screen.** The files card has a «محرمانه» box with the colleague list. A confidential file shows a lock, and
-  its uploader (or the administrator) opens the lock to change who reads it.
+- **Screen, per file** (the owner, 2026-12-12: «به ازای هر فایل پیوست قابل انتخاب باشد»).
+  - Chosen files wait in a list before anything is sent, each with its own «محرمانه» box. Of ten files, two
+    can be confidential. The colleagues chosen beneath the list go with the confidential ones.
+  - The same list is used in the files card and in the note box. A note can carry an ordinary file and a
+    confidential one: each person sees, in the note, the files they may read.
+  - On their own files the uploader (or the administrator) sees a lock beside each one. It is closed and amber
+    on a confidential file and open on any other, and it makes that one file confidential or changes its
+    readers. Someone else's confidential file shows a plain lock.

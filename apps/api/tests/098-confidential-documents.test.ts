@@ -82,6 +82,21 @@ describe('Confidential files', () => {
     expect(shown.body.error.code).toBe('DOCUMENT_CONFIDENTIAL');
   });
 
+  it('one note may carry an ordinary file and a confidential one; each reader sees what is theirs', async () => {
+    const plain = await upload(T.accountManager, { name: 'brief.pdf', type: 'application/pdf', content: tinyPdf('b') }, { projectId });
+    const secret = await upload(T.accountManager, { name: 'fee.pdf', type: 'application/pdf', content: tinyPdf('f') }, { projectId, confidential: 'true' });
+    expect([plain.status, secret.status]).toEqual([201, 201]);
+    const note = await call('POST', '/notes', { token: T.accountManager, payload: { projectId, body: 'دو فایل، یکی محرمانه', documentIds: [plain.body.id, secret.body.id] } });
+    expect(note.status).toBe(201);
+    const filesOn = async (token: string) => {
+      const notes = (await call('GET', '/notes', { token, query: { projectId } })).body as { id: string; documents: { id: string }[] }[];
+      return notes.find((n) => n.id === note.body.id)!.documents.map((d) => d.id);
+    };
+    expect(await filesOn(T.accountManager)).toEqual([plain.body.id, secret.body.id]);
+    expect(await filesOn(T.ceo)).toEqual([plain.body.id]);
+    expect(await filesOn(T.admin)).toEqual([plain.body.id, secret.body.id]);
+  });
+
   it('refuses a reader list on an ordinary file, and an unknown reader', async () => {
     const plain = await upload(T.accountManager, { name: 'x.pdf', type: 'application/pdf', content: tinyPdf('x') }, { projectId, accessUserIds: ids.ceo });
     expect(plain.status).toBe(400);

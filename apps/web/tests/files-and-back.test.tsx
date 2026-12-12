@@ -148,6 +148,7 @@ describe('Files on every record', () => {
   it('says which file was refused, and why', async () => {
     mount(<FileShelf target={onRecord('task', 't-1')} />, '/', undefined, [], 'این نوع فایل پذیرفته نمی‌شود.');
     fireEvent.change(await screen.findByLabelText('الصاق فایل'), { target: { files: [new File(['x'], 'run.exe')] } });
+    fireEvent.click(await screen.findByRole('button', { name: /الصاق (۱|1) فایل/ }));
     expect(await screen.findByText('«run.exe»: این نوع فایل پذیرفته نمی‌شود.')).toBeTruthy();
   });
 
@@ -169,25 +170,59 @@ describe('Files on every record', () => {
 });
 
 describe('Confidential files (ADR-139)', () => {
-  it('sends a file marked confidential when the box is ticked, ahead of the file', async () => {
+  it('lets each chosen file be marked on its own — two of three confidential — and sends each as marked', async () => {
     const sent = mount(<FileShelf target={onRecord('task', 't-1')} notes={false} />);
-    fireEvent.click(await screen.findByRole('checkbox', { name: /محرمانه/ }));
-    const input = screen.getByLabelText('الصاق فایل') as HTMLInputElement;
-    fireEvent.change(input, { target: { files: [new File(['x'], 'salary.pdf', { type: 'application/pdf' })] } });
-    await waitFor(() => expect(sent.some((s) => s.method === 'POST' && s.path === '/documents')).toBe(true));
-    const form = sent.find((s) => s.method === 'POST' && s.path === '/documents')!.body as FormData;
-    expect([...form.keys()]).toEqual(['recordType', 'recordId', 'confidential', 'file']);
-    expect(form.get('confidential')).toBe('true');
+    const input = (await screen.findByLabelText('الصاق فایل')) as HTMLInputElement;
+    const pdf = (name: string) => new File(['x'], name, { type: 'application/pdf' });
+    fireEvent.change(input, { target: { files: [pdf('a.pdf'), pdf('salary.pdf'), pdf('contract.pdf')] } });
+    expect(await screen.findByTestId('staged-files')).toBeTruthy();
+    // Nothing goes until the batch is confirmed.
+    expect(sent.some((s) => s.method === 'POST' && s.path === '/documents')).toBe(false);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'محرمانه: salary.pdf' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'محرمانه: contract.pdf' }));
+    expect(screen.getByRole('group', { name: 'چه کسانی این فایل را ببینند' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /الصاق ۳ فایل|الصاق 3 فایل/ }));
+    await waitFor(() => expect(sent.filter((s) => s.method === 'POST' && s.path === '/documents')).toHaveLength(3));
+    const forms = sent.filter((s) => s.method === 'POST' && s.path === '/documents').map((s) => s.body as FormData);
+    const byName = Object.fromEntries(forms.map((f) => [(f.get('file') as File).name, f.get('confidential')]));
+    expect(byName).toEqual({ 'a.pdf': null, 'salary.pdf': 'true', 'contract.pdf': 'true' });
+    expect([...forms[1]!.keys()]).toEqual(['recordType', 'recordId', 'confidential', 'file']);
+  });
+
+  it('in the note box too, each file is marked on its own and the note carries them all', async () => {
+    const sent = mount(<FileShelf target={onRecord('task', 't-1')} />);
+    const input = (await screen.findByLabelText('فایل همراه یادداشت')) as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['x'], 'brief.pdf', { type: 'application/pdf' }), new File(['x'], 'fee.pdf', { type: 'application/pdf' })] } });
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'محرمانه: fee.pdf' }));
+    fireEvent.click(screen.getByTestId('note-save'));
+    await waitFor(() => expect(sent.some((s) => s.method === 'POST' && s.path === '/notes')).toBe(true));
+    const forms = sent.filter((s) => s.method === 'POST' && s.path === '/documents').map((s) => s.body as FormData);
+    expect(forms.map((f) => [(f.get('file') as File).name, f.get('confidential')])).toEqual([['brief.pdf', null], ['fee.pdf', 'true']]);
+  });
+
+  it('a file can be set aside before sending, and the batch dropped', async () => {
+    const sent = mount(<FileShelf target={onRecord('task', 't-1')} notes={false} />);
+    const input = (await screen.findByLabelText('الصاق فایل')) as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['x'], 'a.pdf', { type: 'application/pdf' }), new File(['x'], 'b.pdf', { type: 'application/pdf' })] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'کنار گذاشتن a.pdf' }));
+    expect(screen.queryByText('a.pdf')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'انصراف' }));
+    expect(screen.queryByTestId('staged-files')).toBeNull();
+    expect(sent.some((s) => s.method === 'POST' && s.path === '/documents')).toBe(false);
   });
 
   it('marks a confidential file, and offers its readers only to whoever uploaded it', async () => {
     mount(<FileShelf target={onRecord('task', 't-1')} notes={false} />, '/', undefined, [
       { id: 'mine', fileName: 'mine.pdf', mimeType: 'application/pdf', confidential: true, uploadedById: 'u1' },
       { id: 'theirs', fileName: 'theirs.pdf', mimeType: 'application/pdf', confidential: true, uploadedById: 'u2' },
+      { id: 'open', fileName: 'open.pdf', mimeType: 'application/pdf', confidential: false, uploadedById: 'u1' },
     ]);
     expect(await screen.findByText('mine.pdf')).toBeTruthy();
-    expect(screen.getAllByLabelText('محرمانه')).toHaveLength(2);
-    expect(screen.getByRole('button', { name: 'دسترسی mine.pdf' })).toBeTruthy();
+    // Someone else's confidential file: a lock that says so, and nothing to change.
+    expect(screen.getAllByLabelText('محرمانه')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'دسترسی theirs.pdf' })).toBeNull();
+    // One's own files: the lock that changes who reads them — closed on the confidential one, open on the other.
+    expect(screen.getByRole('button', { name: 'دسترسی mine.pdf' }).getAttribute('title')).toBe('چه کسانی این فایل را ببینند');
+    expect(screen.getByRole('button', { name: 'دسترسی open.pdf' }).getAttribute('title')).toBe('محرمانه کردن این فایل');
   });
 });

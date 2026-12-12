@@ -6,6 +6,7 @@ import { audit } from '../lib/audit.js';
 import { badRequest, forbidden, notFound } from '../lib/errors.js';
 import { isSystemAdmin } from '../auth/grants.js';
 import { assertMayNote, targetOf } from '../notes/target.js';
+import { mayReadConfidential } from '../documents/records.js';
 
 /**
  * Notes on every record, for every colleague (the owner, 2026-11-17; ADR-134): «در هر بخش برای همه
@@ -31,9 +32,11 @@ const notesRoutes: FastifyPluginAsync = async (app) => {
     });
     const ids = [...new Set(notes.flatMap((n) => n.documentIds))];
     const docs = ids.length
-      ? await prisma.document.findMany({ where: { confidential: false, id: { in: ids }, organizationId: actor.organizationId, deletedAt: null }, select: { id: true, fileName: true, mimeType: true } })
+      ? await prisma.document.findMany({ where: { id: { in: ids }, organizationId: actor.organizationId, deletedAt: null }, select: { id: true, fileName: true, mimeType: true, confidential: true, uploadedById: true } })
       : [];
-    const byId = new Map(docs.map((d) => [d.id, d]));
+    // ADR-139: a confidential file stays with its note for those who may read it, and is absent for the rest.
+    const readable = await Promise.all(docs.map((d) => mayReadConfidential(actor, d)));
+    const byId = new Map(docs.filter((_, i) => readable[i]).map((d) => [d.id, d]));
     const admin = isSystemAdmin(actor);
     return notes.map(({ documentIds, ...n }) => ({
       ...n, documents: documentIds.map((id) => byId.get(id)).filter(Boolean), mayDelete: admin || n.author.id === actor.id,

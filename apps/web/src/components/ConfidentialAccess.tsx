@@ -12,6 +12,12 @@ import { tr } from '../i18n';
 
 interface Person { id: string; fullName: string }
 
+const OpenLock = () => (
+  <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+    <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 7.5-2" strokeLinecap="round" />
+  </svg>
+);
+
 export const Lock = () => (
   <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
     <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" strokeLinecap="round" />
@@ -46,8 +52,8 @@ export function AccessButton({ file }: { file: { id: string; fileName: string; c
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="text-ink-400 hover:text-brand-700"
-        aria-label={tr('دسترسی {0}', file.fileName)} title={tr('چه کسانی این فایل را ببینند')}><Lock /></button>
+      <button type="button" onClick={() => setOpen(true)} className={file.confidential ? 'text-amber-700 hover:text-brand-700' : 'text-ink-400 hover:text-brand-700'}
+        aria-label={tr('دسترسی {0}', file.fileName)} title={file.confidential ? tr('چه کسانی این فایل را ببینند') : tr('محرمانه کردن این فایل')}>{file.confidential ? <Lock /> : <OpenLock />}</button>
       {open && <AccessEditor file={file} onClose={() => setOpen(false)} />}
     </>
   );

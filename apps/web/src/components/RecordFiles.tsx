@@ -101,6 +101,57 @@ export function FileShelf({ target, label = tr('الصاق فایل'), notes = t
   );
 }
 
+/** A file chosen, not yet sent, with its own «محرمانه» box (ADR-139). */
+export interface Staged { file: File; secret: boolean }
+
+/** Sends each chosen file as it was marked: the confidential ones to the readers chosen, the rest as usual. */
+async function sendStaged(target: FileTarget, staged: Staged[], readers: string[]) {
+  const secretTarget = { ...target, confidential: 'true', ...(readers.length ? { accessUserIds: readers.join(',') } : {}) };
+  const out = { sent: [] as DocumentRow[], failed: [] as string[] };
+  for (const x of staged) {
+    const r = await sendFiles(x.secret ? secretTarget : target, [x.file]);
+    out.sent.push(...r.sent); out.failed.push(...r.failed);
+  }
+  return out;
+}
+
+/**
+ * The owner (2026-12-12): «به ازای هر فایل پیوست قابل انتخاب باشد» — of ten files perhaps two are
+ * confidential. Each chosen file has its own box; the readers chosen go with the confidential ones, and
+ * each file's lock changes its own readers afterwards.
+ */
+function StagedList({ staged, setStaged, readers, setReaders }: {
+  staged: Staged[]; setStaged: (f: (was: Staged[]) => Staged[]) => void; readers: string[]; setReaders: (ids: string[]) => void;
+}) {
+  const { user } = useAuth();
+  if (!staged.length) return null;
+  return (
+    <div className="mt-2 space-y-2 rounded-lg bg-surface p-2 ring-1 ring-ink-200" data-testid="staged-files">
+      <p className="text-xs font-bold text-ink-600">{tr('آمادهٔ الصاق — هر فایلی را که باید محرمانه باشد علامت بزنید')}</p>
+      <ul className="space-y-1">
+        {staged.map((x, i) => (
+          <li key={`${x.file.name}-${i}`} className="flex items-center gap-2 text-sm">
+            <span className="min-w-0 flex-1 truncate">{x.file.name}</span>
+            <label className="flex items-center gap-1 text-xs">
+              <input type="checkbox" checked={x.secret} aria-label={tr('محرمانه: {0}', x.file.name)}
+                onChange={(e) => setStaged((was) => was.map((y, j) => (j === i ? { ...y, secret: e.target.checked } : y)))} />
+              {tr('محرمانه')}
+            </label>
+            <button type="button" className="text-ink-400 hover:text-rose-700" aria-label={tr('کنار گذاشتن {0}', x.file.name)}
+              onClick={() => setStaged((was) => was.filter((_, j) => j !== i))}>×</button>
+          </li>
+        ))}
+      </ul>
+      {staged.some((x) => x.secret) && (
+        <>
+          <ReaderPicker value={readers} onChange={setReaders} exclude={user?.id} />
+          <p className="text-xs text-ink-500">{tr('فایل‌های محرمانه را فقط شما، این افراد و مدیر سیستم می‌بینند؛ بعداً با قفل کنار هر فایل، افرادش را جدا تغییر دهید.')}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 function NoteBox({ target }: { target: FileTarget }) {
   const { can } = useAuth();
   const toast = useToast();
@@ -108,16 +159,17 @@ function NoteBox({ target }: { target: FileTarget }) {
   const list = useNotes(target);
   const picker = useRef<HTMLInputElement>(null);
   const [body, setBody] = useState('');
-  const [picked, setPicked] = useState<File[]>([]);
+  const [picked, setPicked] = useState<Staged[]>([]);
+  const [readers, setReaders] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
     try {
-      const { sent, failed } = picked.length ? await sendFiles(target, picked) : { sent: [], failed: [] };
+      const { sent, failed } = picked.length ? await sendStaged(target, picked, readers) : { sent: [], failed: [] };
       if (failed.length) toast(failed.join(' '), 'danger');
       if (!body.trim() && !sent.length) return;
       await apiPost('/notes', { ...target, body: body.trim(), documentIds: sent.map((d) => d.id) });
-      setBody(''); setPicked([]);
+      setBody(''); setPicked([]); setReaders([]);
       if (picker.current) picker.current.value = '';
       await Promise.all([qc.invalidateQueries({ queryKey: ['/notes'] }), qc.invalidateQueries({ queryKey: ['/documents'] })]);
       toast(tr('یادداشت ثبت شد.'), 'success');
@@ -137,13 +189,13 @@ function NoteBox({ target }: { target: FileTarget }) {
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {can('document.write') && (
             <>
-              <input ref={picker} type="file" multiple className="hidden" onChange={(e) => setPicked(Array.from(e.target.files ?? []))} aria-label={tr('فایل همراه یادداشت')} />
+              <input ref={picker} type="file" multiple className="hidden" onChange={(e) => { const add = Array.from(e.target.files ?? []).map((file) => ({ file, secret: false })); setPicked((was) => [...was, ...add]); e.target.value = ''; }} aria-label={tr('فایل همراه یادداشت')} />
               <Button size="sm" variant="ghost" onClick={() => picker.current?.click()}><Paperclip />{picked.length ? tr('{0} فایل', localDigits(picked.length)) : tr('همراه کردن فایل')}</Button>
             </>
           )}
           <Button size="sm" variant="primary" className="ms-auto" loading={busy} disabled={!body.trim() && !picked.length} onClick={() => void save()} data-testid="note-save">{tr('ثبت یادداشت')}</Button>
         </div>
-        {picked.length > 0 && <p className="mt-1 text-xs text-ink-500">{picked.map((f) => f.name).join('، ')}</p>}
+        <StagedList staged={picked} setStaged={setPicked} readers={readers} setReaders={setReaders} />
       </div>
       {notes.length > 0 && (
         <ul className="mt-3 space-y-2">
@@ -157,7 +209,7 @@ function NoteBox({ target }: { target: FileTarget }) {
               {n.body && <p className="whitespace-pre-wrap text-ink-800">{n.body}</p>}
               {n.documents.length > 0 && (
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {n.documents.map((f) => <button key={f.id} type="button" onClick={() => reach(f)} className="inline-flex items-center gap-1 rounded-full bg-ink-50 px-2.5 py-0.5 text-xs text-brand-700 ring-1 ring-ink-200 hover:underline"><Paperclip />{f.fileName}</button>)}
+                  {n.documents.map((f) => <button key={f.id} type="button" onClick={() => reach(f)} className="inline-flex items-center gap-1 rounded-full bg-ink-50 px-2.5 py-0.5 text-xs text-brand-700 ring-1 ring-ink-200 hover:underline">{f.confidential ? <span className="text-amber-700" aria-label={tr('محرمانه')}><Lock /></span> : <Paperclip />}{f.fileName}</button>)}
                 </div>
               )}
             </li>
@@ -176,18 +228,22 @@ function FilesOnly({ target, label, hideIds }: { target: FileTarget; label: stri
   const notes = useNotes(hideIds ? target : null);
   const picker = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
-  // ADR-139: the next files sent go to the people chosen here alone.
-  const [secret, setSecret] = useState(false);
+  const [staged, setStaged] = useState<Staged[]>([]);
   const [readers, setReaders] = useState<string[]>([]);
   const mayManage = useMayManageAccess();
-  const { user } = useAuth();
 
-  const upload = async (list: FileList | null) => {
+  const choose = (list: FileList | null) => {
     if (!list?.length) return;
-    setUploading(true);
-    const failed = await uploadFiles(secret ? { ...target, confidential: 'true', ...(readers.length ? { accessUserIds: readers.join(',') } : {}) } : target, Array.from(list));
-    setUploading(false);
+    setStaged((was) => [...was, ...Array.from(list).map((file) => ({ file, secret: false }))]);
     if (picker.current) picker.current.value = '';
+  };
+  const cancel = () => { setStaged([]); setReaders([]); };
+  const upload = async () => {
+    if (!staged.length) return;
+    setUploading(true);
+    const { failed } = await sendStaged(target, staged, readers);
+    setUploading(false);
+    cancel();
     await qc.invalidateQueries({ queryKey: ['/documents'] });
     toast(failed.length ? failed.join(' ') : tr('فایل‌ها الصاق شد.'), failed.length ? 'danger' : 'success');
   };
@@ -208,7 +264,7 @@ function FilesOnly({ target, label, hideIds }: { target: FileTarget; label: stri
         <ul className="flex flex-wrap gap-2">
           {rows.map((f) => (
             <li key={f.id} className="inline-flex items-center gap-1 rounded-full bg-ink-50 px-3 py-1 text-xs ring-1 ring-ink-200">
-              {f.confidential && <span className="text-amber-700" title={tr('محرمانه')} aria-label={tr('محرمانه')}><Lock /></span>}
+              {f.confidential && !mayManage(f) && <span className="text-amber-700" title={tr('محرمانه')} aria-label={tr('محرمانه')}><Lock /></span>}
               <button type="button" onClick={() => reach(openFile, f)} className="text-brand-700 hover:underline">{f.fileName}</button>
               {mayManage(f) && <AccessButton file={f} />}
               {opensInBrowser(f.mimeType) && <button type="button" onClick={() => reach(download, f)} className="text-ink-400 hover:text-brand-700" aria-label={tr('دریافت {0}', f.fileName)} title={tr('دریافت')}><DownloadArrow /></button>}
@@ -219,13 +275,18 @@ function FilesOnly({ target, label, hideIds }: { target: FileTarget; label: stri
       )}
       {can('document.write') && (
         <>
-          <input ref={picker} type="file" multiple className="hidden" onChange={(e) => void upload(e.target.files)} aria-label={label} />
-          <label className="mt-2 flex items-center gap-2 text-xs">
-            <input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} />
-            {tr('محرمانه — فقط من، افرادی که انتخاب می‌کنم و مدیر سیستم')}
-          </label>
-          {secret && <div className="mt-1"><ReaderPicker value={readers} onChange={setReaders} exclude={user?.id} /></div>}
-          <Button size="sm" variant="secondary" className="mt-2" loading={uploading} onClick={() => picker.current?.click()}>{label}</Button>
+          <input ref={picker} type="file" multiple className="hidden" onChange={(e) => choose(e.target.files)} aria-label={label} />
+          <StagedList staged={staged} setStaged={setStaged} readers={readers} setReaders={setReaders} />
+          {staged.length > 0 && (
+            <div className="mt-2">
+              <div className="flex gap-2">
+                <Button size="sm" loading={uploading} onClick={() => void upload()}>{tr('الصاق {0} فایل', localDigits(staged.length))}</Button>
+                <Button size="sm" variant="secondary" onClick={() => picker.current?.click()}>{tr('افزودن فایل دیگر')}</Button>
+                <Button size="sm" variant="ghost" onClick={cancel}>{tr('انصراف')}</Button>
+              </div>
+            </div>
+          )}
+          {!staged.length && <Button size="sm" variant="secondary" className="mt-2" loading={uploading} onClick={() => picker.current?.click()}>{label}</Button>}
           <p className="mt-1 text-xs text-ink-500">{tr('PDF، عکس، Word، Excel، PowerPoint، فایل طراحی، ویدیو، صدا و فایل فشرده.')}</p>
         </>
       )}
