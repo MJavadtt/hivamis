@@ -115,7 +115,7 @@ export function visibleWhere(model: VisibleModel, reach: Reach): Where | undefin
       { accountOwnerId: U },
       { raciAssignments: { some: { userId: U } } },
       { allocations: { some: { userId: U } } },
-      { tasks: { some: { OR: [{ assigneeId: U }, { createdById: U }] } } },
+      { tasks: { some: { OR: [{ assigneeId: U }, { createdById: U }, { members: { some: { userId: U } } }] } } },
       { workOrders: { some: { ownerId: U } } },
       { company: { OR: [{ accountOwnerId: U }, { salesOwnerId: U }] } },
       ...(D ? [
@@ -156,7 +156,7 @@ export function visibleWhere(model: VisibleModel, reach: Reach): Where | undefin
   };
   const task: Where = {
     OR: [
-      { assigneeId: U }, { createdById: U },
+      { assigneeId: U }, { createdById: U }, { members: { some: { userId: U } } },
       { workOrder: { ownerId: U } },
       { project: { accountOwnerId: U } },
       ...(D ? [{ departmentCode: D }] : []),

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Avatar } from './Avatar';
 import { apiGet } from '../lib/api';
-import { Badge, LoadingBlock, ProgressBar, cx } from './ui';
+import { Badge, LoadingBlock, ProgressBar, Select, cx } from './ui';
 import { formatDate, localDigits } from '../lib/format';
 import { tr, trx } from '../i18n';
 
@@ -29,10 +29,18 @@ export function AssigneePicker({ taskId, value, onChange }: { taskId: string; va
     queryFn: () => apiGet('/tasks/suggest-assignee', { taskId, limit: '8' }),
   });
   if (isLoading) return <LoadingBlock label={tr('در حال سنجش ظرفیت…')} />;
-  if (!data?.candidates.length) return <p className="text-xs text-ink-500">{tr('فردی در این واحد برای پیشنهاد یافت نشد — مسئول را از فهرست کاربران انتخاب کنید.')}</p>;
+  if (!data?.candidates.length) {
+    return (
+      <div className="space-y-1.5">
+        <p className="text-xs text-ink-500">{tr('فردی در این واحد برای پیشنهاد یافت نشد — مسئول را از فهرست کاربران انتخاب کنید.')}</p>
+        <AnyColleague value={value} onChange={onChange} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-2" data-testid="assignee-picker">
+      <AnyColleague value={data.candidates.some((c) => c.load.userId === value) ? '' : value} onChange={onChange} />
       <p className="text-[12.5px] text-ink-500">{tr('{0} ساعت کار{1} — ظرفیت آزاد هر فرد تا {2}، روی تقویم خودش', localDigits(data.hours), data.by ? tr(' با موعد {0}', formatDate(data.by)) : '', formatDate(data.window.to))}</p>
       {data.candidates.map((c) => {
         const picked = value === c.load.userId;
@@ -71,5 +79,18 @@ export function AssigneePicker({ taskId, value, onChange }: { taskId: string; va
         );
       })}
     </div>
+  );
+}
+
+/** Anyone active in the organisation, for when the right person is not among the suggestions (ADR-138). */
+function AnyColleague({ value, onChange }: { value: string; onChange: (userId: string) => void }) {
+  const { data } = useQuery<{ items: { id: string; fullName: string; department: { nameFa: string } | null }[] }>({
+    queryKey: ['/users', 'picker'], queryFn: () => apiGet('/users', { pageSize: 200, active: 'true' }), staleTime: 300_000,
+  });
+  return (
+    <Select aria-label={tr('یا هر همکار دیگری')} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{tr('— یا هر همکار دیگری —')}</option>
+      {data?.items.map((u) => <option key={u.id} value={u.id}>{u.fullName}{u.department ? ` — ${u.department.nameFa}` : ''}</option>)}
+    </Select>
   );
 }

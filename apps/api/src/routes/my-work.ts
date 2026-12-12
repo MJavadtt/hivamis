@@ -79,7 +79,8 @@ const myWorkRoutes: FastifyPluginAsync = async (app) => {
     // Each source capped, what has waited longest first (audit PERF-4); the answer says when one was cut.
     const sources = await Promise.all([
       prisma.task.findMany({
-        where: { organizationId: org, assigneeId: person.id, state: { notIn: ['APPROVED', 'CLOSED', 'CANCELLED'] } },
+        // Accountable for it, or sharing it as a co-assignee (ADR-138).
+        where: { organizationId: org, OR: [{ assigneeId: person.id }, { members: { some: { userId: person.id } } }], state: { notIn: ['APPROVED', 'CLOSED', 'CANCELLED'] } },
         include: { project: proj }, orderBy: [{ dueDate: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }], take: over(QUEUE_CAP),
       }),
       // Orders sit with their owner until submitted for QC.

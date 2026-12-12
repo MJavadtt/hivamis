@@ -163,11 +163,13 @@ export const TASK_WORKFLOW: WorkflowDef = {
   entity: 'task',
   labelFa: 'وظیفه',
   initial: 'CREATED',
-  states: ['CREATED', 'ASSIGNED', 'ACCEPTED', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'IN_QC', 'REVISION_REQUIRED', 'APPROVED', 'CLOSED', 'CANCELLED'],
+  // ADR-138: the person doing the work can ask before going on (CLARIFICATION_REQUESTED), and whoever
+  // dispatches can hand it to someone else with a reason (REASSIGNED, until the new person accepts).
+  states: ['CREATED', 'ASSIGNED', 'REASSIGNED', 'ACCEPTED', 'CLARIFICATION_REQUESTED', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'IN_QC', 'REVISION_REQUIRED', 'APPROVED', 'CLOSED', 'CANCELLED'],
   terminal: ['CLOSED', 'CANCELLED'],
   transitions: [
     { from: ['CREATED'], to: 'ASSIGNED', action: 'assign', labelFa: 'تخصیص', labelEn: 'Assign', permission: 'task.assign', startsSla: 'SLA_TASK_ACCEPTANCE' },
-    { from: ['ASSIGNED'], to: 'ACCEPTED', action: 'accept', labelFa: 'پذیرش وظیفه', labelEn: 'Accept task', permission: 'task.execute', stopsSla: ['SLA_TASK_ACCEPTANCE'] },
+    { from: ['ASSIGNED', 'REASSIGNED'], to: 'ACCEPTED', action: 'accept', labelFa: 'پذیرش وظیفه', labelEn: 'Accept task', permission: 'task.execute', stopsSla: ['SLA_TASK_ACCEPTANCE'] },
     { from: ['ACCEPTED', 'BLOCKED', 'REVISION_REQUIRED'], to: 'IN_PROGRESS', action: 'start', labelFa: 'شروع کار', labelEn: 'Start work', permission: 'task.execute' },
     { from: ['IN_PROGRESS', 'ACCEPTED'], to: 'BLOCKED', action: 'block', labelFa: 'اعلام مانع/تأخیر', labelEn: 'Report blocker', permission: 'task.execute', requiresReason: true },
     { from: ['IN_PROGRESS'], to: 'SUBMITTED', action: 'submit', labelFa: 'تحویل خروجی', labelEn: 'Submit output', permission: 'task.execute' },
@@ -175,7 +177,10 @@ export const TASK_WORKFLOW: WorkflowDef = {
     { from: ['IN_QC'], to: 'REVISION_REQUIRED', action: 'qc_reject', labelFa: 'عدم تأیید در QC', labelEn: 'QC rejected', permission: 'qc.account', requiresReason: true, stopsSla: ['SLA_ACCOUNT_QC'], startsSla: 'SLA_REVISION' },
     { from: ['IN_QC'], to: 'APPROVED', action: 'qc_approve', labelFa: 'تأیید در QC', labelEn: 'QC approved', permission: 'qc.account', stopsSla: ['SLA_ACCOUNT_QC', 'SLA_REVISION'] },
     { from: ['APPROVED'], to: 'CLOSED', action: 'close', labelFa: 'بستن وظیفه', labelEn: 'Close task', permission: 'task.write' },
-    { from: ['CREATED', 'ASSIGNED', 'ACCEPTED', 'IN_PROGRESS', 'BLOCKED'], to: 'CANCELLED', action: 'cancel', labelFa: 'لغو وظیفه', labelEn: 'Cancel task', permission: 'task.write', requiresReason: true },
+    { from: ['ASSIGNED', 'REASSIGNED', 'ACCEPTED', 'IN_PROGRESS'], to: 'CLARIFICATION_REQUESTED', action: 'request_clarification', labelFa: 'درخواست توضیح', labelEn: 'Ask for clarification', permission: 'task.execute', requiresReason: true, pausesSla: ['SLA_TASK_ACCEPTANCE'] },
+    { from: ['CLARIFICATION_REQUESTED'], to: 'ASSIGNED', action: 'clarify', labelFa: 'پاسخ به درخواست توضیح', labelEn: 'Answer the question', permission: 'task.assign', requiresReason: true, resumesSla: ['SLA_TASK_ACCEPTANCE'] },
+    { from: ['ASSIGNED', 'REASSIGNED', 'ACCEPTED', 'CLARIFICATION_REQUESTED', 'IN_PROGRESS', 'BLOCKED', 'REVISION_REQUIRED'], to: 'REASSIGNED', action: 'reassign', labelFa: 'واگذاری به فرد دیگر', labelEn: 'Reassign', permission: 'task.assign', requiresReason: true, stopsSla: ['SLA_TASK_ACCEPTANCE'], startsSla: 'SLA_TASK_ACCEPTANCE' },
+    { from: ['CREATED', 'ASSIGNED', 'REASSIGNED', 'ACCEPTED', 'CLARIFICATION_REQUESTED', 'IN_PROGRESS', 'BLOCKED'], to: 'CANCELLED', action: 'cancel', labelFa: 'لغو وظیفه', labelEn: 'Cancel task', permission: 'task.write', requiresReason: true },
   ],
 };
 

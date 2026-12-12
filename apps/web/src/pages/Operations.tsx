@@ -21,6 +21,7 @@ import {
 import { daysFromNow, formatCurrency, formatDate, formatRelative, localDigits } from '../lib/format';
 import { TaskTime } from '../components/TaskTime';
 import { TaskComments } from '../components/TaskComments';
+import { TaskMembers } from '../components/TaskMembers';
 import { Freshness } from '../components/Freshness';
 import { offlineQuery } from '../lib/offline';
 import { tr, trx } from '../i18n';
@@ -223,6 +224,8 @@ export function TaskDetail() {
               <DescRow label={tr('تحویل')}>{data.submittedAt ? formatDate(data.submittedAt) : tr('— تحویل نشده —')}</DescRow>
             </dl>
           </Card>
+
+          <TaskMembers taskId={data.id} assigneeId={data.assigneeId ?? null} finished={['CLOSED', 'CANCELLED'].includes(data.state)} />
 
           {data.blockReason && (
             <Card title={tr('مانع اعلام‌شده')}>

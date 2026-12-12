@@ -4199,3 +4199,32 @@ leads without one, 1 unit whose manager left) are the owner's to resolve on the 
 
 **Not changed.** Values stored or exported keep their machine form: CSV and the accounting export are read by
 programs, not people.
+
+## ADR-138 — Two-way task statuses, co-assignees, one overdue reminder a day
+
+**Context.** The master engineering brief (2026-12-12), Phase 10: tasks with several people on them,
+statuses that let the person doing the work answer back («Clarification Required», «Reassigned»), and overdue
+alerts that are never duplicated and respect the organisation's time zone.
+
+**Decision.**
+- **Statuses.** The task workflow gains `CLARIFICATION_REQUESTED` and `REASSIGNED`.
+  - `request_clarification` comes from the assignee, with the question as its required reason. It is allowed
+    from ASSIGNED, REASSIGNED, ACCEPTED and IN_PROGRESS, and pauses the acceptance clock.
+  - `clarify` comes from whoever may assign tasks, with the answer as its required reason. It returns the task
+    to ASSIGNED and resumes the clock.
+  - `reassign` (`task.assign`, reason required) names a new active person who is not the current one. The task
+    waits in REASSIGNED until that person accepts. The old acceptance clock stops and a new one starts in the
+    new person's name.
+  - The question, the answer and the reason for a handover are the moves' reasons, kept in the task's history.
+    The brief's other names map onto states that already existed: New = CREATED, Submitted for Review =
+    SUBMITTED/IN_QC, Completed = CLOSED. The database's state check is widened, never narrowed.
+- **Co-assignees** (`task_members`; `GET/POST/DELETE /tasks/:id/members`). The one `assigneeId` stays
+  accountable. Co-assignees see the task (ADR-127 reach), find it under «mine», in «کارهای من» and on the
+  dashboard, and move it as their role allows. Only `task.assign` adds or removes one. Both changes are audited
+  and the person added is notified. A closed or cancelled task takes no new co-assignee. Removing a person from
+  the system removes their memberships, and the «added by» link is cleared rather than blocking the removal.
+- **Overdue reminder** (`tasks/overdue.ts`). Each morning it counts each person's overdue open tasks, as
+  assignee or co-assignee. A person who already got one since midnight in the organisation's own time zone is
+  skipped, so a restarted or repeated job tells nobody twice.
+- **Choosing a person.** The assignment dialog keeps the capacity-ranked suggestions and adds «یا هر همکار
+  دیگری» from the active staff list, which applies when the right person is not among the suggestions.

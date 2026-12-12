@@ -4567,5 +4567,18 @@
   "فاکتورها": "Invoices",
   "اصلاح مطابق دلیل عدم تأیید": "Correct as the rejection reason says",
   "سرنخ را با دکمهٔ «تبدیل به فرصت» در فهرست سرنخ‌ها تبدیل کنید تا مشتری و فرصت فروشش هم‌زمان ساخته شوند.": "Convert the lead with «Convert to opportunity» in the leads list, so its client and opportunity are made with it.",
-  "از فرم تبدیل سرنخ (با مشتری و فرصت فروش) انجام شود": "Done through the lead conversion form (with client and opportunity)"
+  "از فرم تبدیل سرنخ (با مشتری و فرصت فروش) انجام شود": "Done through the lead conversion form (with client and opportunity)",
+  "یا هر همکار دیگری": "Or any other colleague",
+  "— یا هر همکار دیگری —": "— or any other colleague —",
+  "همکار به وظیفه اضافه شد.": "Colleague added to the task.",
+  "همکاران وظیفه": "Co-assignees",
+  "کنار مسئول اصلی، در همین کار سهیم‌اند": "Sharing this work beside the main assignee",
+  "— همکاری اضافه نشده —": "— no co-assignee yet —",
+  "همکار تازه": "New co-assignee",
+  "مسئول تازه": "New assignee",
+  "وظیفه با دلیلی که می‌نویسید به این فرد می‌رسد و باید دوباره پذیرفته شود.": "The task goes to this person with the reason you write, and must be accepted again.",
+  "واگذارشده — در انتظار پذیرش": "Reassigned — awaiting acceptance",
+  "درخواست توضیح": "Ask for clarification",
+  "پاسخ به درخواست توضیح": "Answer the question",
+  "واگذاری به فرد دیگر": "Reassign"
 }

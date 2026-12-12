@@ -21,6 +21,7 @@ import { runWeekly } from '../reports/client-status.js';
 import { runReminders } from '../sites/reminders.js';
 import { runMetroReminders } from '../metro/reminders.js';
 import { followUpMessages } from '../sites/messages.js';
+import { sendOverdueDigest } from '../tasks/overdue.js';
 
 /**
  * Background jobs run on pg-boss — a Postgres-backed queue. Chosen over Redis+BullMQ because the
@@ -72,25 +73,8 @@ export async function startJobs(logger: FastifyBaseLogger): Promise<PgBoss | nul
   });
 
   await boss.work('digest:overdue', async () => {
-    // Nudge every assignee who has work past its due date.
-    // Counted per person by the database (audit PERF-4), not read task by task.
-    const overdue = await prisma.task.groupBy({
-      by: ['assigneeId'],
-      where: { dueDate: { lt: new Date() }, state: { notIn: ['APPROVED', 'CLOSED', 'CANCELLED'] }, assigneeId: { not: null } },
-      _count: { _all: true },
-    });
-    for (const { assigneeId: userId, _count: { _all: count } } of overdue) {
-      if (!userId) continue;
-      await prisma.notification.create({
-        data: {
-          userId, kind: 'OVERDUE_DIGEST',
-          title: `${count} وظیفه سررسید گذشته دارید`,
-          body: 'برای مشاهده فهرست وظایف کلیک کنید.',
-          severity: 'WARNING',
-        },
-      }).catch(() => undefined);
-    }
-    logger.info({ users: overdue.length, tasks: overdue.reduce((n, o) => n + o._count._all, 0) }, 'overdue digest sent');
+    const result = await sendOverdueDigest();
+    logger.info(result, 'overdue digest sent');
   });
 
   // Doc_H §14: the client gets a status report every week. Saturday 09:00 is the start of the

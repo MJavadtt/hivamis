@@ -3180,7 +3180,7 @@ describe('Catalogue sizes the documentation quotes', () => {
 
   it('declares a transition count the workflow docs can rely on', () => {
     const total = Object.values(WORKFLOWS).reduce((n, d) => n + d.transitions.length, 0);
-    expect(total).toBe(130);
+    expect(total).toBe(133);
     // Every one carries a permission — the claim docs/architecture.md makes about the engine.
     const open = Object.values(WORKFLOWS).flatMap((d) => d.transitions).filter((t) => !t.permission);
     expect(open, 'transitions without a permission').toEqual([]);

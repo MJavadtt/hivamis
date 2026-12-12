@@ -493,4 +493,7 @@ export const REVIEWED: Record<string, Verdict> = {
   ...of('EARLIER', ["workflow/engine.ts#forceState"]),
   // ADR-106: a project or a task the move has just made in the organisation, then updated by its id.
   ...of('EARLIER', ["onboarding/migration.ts#runMigration"]),
+  // ADR-138: a task found in the caller's organisation first, then its co-assignees by its id.
+  ...of('EARLIER', ["routes/delivery.ts#GET /tasks/:id/members", "routes/delivery.ts#POST /tasks/:id/members", "routes/delivery.ts#DELETE /tasks/:id/members/:userId"]),
+  ...of('SYSTEM', ["tasks/overdue.ts#sendOverdueDigest"]),
 };

@@ -244,7 +244,7 @@ const reportRoutes: FastifyPluginAsync = async (app) => {
 
     const [myTasks, myProjects, myOpportunities, myForms, awaitingMe, myRevisions, mySlas, notifications] = await Promise.all([
       prisma.task.findMany({
-        where: { organizationId: org, assigneeId: actor.id, state: { notIn: ['CLOSED', 'CANCELLED'] } },
+        where: { organizationId: org, OR: [{ assigneeId: actor.id }, { members: { some: { userId: actor.id } } }], state: { notIn: ['CLOSED', 'CANCELLED'] } },
         include: { project: { select: { id: true, code: true, name: true } } },
         orderBy: { dueDate: 'asc' }, take: 50,
       }),

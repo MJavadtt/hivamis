@@ -279,6 +279,8 @@ export function WorkflowActions({
 const PAYLOAD_PROMPTS: Record<string, { key: string; labelFa: string; hintFa: string; kind?: 'number' | 'assignee'; required?: boolean }> = {
   'task.submit': { key: 'hours', labelFa: tr('ساعت‌های صرف‌شده'), hintFa: tr('یک عدد کافی است — به‌عنوان ثبت زمان روی وظیفه نگه داشته می‌شود. خالی یعنی بدون ثبت.') },
   'task.assign': { key: 'assigneeId', labelFa: tr('مسئول وظیفه'), hintFa: tr('رتبه‌بندی بر پایهٔ ظرفیت آزاد روی تقویم خود فرد و سابقهٔ تحویل او — انتخاب پرظرفیت مجاز است، فقط با عدد جلوی چشم.'), kind: 'assignee', required: true },
+  // ADR-138: handed to someone else — the new person accepts afresh.
+  'task.reassign': { key: 'assigneeId', labelFa: tr('مسئول تازه'), hintFa: tr('وظیفه با دلیلی که می‌نویسید به این فرد می‌رسد و باید دوباره پذیرفته شود.'), kind: 'assignee', required: true },
 };
 
 interface PreflightEntry {

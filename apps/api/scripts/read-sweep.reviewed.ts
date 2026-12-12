@@ -338,4 +338,10 @@ export const REVIEWED: Record<string, Verdict> = {
   ...of('PEOPLE', ["onboarding/passwords.ts#waitingForPassword#user#1"]),
   // ADR-127: the people of the units a person manages.
   ...of('PEOPLE', ["auth/visibility.ts#reachOf#user#1"]),
+  // ADR-138: a task's co-assignees; the morning reminder reads the organisations, their overdue open tasks
+  // (the workload now) and today's reminders already sent to those people.
+  ...of('CHILDREN', ["routes/delivery.ts#GET /tasks/:id/members#taskMember#1"]),
+  ...of('REFERENCE', ["tasks/overdue.ts#sendOverdueDigest#organization#1"]),
+  ...of('LIVE', ["tasks/overdue.ts#sendOverdueDigest#task#1"]),
+  ...of('IDS', ["tasks/overdue.ts#sendOverdueDigest#notification#1"]),
 };

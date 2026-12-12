@@ -34,6 +34,7 @@ export const STATE_LABELS: Record<string, { fa: string; tone: LabelTone }> = {
   BRIEF_REQUESTED: { fa: 'در انتظار بریف', tone: 'warning' },
   CANCELLED: { fa: 'لغو شده', tone: 'danger' },
   CLARIFICATION_REQUESTED: { fa: 'ابهام اعلام شد', tone: 'warning' },
+  REASSIGNED: { fa: 'واگذارشده — در انتظار پذیرش', tone: 'warning' },
   CLIENT: { fa: 'مشتری', tone: 'neutral' },
   CLIENT_APPROVED: { fa: 'تأیید مشتری', tone: 'success' },
   CLIENT_FEEDBACK: { fa: 'بازخورد مشتری', tone: 'info' },

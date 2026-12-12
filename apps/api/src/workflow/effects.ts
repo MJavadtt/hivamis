@@ -122,6 +122,19 @@ export const EFFECTS: Record<string, (c: EffectContext) => Promise<Record<string
     if (!user) throw badRequest('ASSIGNEE_INVALID', 'کاربر انتخاب‌شده فعال نیست یا در این سازمان نیست', { assigneeId });
     return { assigneeId };
   },
+  // ADR-138: handed to someone else, with the reason the move requires. The new person accepts afresh,
+  // on a new acceptance clock; the one who had it keeps nothing of it but the history.
+  'task.reassign': async ({ tx, payload, record, organizationId }) => {
+    const assigneeId = (payload.assigneeId as string | undefined) ?? null;
+    if (!assigneeId) throw badRequest('ASSIGNEE_REQUIRED', 'برای واگذاری، فرد تازه را انتخاب کنید');
+    if (assigneeId === record.assigneeId) throw badRequest('ASSIGNEE_UNCHANGED', 'این وظیفه هم‌اکنون با همین فرد است');
+    const user = await tx.user.findFirst({ where: { id: assigneeId, organizationId, isActive: true, deletedAt: null }, select: { id: true } });
+    if (!user) throw badRequest('ASSIGNEE_INVALID', 'کاربر انتخاب‌شده فعال نیست یا در این سازمان نیست', { assigneeId });
+    return { assigneeId, acceptedAt: null };
+  },
+  // The question and its answer are the moves' reasons, kept in the task's history with who and when.
+  'task.request_clarification': async () => ({}),
+  'task.clarify': async () => ({}),
   'task.accept': async () => ({ acceptedAt: new Date() }),
   'task.block': async ({ reason }) => ({ blockReason: reason ?? null }),
   'task.start': async () => ({ blockReason: null }),

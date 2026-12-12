@@ -705,6 +705,68 @@ const deliveryRoutes: FastifyPluginAsync = async (app) => {
     });
   });
 
+  /* ── Co-assignees (ADR-138) ─────────────────────────────────────────── */
+  // The one assignee stays accountable; these people share the work. They see the task, can move it as
+  // their role allows, and are told when it runs late. Whoever may assign tasks adds and removes them.
+  app.get('/tasks/:id/members', { preHandler: [app.authenticate, app.requirePermissions('task.read')] }, async (req) => {
+    const actor = actorFrom(req);
+    const { id } = req.params as { id: string };
+    const task = await prisma.task.findFirst({ where: { id, organizationId: actor.organizationId }, select: { id: true } });
+    if (!task) throw notFound('وظیفه');
+    const rows = await prisma.taskMember.findMany({
+      where: { taskId: id }, orderBy: { createdAt: 'asc' },
+      select: { id: true, createdAt: true, user: { select: { id: true, fullName: true, jobTitle: true } }, addedBy: { select: { id: true, fullName: true } } },
+    });
+    return rows;
+  });
+
+  app.post('/tasks/:id/members', { preHandler: [app.authenticate, app.requirePermissions('task.assign'), app.idempotent] }, async (req, reply) => {
+    const actor = actorFrom(req);
+    const { id } = req.params as { id: string };
+    const { userId } = (req.body ?? {}) as { userId?: string };
+    if (!userId) throw badRequest('MEMBER_REQUIRED', 'همکار را انتخاب کنید');
+    const [task, user] = await Promise.all([
+      prisma.task.findFirst({ where: { id, organizationId: actor.organizationId }, select: { id: true, code: true, title: true, assigneeId: true, state: true } }),
+      prisma.user.findFirst({ where: { id: userId, organizationId: actor.organizationId, isActive: true, deletedAt: null }, select: { id: true, fullName: true } }),
+    ]);
+    if (!task) throw notFound('وظیفه');
+    if (!user) throw badRequest('MEMBER_INVALID', 'کاربر انتخاب‌شده فعال نیست یا در این سازمان نیست');
+    if (['CLOSED', 'CANCELLED'].includes(task.state)) throw badRequest('TASK_FINISHED', 'وظیفهٔ بسته یا لغوشده همکار تازه نمی‌گیرد');
+    if (task.assigneeId === userId) throw badRequest('ALREADY_ASSIGNEE', 'این فرد خودش مسئول وظیفه است');
+    const exists = await prisma.taskMember.findUnique({ where: { taskId_userId: { taskId: id, userId } } });
+    if (exists) throw badRequest('ALREADY_MEMBER', 'این فرد پیش‌تر به وظیفه اضافه شده است');
+    const member = await prisma.$transaction(async (tx) => {
+      const row = await tx.taskMember.create({ data: { taskId: id, userId, addedById: actor.id } });
+      await audit({
+        organizationId: actor.organizationId, actorId: actor.id, action: 'UPDATE', entityType: 'task', entityId: id,
+        after: { memberAdded: { userId, fullName: user.fullName } }, reason: 'co-assignee', ipAddress: actor.ipAddress,
+      }, tx);
+      return row;
+    });
+    await notify({
+      userId, kind: 'TASK_MEMBER', entityType: 'task', entityId: id,
+      title: `شما به وظیفهٔ ${task.code} اضافه شدید`, body: task.title,
+    });
+    return reply.code(201).send(member);
+  });
+
+  app.delete('/tasks/:id/members/:userId', { preHandler: [app.authenticate, app.requirePermissions('task.assign')] }, async (req) => {
+    const actor = actorFrom(req);
+    const { id, userId } = req.params as { id: string; userId: string };
+    const task = await prisma.task.findFirst({ where: { id, organizationId: actor.organizationId }, select: { id: true } });
+    if (!task) throw notFound('وظیفه');
+    const row = await prisma.taskMember.findUnique({ where: { taskId_userId: { taskId: id, userId } }, include: { user: { select: { fullName: true } } } });
+    if (!row) throw notFound('همکار وظیفه');
+    await prisma.$transaction(async (tx) => {
+      await tx.taskMember.delete({ where: { id: row.id } });
+      await audit({
+        organizationId: actor.organizationId, actorId: actor.id, action: 'UPDATE', entityType: 'task', entityId: id,
+        before: { member: { userId, fullName: row.user.fullName } }, after: { memberRemoved: userId }, reason: 'co-assignee', ipAddress: actor.ipAddress,
+      }, tx);
+    });
+    return { ok: true };
+  });
+
   /** "B cannot start until A is finished." Refused if it would close a loop. */
   app.post('/tasks/:id/dependencies', {
     preHandler: [app.authenticate, app.requirePermissions('task.write')],
@@ -852,16 +914,19 @@ const deliveryRoutes: FastifyPluginAsync = async (app) => {
       return {
         ...(state ? { state } : {}), ...(projectId ? { projectId } : {}),
         ...(assigneeId ? { assigneeId } : {}), ...(unit ? { departmentCode: unit } : {}),
-        ...(mine === 'true' ? { assigneeId: (req as any).user?.sub } : {}),
+        // Mine: the tasks I am accountable for and those I share (ADR-138).
+        ...(mine === 'true' ? { AND: [{ OR: [{ assigneeId: (req as any).user?.sub }, { members: { some: { userId: (req as any).user?.sub } } }] }] } : {}),
       };
     },
     listInclude: {
       project: { select: { id: true, code: true, name: true } },
       assignee: { select: { id: true, fullName: true } },
+      members: { select: { user: { select: { id: true, fullName: true } } } },
     },
     detailInclude: {
       project: { select: { id: true, code: true, name: true } },
       assignee: { select: { id: true, fullName: true } },
+      members: { select: { user: { select: { id: true, fullName: true } } }, orderBy: { createdAt: 'asc' } },
       workOrder: { select: { id: true, code: true, title: true } },
       qcReviews: true, revisions: true,
     },

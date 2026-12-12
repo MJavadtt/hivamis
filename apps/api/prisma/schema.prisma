@@ -349,6 +349,8 @@ model User {
   salesCompanies           Company[]                    @relation("CompanySalesOwner")
   accountProjects          Project[]                    @relation("ProjectAccountOwner")
   assignedTasks            Task[]                       @relation("TaskAssignee")
+  taskMemberships          TaskMember[]                 @relation("TaskMemberUser")
+  taskMembersAdded         TaskMember[]                 @relation("TaskMemberAddedBy")
   workOrderOwnerships      WorkOrder[]                  @relation("WorkOrderOwner")
   allocations              Allocation[]
   auditEvents              AuditEvent[]                 @relation("AuditActor")
@@ -1029,6 +1031,23 @@ model WorkOrder {
   @@map("work_orders")
 }
 
+/// ADR-138 — a co-assignee: sees the task, can move it like the assignee, and is told when it runs late.
+/// The task's own assigneeId stays the one person accountable for it (and its acceptance clock).
+model TaskMember {
+  id        String   @id @default(uuid())
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation("TaskMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  addedById String?
+  addedBy   User?    @relation("TaskMemberAddedBy", fields: [addedById], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@unique([taskId, userId])
+  @@index([userId])
+  @@map("task_members")
+}
+
 model Task {
   id             String       @id @default(uuid())
   organizationId String
@@ -1067,6 +1086,8 @@ model Task {
   qcReviews    QcReview[]
   revisions    Revision[]
   comments     Comment[]
+  /// ADR-138: people who share the work beside the one accountable assignee.
+  members      TaskMember[]
 
   @@index([organizationId, state])
   @@index([projectId, state])
