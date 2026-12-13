@@ -4387,3 +4387,25 @@ which lost the half-filled form.
 **Consequences.** Tests: `lead-source` covers adding and picking a marketer, picking an existing name instead
 of a duplicate, and offering nothing to a non-keeper. `referrer-in-form` covers the A01 form. If the owner
 wants sellers to add marketers, the change is the one permission line in `POST /lead-referrers`.
+
+## ADR-144 — Project progress bars read off the project's own tasks
+
+**Context.** The master brief, Phase 16, asks for progress bars computed from real data. The project page
+showed task progress only as a number, and that number counted cancelled tasks as unfinished. The projects
+list showed only a count of tasks.
+
+**Decision.**
+- **One rule** (`src/projects/progress.ts`). A project's progress is its finished tasks (approved or closed)
+  out of its tasks that are not cancelled. A cancelled task counts on neither side. Nothing is typed in, and
+  nothing is stored, so the bar cannot drift from the work.
+- **Projects list.** Each row gets a «پیشرفت» bar, worked out for the whole page in one grouped query (the new
+  `decorateList` hook in `registerCrud`), labelled «۷۵٪ — ۳ از ۴». A project with no tasks reads «بدون وظیفه»
+  rather than 0%.
+- **Project page.** The «پیشرفت وظایف» tile uses the same rule, and a bar sits under the tiles.
+- The bars that already existed (budget used, brief completeness, utilisation, SLA compliance, revenue
+  recognition, change-impact assessment) were already computed from records and are unchanged.
+
+**Consequences.** The project page's percentage can go up for a project with cancelled tasks, because those
+tasks no longer count as unfinished. Tests: `101-project-progress` covers the rule, and that the list and the
+page agree on a project with a cancelled task. The web test `project-progress` checks the bar and the no-task
+case.

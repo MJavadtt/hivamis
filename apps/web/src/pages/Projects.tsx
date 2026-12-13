@@ -57,6 +57,19 @@ interface ProjectRow {
   company: { id: string; legalName: string };
   accountOwner: { id: string; fullName: string };
   _count: { tasks: number; deliverables: number; changeRequests: number; risks: number };
+  /** ADR-144: from the project's own tasks — finished of those not cancelled. */
+  progress?: { done: number; total: number; percent: number | null };
+}
+
+/** A project's progress as a bar, from its tasks; a project with no tasks yet says so instead of 0%. */
+export function ProjectProgress({ progress }: { progress?: { done: number; total: number; percent: number | null } }) {
+  if (!progress || progress.percent == null) return <span className="text-xs text-ink-400">{tr('بدون وظیفه')}</span>;
+  return (
+    <div className="w-28" title={tr('{0} از {1} وظیفه انجام شده', localDigits(progress.done), localDigits(progress.total))} data-testid="project-progress">
+      <ProgressBar value={progress.percent} tone={progress.percent === 100 ? 'success' : 'progress'} />
+      <p className="mt-0.5 text-xs text-ink-500 nums">{tr('{0}٪ — {1} از {2}', localDigits(progress.percent), localDigits(progress.done), localDigits(progress.total))}</p>
+    </div>
+  );
 }
 
 export function ProjectsList() {
@@ -100,6 +113,7 @@ export function ProjectsList() {
                 );
               },
             },
+            { key: 'progress', header: tr('پیشرفت'), render: (r) => <ProjectProgress progress={r.progress} /> },
             {
               key: 'counts', header: tr('وظایف / تغییرات'),
               render: (r) => (
@@ -269,6 +283,11 @@ function Overview({ data }: { data: Project360 }) {
         <StatTile label={tr('درخواست‌های تغییر باز')} value={<Count value={data.metrics.openChangeRequests} />}
           tone={data.metrics.openChangeRequests > 0 ? 'warning' : 'neutral'} />
       </div>
+      {data.metrics.taskCount > 0 && (
+        <div className="mt-3" aria-label={tr('پیشرفت پروژه از وظایف آن')}>
+          <ProgressBar value={data.metrics.taskCompletion} tone={data.metrics.taskCompletion === 100 ? 'success' : 'progress'} />
+        </div>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-3">
         <Card title={tr('اطلاعات پروژه')} className="lg:col-span-1">

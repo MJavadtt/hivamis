@@ -28,6 +28,7 @@ import { estimateFor } from '../reports/estimate.js';
 import { convert } from '../finance/fx.js';
 import { notify } from '../mail/notify.js';
 import { assertOwnReferences } from '../lib/scope.js';
+import { progressFrom, progressOf } from '../projects/progress.js';
 
 const deliveryRoutes: FastifyPluginAsync = async (app) => {
   /** The project in the caller's organisation, or 404: what a project's sub-records are reached through (audit SEC-2b). */
@@ -270,6 +271,11 @@ const deliveryRoutes: FastifyPluginAsync = async (app) => {
       accountOwner: { select: { id: true, fullName: true } },
       _count: { select: { tasks: true, deliverables: true, changeRequests: true, risks: true } },
     },
+    // ADR-144: each row's progress from its own tasks, for the bar in the list.
+    decorateList: async (items, organizationId) => {
+      const progress = await progressOf(organizationId, items.map((p) => p.id));
+      return items.map((p) => ({ ...p, progress: progress.get(p.id) }));
+    },
     softDelete: true,
   });
 
@@ -485,7 +491,8 @@ const deliveryRoutes: FastifyPluginAsync = async (app) => {
         }))
       : null;
 
-    const doneTasks = tasks.filter((t) => ['APPROVED', 'CLOSED'].includes(t.state)).length;
+    const progress = progressFrom(tasks.map((t) => t.state));
+    const doneTasks = progress.done;
     const overdue = tasks.filter(
       (t) => t.dueDate && t.dueDate < new Date() && !['APPROVED', 'CLOSED', 'CANCELLED'].includes(t.state),
     ).length;
@@ -512,9 +519,10 @@ const deliveryRoutes: FastifyPluginAsync = async (app) => {
           }
         : null,
       metrics: {
-        taskCount: tasks.length,
+        // ADR-144: one rule with the projects list — a cancelled task is not counted.
+        taskCount: progress.total,
         tasksDone: doneTasks,
-        taskCompletion: tasks.length ? Math.round((doneTasks / tasks.length) * 100) : 0,
+        taskCompletion: progress.percent ?? 0,
         overdueTasks: overdue,
         openRisks: risks.filter((r) => r.state === 'OPEN').length,
         openIssues: issues.filter((i) => ['OPEN', 'IN_PROGRESS'].includes(i.state)).length,

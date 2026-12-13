@@ -4610,5 +4610,9 @@
   "+ {0}": "+ {0}",
   "نام بازاریاب": "Marketer name",
   "افزودن و انتخاب": "Add and select",
-  "برای افزودن بازاریاب تازه به مدیر سیستم بگویید.": "Ask the system administrator to add a new marketer."
+  "برای افزودن بازاریاب تازه به مدیر سیستم بگویید.": "Ask the system administrator to add a new marketer.",
+  "بدون وظیفه": "No tasks yet",
+  "{0} از {1} وظیفه انجام شده": "{0} of {1} tasks done",
+  "{0}٪ — {1} از {2}": "{0}% — {1} of {2}",
+  "پیشرفت پروژه از وظایف آن": "Project progress from its tasks"
 }

@@ -39,6 +39,8 @@ export interface CrudOptions<C extends ZodTypeAny, U extends ZodTypeAny> {
   searchable?: string[];
   /** Relations included on list responses. */
   listInclude?: Record<string, unknown>;
+  /** Figures a list row carries beside its own fields, computed for the page in one go (ADR-144). */
+  decorateList?: (items: any[], organizationId: string) => Promise<any[]>;
   /** Relations included on detail responses. */
   detailInclude?: Record<string, unknown>;
   /** Extra Prisma `where` derived from query params (filters, scoping). */
@@ -108,12 +110,13 @@ export function registerCrud<C extends ZodTypeAny, U extends ZodTypeAny>(
         model().count({ where }),
       ]);
 
-      const decorated = opts.workflowEntity
+      const withMoves = opts.workflowEntity
         ? items.map((it: any) => ({
             ...it,
             availableTransitions: allowedFor(opts.workflowEntity!, it.state, actor.permissions),
           }))
         : items;
+      const decorated = opts.decorateList ? await opts.decorateList(withMoves, actor.organizationId) : withMoves;
 
       return page(decorated, total, q);
     });
