@@ -23,24 +23,27 @@ interface Candidate {
  * actually went. Nobody is hidden and nothing is refused: an over-capacity choice is allowed,
  * it is just made with the number in view.
  */
-export function AssigneePicker({ taskId, value, onChange }: { taskId: string; value: string; onChange: (userId: string) => void }) {
-  const { data, isLoading } = useQuery<{ hours: number; by: string | null; window: { from: string; to: string }; candidates: Candidate[] }>({
+/** `excludeCurrent`: on a reassignment, the person the task is with now is not offered (the server refuses them). */
+export function AssigneePicker({ taskId, value, onChange, excludeCurrent = false }: { taskId: string; value: string; onChange: (userId: string) => void; excludeCurrent?: boolean }) {
+  const { data: raw, isLoading } = useQuery<{ task: { assigneeId: string | null } | null; hours: number; by: string | null; window: { from: string; to: string }; candidates: Candidate[] }>({
     queryKey: ['/tasks/suggest-assignee', taskId],
     queryFn: () => apiGet('/tasks/suggest-assignee', { taskId, limit: '8' }),
   });
   if (isLoading) return <LoadingBlock label={tr('در حال سنجش ظرفیت…')} />;
+  const current = excludeCurrent ? raw?.task?.assigneeId ?? null : null;
+  const data = raw && { ...raw, candidates: raw.candidates.filter((c) => c.load.userId !== current) };
   if (!data?.candidates.length) {
     return (
       <div className="space-y-1.5">
         <p className="text-xs text-ink-500">{tr('فردی در این واحد برای پیشنهاد یافت نشد — مسئول را از فهرست کاربران انتخاب کنید.')}</p>
-        <AnyColleague value={value} onChange={onChange} />
+        <AnyColleague value={value} onChange={onChange} exclude={current} />
       </div>
     );
   }
 
   return (
     <div className="space-y-2" data-testid="assignee-picker">
-      <AnyColleague value={data.candidates.some((c) => c.load.userId === value) ? '' : value} onChange={onChange} />
+      <AnyColleague value={data.candidates.some((c) => c.load.userId === value) ? '' : value} onChange={onChange} exclude={current} />
       <p className="text-[12.5px] text-ink-500">{tr('{0} ساعت کار{1} — ظرفیت آزاد هر فرد تا {2}، روی تقویم خودش', localDigits(data.hours), data.by ? tr(' با موعد {0}', formatDate(data.by)) : '', formatDate(data.window.to))}</p>
       {data.candidates.map((c) => {
         const picked = value === c.load.userId;
@@ -83,14 +86,14 @@ export function AssigneePicker({ taskId, value, onChange }: { taskId: string; va
 }
 
 /** Anyone active in the organisation, for when the right person is not among the suggestions (ADR-138). */
-function AnyColleague({ value, onChange }: { value: string; onChange: (userId: string) => void }) {
+function AnyColleague({ value, onChange, exclude = null }: { value: string; onChange: (userId: string) => void; exclude?: string | null }) {
   const { data } = useQuery<{ items: { id: string; fullName: string; department: { nameFa: string } | null }[] }>({
     queryKey: ['/users', 'picker'], queryFn: () => apiGet('/users', { pageSize: 200, active: 'true' }), staleTime: 300_000,
   });
   return (
     <Select aria-label={tr('یا هر همکار دیگری')} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">{tr('— یا هر همکار دیگری —')}</option>
-      {data?.items.map((u) => <option key={u.id} value={u.id}>{u.fullName}{u.department ? ` — ${u.department.nameFa}` : ''}</option>)}
+      {data?.items.filter((u) => u.id !== exclude).map((u) => <option key={u.id} value={u.id}>{u.fullName}{u.department ? ` — ${u.department.nameFa}` : ''}</option>)}
     </Select>
   );
 }

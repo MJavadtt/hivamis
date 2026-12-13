@@ -45,4 +45,21 @@ describe('AssigneePicker', () => {
     rows[1]!.click();
     expect(onChange).toHaveBeenCalledWith('u2');
   });
+
+  it('on a reassignment, does not offer the person the task is with now', async () => {
+    const users = { items: [{ id: 'u1', fullName: 'آزاد یکم', department: null }, { id: 'u3', fullName: 'سومی', department: null }] };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(
+      JSON.stringify(String(url).includes('/users') ? users : { ...body, task: { assigneeId: 'u1' } }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    )));
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={qc}><AssigneePicker taskId="t1" value="" onChange={vi.fn()} excludeCurrent /></QueryClientProvider>);
+
+    const picker = await screen.findByTestId('assignee-picker');
+    const rows = picker.querySelectorAll('button');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.textContent).toContain('پرکار یکم');
+    await screen.findByRole('option', { name: 'سومی' });
+    expect(screen.queryByRole('option', { name: 'آزاد یکم' })).toBeNull();
+  });
 });

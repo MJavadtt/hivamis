@@ -4311,3 +4311,5 @@ in PDF and Excel, taken as one consistent snapshot.
     confidential files left out for a reader without rights, both formats, the audit, and a project the
     reader cannot see.
   - The web tests cover the export button hidden from a reader without the permission.
+- Follow-up (2026-12-13): on a reassignment the dialog no longer offers the person the task is with now,
+  neither among the suggestions nor in «یا هر همکار دیگری». The server already refused that choice (ADR-138).

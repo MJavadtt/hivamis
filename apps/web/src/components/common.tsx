@@ -195,7 +195,7 @@ export function WorkflowActions({
         {prompt && (
           <Field label={loc(prompt, 'label')} hint={loc(prompt, 'hint')} required={prompt.required}>
             {prompt.kind === 'assignee'
-              ? <AssigneePicker taskId={id} value={extra} onChange={setExtra} />
+              ? <AssigneePicker taskId={id} value={extra} onChange={setExtra} excludeCurrent={pending?.action === 'reassign'} />
               : <Input type="number" inputMode="decimal" min={0} step={0.5} value={extra} onChange={(e) => setExtra(e.target.value)} aria-label={loc(prompt, 'label')} autoFocus={!pending?.requiresReason} />}
           </Field>
         )}
