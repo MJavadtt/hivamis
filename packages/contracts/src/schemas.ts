@@ -587,7 +587,8 @@ export const createInvoiceSchema = z.object({
   companyId: idSchema,
   projectId: idSchema.optional(),
   contractId: idSchema.optional(),
-  number: z.string().trim().min(1).max(60),
+  /** ADR-145: left empty, the server gives the next «F-1405-119»; typed, it must not be in use already. */
+  number: z.string().trim().max(60).optional().transform((v) => v || undefined),
   issueDate: z.coerce.date(),
   dueDate: z.coerce.date().optional(),
   /** Line prices are in this currency; the base totals use the rate in force on issueDate. */
@@ -691,7 +692,8 @@ export const vendorInvoiceSchema = z.object({
 /** Billing the client for media orders — the intermediary invoice, pass-through and commission apart. */
 export const billMediaSchema = z.object({
   orderIds: z.array(idSchema).min(1).max(100),
-  number: z.string().trim().min(1).max(60),
+  /** ADR-145: left empty, the server gives the next «F-1405-119»; typed, it must not be in use already. */
+  number: z.string().trim().max(60).optional().transform((v) => v || undefined),
   issueDate: z.coerce.date(),
   dueDate: z.coerce.date().optional(),
   taxPercent: z.coerce.number().min(0).max(100).default(0),

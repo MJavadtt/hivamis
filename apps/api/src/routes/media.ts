@@ -6,6 +6,7 @@ import { narrowed, reachFor } from '../auth/visibility.js';
 import { actorFrom, page, parse } from '../lib/http.js';
 import { audit } from '../lib/audit.js';
 import { nextCode } from '../lib/codes.js';
+import { invoiceNumberFor } from '../invoices/numbering.js';
 import { AppError, forbidden, notFound } from '../lib/errors.js';
 import { allowedFor } from '../workflow/engine.js';
 import { MEDIA_BUYING_UNITS, mediaTolerance } from '../workflow/guards.js';
@@ -181,10 +182,13 @@ const mediaRoutes: FastifyPluginAsync = async (app) => {
     const taxAmount = subtotal.mul(input.taxPercent).div(100);
     const fx = await convertMany(prisma, actor.organizationId, currencies[0], { subtotal, taxAmount }, input.issueDate);
 
+    const org = await prisma.organization.findUnique({ where: { id: actor.organizationId }, select: { settings: true } });
     const invoice = await prisma.$transaction(async (tx) => {
+      // ADR-145: the number typed in, if free, or the next invoice number of the financial year.
+      const number = await invoiceNumberFor(tx, actor.organizationId, 'INVOICE', input.number, input.issueDate, org?.settings);
       const inv = await tx.invoice.create({
         data: {
-          organizationId: actor.organizationId, code: await nextCode(tx, 'invoice'), kind: 'INVOICE', number: input.number,
+          organizationId: actor.organizationId, code: await nextCode(tx, 'invoice'), kind: 'INVOICE', number,
           companyId: project.companyId, projectId: id, issueDate: input.issueDate, dueDate: input.dueDate ?? null,
           lines: lines as object, subtotal: fx.base.subtotal, taxPercent: input.taxPercent, taxAmount: fx.base.taxAmount,
           total: fx.base.subtotal.add(fx.base.taxAmount),

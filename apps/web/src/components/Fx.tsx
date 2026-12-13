@@ -352,11 +352,17 @@ function InvoiceDialog({ onClose, invoiceId, draftKey }: { onClose: () => void; 
   const subtotal = lines.reduce((s, l) => s + lineNet(l), 0);
   const total = subtotal * (1 + Number(v.taxPercent || 0) / 100);
   const overDiscount = lines.some((l) => lineNet(l) < 0);
-  const valid = v.companyId && v.number.trim() && !overDiscount && lines.every((l) => l.description.trim() && Number(l.unitPrice) >= 0 && l.unitPrice !== '');
+  // ADR-145: a new document's number may be left empty — the server gives the next one of its kind and year.
+  const nextNumber = useQuery<{ number: string }>({
+    queryKey: ['/invoices/next-number', v.kind, v.issueDate],
+    queryFn: () => apiGet('/invoices/next-number', { kind: v.kind, issueDate: v.issueDate || undefined }),
+    enabled: !invoiceId, staleTime: 15_000,
+  }).data?.number;
+  const valid = v.companyId && (!invoiceId || v.number.trim()) && !overDiscount && lines.every((l) => l.description.trim() && Number(l.unitPrice) >= 0 && l.unitPrice !== '');
   const save = async () => {
     setBusy(true);
     const body = {
-      kind: v.kind, companyId: v.companyId, number: v.number.trim(), issueDate: v.issueDate, currency: v.currency, taxPercent: Number(v.taxPercent || 0),
+      kind: v.kind, companyId: v.companyId, number: v.number.trim() || undefined, issueDate: v.issueDate, currency: v.currency, taxPercent: Number(v.taxPercent || 0),
       ...(sellerId ? { sellerId } : {}),
       lines: lines.map((l) => ({
         description: l.description.trim(), quantity: Number(l.quantity), unitPrice: Number(l.unitPrice),
@@ -408,7 +414,11 @@ function InvoiceDialog({ onClose, invoiceId, draftKey }: { onClose: () => void; 
       {invoiceId && choosing && sellers && <div className="mb-4"><SellerChoice sellers={sellers} value={sellerId} onPick={(id) => { setPicked(id); setChoosing(false); }} /></div>}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={tr('نوع')}><Select value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value })} aria-label={tr('نوع')}><option value="INVOICE">{tr('فاکتور')}</option><option value="PROFORMA">{tr('پیش‌فاکتور')}</option></Select></Field>
-        <Field label={tr('شماره')} required><Input value={v.number} onChange={(e) => setV({ ...v, number: e.target.value })} className="ltr" aria-label={tr('شماره')} /></Field>
+        <Field label={tr('شماره')} required={!!invoiceId}
+          hint={!invoiceId && nextNumber ? tr('خالی بگذارید تا «{0}» داده شود.', nextNumber) : undefined}>
+          <Input value={v.number} onChange={(e) => setV({ ...v, number: e.target.value })} className="ltr" aria-label={tr('شماره')}
+            placeholder={!invoiceId ? nextNumber ?? tr('خودکار') : undefined} />
+        </Field>
         <Field label={tr('مشتری')} required><EntitySelect entity="company" value={v.companyId} onChange={pickCompany} /></Field>
         <Field label={tr('پروژه')}><EntitySelect entity="project" value={v.projectId} onChange={(x) => setV({ ...v, projectId: x })} /></Field>
         <Field label={tr('تاریخ صدور')} required><JalaliDateInput mode="date" value={v.issueDate} onChange={(d) => setV({ ...v, issueDate: d || v.issueDate })} /></Field>

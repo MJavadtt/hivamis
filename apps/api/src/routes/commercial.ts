@@ -11,6 +11,7 @@ import { actorFrom, page, parse } from '../lib/http.js';
 import { AppError, badRequest, notFound } from '../lib/errors.js';
 import { audit } from '../lib/audit.js';
 import { nextCode } from '../lib/codes.js';
+import { claimInvoiceNumber, invoiceNumberFor, previewInvoiceNumber } from '../invoices/numbering.js';
 import { baseCurrency, convert, convertMany, currencyFa, D, rateFor, settledEpsilon } from '../finance/fx.js';
 import { money, sumOf, toMoney, type Money } from '../lib/money.js';
 import { assertOwnReferences } from '../lib/scope.js';
@@ -234,6 +235,17 @@ const commercialRoutes: FastifyPluginAsync = async (app) => {
       .send(xlsx);
   });
 
+  /** ADR-145: the number an invoice would get if its number were left empty — shown on the form, not reserved. */
+  app.get('/invoices/next-number', { preHandler: [app.authenticate, app.requirePermissions('finance.invoice')] }, async (req) => {
+    const actor = actorFrom(req);
+    const { kind = 'INVOICE', issueDate } = req.query as { kind?: string; issueDate?: string };
+    if (!['INVOICE', 'PROFORMA'].includes(kind)) throw badRequest('INVALID_KIND', 'نوع سند باید فاکتور یا پیش‌فاکتور باشد.', { kind });
+    const at = issueDate ? new Date(issueDate) : new Date();
+    if (Number.isNaN(at.getTime())) throw badRequest('INVALID_DATE', 'تاریخ صدور معتبر نیست.', { issueDate });
+    const org = await prisma.organization.findUnique({ where: { id: actor.organizationId }, select: { settings: true } });
+    return { kind, number: await previewInvoiceNumber(prisma, actor.organizationId, kind, at, org?.settings) };
+  });
+
   app.post('/invoices', {
     preHandler: [app.authenticate, app.requirePermissions('finance.invoice')],
   }, async (req, reply) => {
@@ -251,12 +263,16 @@ const commercialRoutes: FastifyPluginAsync = async (app) => {
     const seller = input.sellerId ? await prisma.invoiceSeller.findFirst({ where: { id: input.sellerId, organizationId: actor.organizationId } }) : null;
     const buyer = cleanBuyer(input.buyer);
 
+    const org = await prisma.organization.findUnique({ where: { id: actor.organizationId }, select: { settings: true } });
+
     const invoice = await prisma.$transaction(async (tx) => {
+      // ADR-145: the number typed in, if free, or the next one of its kind and financial year.
+      const number = await invoiceNumberFor(tx, actor.organizationId, input.kind, input.number, input.issueDate, org?.settings);
       const made = await tx.invoice.create({
         data: {
           organizationId: actor.organizationId,
           code: await nextCode(tx, 'invoice'),
-          kind: input.kind, number: input.number, companyId: input.companyId,
+          kind: input.kind, number, companyId: input.companyId,
           sellerId: seller?.id ?? null, sellerDetails: seller ? (sellerDetailsOf(seller) as object) : Prisma.DbNull,
           buyer: buyer ?? Prisma.DbNull, saleTerms: input.saleTerms ?? null,
           projectId: input.projectId ?? null, contractId: input.contractId ?? null,
@@ -275,7 +291,7 @@ const commercialRoutes: FastifyPluginAsync = async (app) => {
         entityType: 'invoice', entityId: made.id, after: made,
         ipAddress: actor.ipAddress, requestId: actor.requestId,
       }, tx);
-      if (input.fillCompany) await fillCompanyBlanks(tx, actor, input.companyId, buyer, input.number);
+      if (input.fillCompany) await fillCompanyBlanks(tx, actor, input.companyId, buyer, made.number);
       return made;
     });
     return reply.code(201).send(invoice);
@@ -319,6 +335,10 @@ const commercialRoutes: FastifyPluginAsync = async (app) => {
       }
       if (was.accountingExportId && (amounts || sellerChanged || (['companyId', 'kind'] as const).some(changes))) {
         throw new AppError(409, 'INVOICE_POSTED', 'این سند به خروجی حسابداری رفته است؛ مبلغ، مشتری، فروشنده، نوع و تاریخش دیگر عوض نمی‌شود — آن را باطل کنید و سند تازه صادر کنید.');
+      }
+      // ADR-145: a new number, or the same number under another kind, must not be another document's.
+      if (changes('number') || changes('kind')) {
+        await claimInvoiceNumber(tx, actor.organizationId, input.kind ?? was.kind, input.number ?? was.number, id);
       }
       const data: Record<string, unknown> = {};
       for (const k of ['kind', 'number', 'companyId', 'projectId', 'contractId', 'dueDate', 'notes', 'saleTerms'] as const) if (input[k] !== undefined) data[k] = input[k];

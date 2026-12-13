@@ -26,7 +26,7 @@ describe('Project progress from real data (ADR-144)', () => {
       const live = states.filter((s) => s !== 'CANCELLED');
       const done = live.filter((s) => s === 'APPROVED' || s === 'CLOSED').length;
 
-      const list = expectOk(await get('/projects', pmo, { q: project.code, pageSize: 10 }), 'list');
+      const list = expectOk(await get('/projects', pmo, { q: project.code, pageSize: '10' }), 'list');
       const row = list.items.find((r: any) => r.id === project.id);
       expect(row.progress).toEqual({ done, total: live.length, percent: live.length ? Math.round((done / live.length) * 100) : null });
 

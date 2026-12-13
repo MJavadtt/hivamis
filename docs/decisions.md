@@ -4409,3 +4409,38 @@ list showed only a count of tasks.
 tasks no longer count as unfinished. Tests: `101-project-progress` covers the rule, and that the list and the
 page agree on a project with a cancelled task. The web test `project-progress` checks the bar and the no-task
 case.
+
+## ADR-145 — Invoice and proforma numbers given by the server, never twice
+
+**Context.** The master brief, Phase 13, asks for invoice and proforma numbers that are safe when two people
+issue at the same moment, follow a prefix and financial-year convention, and keep the numbers already used.
+Until now the number was typed in by hand and nothing checked it: two invoices could carry the same number.
+The numbers brought in from Mizito read like «F-1404-118».
+
+**Decision.**
+- **The number may be left empty** on «صدور سند مالی» and on media billing. The server then gives
+  «پیشوند-سال مالی-ردیف»: «F-1405-119» for an invoice and «PF-1405-7» for a proforma. The financial year is the
+  Jalali year of the issue date in Tehran, so it turns at Nowruz. The organisation can set its own prefix per
+  kind in `settings.invoiceNumberPrefix`, for example `{ "INVOICE": "HV" }`. The default is F / PF, the shape
+  the owner's numbers already have.
+- **Existing numbers are kept.** No number is rewritten. The sequence continues after the highest number of
+  that shape already used in that year, whether it was typed in or imported, so it never hands out a number
+  that is already taken.
+- **Safe when two people issue at once.** Each number is decided inside the transaction that writes the
+  invoice, under a Postgres transaction lock for that organisation and kind (`pg_advisory_xact_lock`). The
+  counter row in `counters` advances under the same lock. Six simultaneous issues get six different numbers in
+  a row.
+- **A typed number must be free.** A number typed on creation or changed on edit is refused with 409
+  `INVOICE_NUMBER_TAKEN` if another document of the same kind already has it. The message names that document.
+  An invoice and a proforma are separate sequences, so the same number may appear once on each.
+- **The form shows the next number** (`GET /invoices/next-number?kind=&issueDate=`) as the field's placeholder
+  and hint: «خالی بگذارید تا «F-1405-120» داده شود.». This preview reserves nothing. The number actually given
+  is decided when the invoice is saved.
+- No database unique index is added. Production data was checked: it holds a single proforma and no duplicate
+  numbers. The check runs under the lock instead, so imported historical data that may hold old duplicates
+  stays loadable, and nothing in the database is changed.
+
+**Consequences.** Typing a number still works exactly as before, unless that number is already in use. Tests:
+`102-invoice-numbering` covers the financial year at Nowruz, the prefix setting, continuing after a number
+brought in from elsewhere, that the preview reserves nothing, the separate proforma sequence, six simultaneous
+issues, and the 409 on creation and on edit.

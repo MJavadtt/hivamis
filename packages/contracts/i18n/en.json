@@ -3457,5 +3457,9 @@
   "اقدامی ثبت کرد": "recorded an action",
   "گزارش کامل پرونده-{0}.xlsx": "complete-case-report-{0}.xlsx",
   "برای گرفتن خروجی به دسترسی «گرفتن گزارش و خروجی» نیاز دارید.": "Exporting needs the “Take reports and exports” permission.",
-  "یکی از نقش‌هایی که برای دسترسی انتخاب شده پیدا نشد.": "One of the roles chosen for access was not found."
+  "یکی از نقش‌هایی که برای دسترسی انتخاب شده پیدا نشد.": "One of the roles chosen for access was not found.",
+  "نوع سند باید فاکتور یا پیش‌فاکتور باشد.": "The document kind must be invoice or proforma.",
+  "تاریخ صدور معتبر نیست.": "The issue date is not valid.",
+  "شمارهٔ «{0}» پیش‌تر برای پیش‌فاکتور {1} به کار رفته است؛ شمارهٔ دیگری بنویسید یا آن را خالی بگذارید تا خودکار داده شود.": "The number “{0}” is already used by proforma {1}. Type another number, or leave it empty to have one given automatically.",
+  "شمارهٔ «{0}» پیش‌تر برای فاکتور {1} به کار رفته است؛ شمارهٔ دیگری بنویسید یا آن را خالی بگذارید تا خودکار داده شود.": "The number “{0}” is already used by invoice {1}. Type another number, or leave it empty to have one given automatically."
 }

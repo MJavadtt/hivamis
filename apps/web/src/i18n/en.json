@@ -4614,5 +4614,7 @@
   "بدون وظیفه": "No tasks yet",
   "{0} از {1} وظیفه انجام شده": "{0} of {1} tasks done",
   "{0}٪ — {1} از {2}": "{0}% — {1} of {2}",
-  "پیشرفت پروژه از وظایف آن": "Project progress from its tasks"
+  "پیشرفت پروژه از وظایف آن": "Project progress from its tasks",
+  "خالی بگذارید تا «{0}» داده شود.": "Leave empty to get “{0}”.",
+  "خودکار": "Automatic"
 }

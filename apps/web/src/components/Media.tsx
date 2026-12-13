@@ -106,10 +106,15 @@ function BillMedia({ projectId, orders, onClose }: { projectId: string; orders: 
   const currency = orders[0]?.currency ?? 'IRR';
   const net = orders.reduce((s, o) => s + Number(o.originalNetAmount ?? o.netAmount), 0);
   const client = orders.reduce((s, o) => s + Number(o.originalClientAmount ?? o.clientAmount), 0);
+  // ADR-145: left empty, the server gives the next invoice number of the year.
+  const nextNumber = useQuery<{ number: string }>({
+    queryKey: ['/invoices/next-number', 'INVOICE', v.issueDate],
+    queryFn: () => apiGet('/invoices/next-number', { kind: 'INVOICE', issueDate: v.issueDate || undefined }), staleTime: 15_000,
+  }).data?.number;
   const save = async () => {
     setBusy(true);
     try {
-      await apiPost(`/projects/${projectId}/media-billing`, { orderIds: orders.map((o) => o.id), number: v.number.trim(), issueDate: v.issueDate, taxPercent: Number(v.taxPercent || 0) });
+      await apiPost(`/projects/${projectId}/media-billing`, { orderIds: orders.map((o) => o.id), number: v.number.trim() || undefined, issueDate: v.issueDate, taxPercent: Number(v.taxPercent || 0) });
       toast(tr('صورت‌حساب رسانه صادر شد: هزینهٔ عبوری و کمیسیون در ردیف‌های جدا.'));
       await qc.invalidateQueries(); onClose(true);
     } catch (e: any) {
@@ -118,11 +123,13 @@ function BillMedia({ projectId, orders, onClose }: { projectId: string; orders: 
   };
   return (
     <Modal open title={tr('صورت‌حساب رسانه به مشتری')} onClose={() => onClose(false)}
-      footer={<><Button variant="ghost" onClick={() => onClose(false)}>{tr('انصراف')}</Button><Button variant="primary" loading={busy} disabled={!v.number.trim()} onClick={() => void save()}>{tr('صدور')}</Button></>}>
+      footer={<><Button variant="ghost" onClick={() => onClose(false)}>{tr('انصراف')}</Button><Button variant="primary" loading={busy} onClick={() => void save()}>{tr('صدور')}</Button></>}>
       <div className="grid gap-3">
         <p className="rounded-lg bg-ink-50 px-3 py-2 text-xs text-ink-700" data-testid="media-bill-split">{tr('{0} سفارش: هزینهٔ عبوری رسانه {1} + {2} آژانس {3} =', localDigits(orders.length), money(net, currency), orders[0]?.pricingModel === 'MARKUP' ? tr('کارمزد') : tr('کمیسیون'), money(client - net, currency))}{' '}<strong>{money(client, currency)}</strong>
         </p>
-        <Field label={tr('شمارهٔ صورت‌حساب')} required><Input value={v.number} onChange={(e) => setV({ ...v, number: e.target.value })} className="ltr" aria-label={tr('شمارهٔ صورت‌حساب')} /></Field>
+        <Field label={tr('شمارهٔ صورت‌حساب')} hint={nextNumber ? tr('خالی بگذارید تا «{0}» داده شود.', nextNumber) : undefined}>
+          <Input value={v.number} onChange={(e) => setV({ ...v, number: e.target.value })} className="ltr" aria-label={tr('شمارهٔ صورت‌حساب')} placeholder={nextNumber ?? tr('خودکار')} />
+        </Field>
         <Field label={tr('تاریخ صدور')}><JalaliDateInput mode="date" value={v.issueDate} onChange={(d) => setV({ ...v, issueDate: d || v.issueDate })} /></Field>
         <Field label={tr('مالیات (٪)')}><Input type="number" value={v.taxPercent} onChange={(e) => setV({ ...v, taxPercent: e.target.value })} className="ltr" aria-label={tr('مالیات')} /></Field>
       </div>
