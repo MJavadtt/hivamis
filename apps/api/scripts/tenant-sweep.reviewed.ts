@@ -500,4 +500,7 @@ export const REVIEWED: Record<string, Verdict> = {
   // its family of versions found there too before they are updated.
   ...of('CALLER', ["documents/records.ts#mayReadConfidential", "routes/documents.ts#readersOf"]),
   ...of('EARLIER', ["routes/documents.ts#PUT /documents/:id/access"]),
+  // ADR-140: the case report's notes, by the project found in the caller's organisation and the ids of
+  // that project's own records (comments carry no organisation column of their own).
+  ...of('EARLIER', ["reports/case.ts#loadCase"]),
 };

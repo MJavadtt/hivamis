@@ -562,7 +562,7 @@ const metroRoutes: FastifyPluginAsync = async (app) => {
   app.get('/metro/reports', read, report);
 
   /** The period's bookings as a CSV that Excel opens in Persian. */
-  app.get('/metro/reports.csv', read, async (req, reply) => {
+  app.get('/metro/reports.csv', { preHandler: [app.authenticate, app.requirePermissions('metro.read', 'report.export')] }, async (req, reply) => {
     const r = await report(req);
     const cell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const head = ['کد', 'عنوان', 'مشتری', 'وضعیت', 'آغاز', 'پایان', 'مبلغ', 'پرداخت‌شده', 'مانده'];

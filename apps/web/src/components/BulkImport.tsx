@@ -14,7 +14,8 @@ interface Result { total: number; created: number; failed: number; rows: { index
  * row before anything is written; the person sees every problem at once and decides whether the
  * valid rows go in as drafts (the default for a migration) or through approval.
  */
-export function BulkImport({ code, canSubmit }: { code: string; canSubmit: boolean }) {
+/** `canExport`: ADR-140 — the export button only for someone holding `report.export`. */
+export function BulkImport({ code, canSubmit, canExport }: { code: string; canSubmit: boolean; canExport: boolean }) {
   const [csv, setCsv] = useState<string | null>(null);
   const [fileName, setFileName] = useState('');
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -54,7 +55,7 @@ export function BulkImport({ code, canSubmit }: { code: string; canSubmit: boole
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="font-medium text-ink-700">{tr('ورود و خروج انبوه')}</span>
         <Button size="sm" onClick={() => void downloadFile(`/forms/definitions/${code}/template.csv`, `${code}-template.csv`)}>{tr('قالب CSV')}</Button>
-        <Button size="sm" onClick={() => void downloadFile(`/forms/definitions/${code}/export.csv`, `${code}.csv`)}>{tr('خروجی CSV')}</Button>
+        {canExport && <Button size="sm" onClick={() => void downloadFile(`/forms/definitions/${code}/export.csv`, `${code}.csv`)}>{tr('خروجی CSV')}</Button>}
         {canSubmit && (
           <>
             <input ref={file} type="file" accept=".csv,text/csv" className="hidden" aria-label={tr('فایل CSV')} onChange={(e) => void choose(e.target.files?.[0])} />

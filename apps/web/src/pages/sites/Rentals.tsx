@@ -16,6 +16,7 @@ import { FilterSelect, SavedViews } from './Venues';
 import { PeopleSelect } from './pickers';
 import { period } from './Ledger';
 import { ImportButton } from './Excel';
+import { IfExport } from '../../components/IfExport';
 
 /**
  * Rentals (ADR-103, module C) — «اجاره‌داری، جدول اجاره‌داری»: what is owed across every venue — the
@@ -133,7 +134,7 @@ function Register() {
         <div className="w-44"><PeopleSelect label={tr('مسئول')} value={f.responsibleId || null} onChange={(v) => set({ responsibleId: v ?? '' })} empty={tr('هر مسئول')} /></div>
         <div className="w-36"><JalaliDateInput value={f.from} onChange={(v) => set({ from: v })} label={tr('سررسید از')} /></div>
         <div className="w-36"><JalaliDateInput value={f.to} onChange={(v) => set({ to: v })} label={tr('سررسید تا')} /></div>
-        <Button size="sm" onClick={() => void downloadFile(`/site-data/export/obligations?${exportQuery}`, 'rentals.xlsx')}>{tr('خروجی اکسل')}</Button>
+        <IfExport><Button size="sm" onClick={() => void downloadFile(`/site-data/export/obligations?${exportQuery}`, 'rentals.xlsx')}>{tr('خروجی اکسل')}</Button></IfExport>
         <ImportButton kind="OBLIGATIONS" />
       </div>
       {data?.totals.length ? (

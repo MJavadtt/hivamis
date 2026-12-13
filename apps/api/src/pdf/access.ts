@@ -18,7 +18,7 @@ import type { AccessTokenClaims } from '../auth/tokens.js';
  */
 export type DocumentKind =
   | 'form-submission' | 'brief' | 'proposal' | 'contract' | 'invoice'
-  | 'project' | 'company' | 'work-order' | 'deliverable' | 'qc-review'
+  | 'project' | 'company' | 'case-report' | 'work-order' | 'deliverable' | 'qc-review'
   | 'revision' | 'change-request' | 'status-report' | 'meeting'
   | 'closure-report' | 'executive-report';
 
@@ -35,17 +35,19 @@ export const DOCUMENT_POLICIES: Record<DocumentKind, KindPolicy> = {
   proposal: { permissions: ['proposal.read'], titleFa: 'پروپوزال' },
   contract: { permissions: ['contract.read'], titleFa: 'قرارداد' },
   invoice: { permissions: ['finance.read'], titleFa: 'سند مالی' },
-  project: { permissions: ['project.read'], titleFa: 'پرونده پروژه' },
-  company: { permissions: ['crm.company.read'], titleFa: 'پرونده مشتری' },
+  project: { permissions: ['project.read', 'report.export'], titleFa: 'پرونده پروژه' },
+  company: { permissions: ['crm.company.read', 'report.export'], titleFa: 'پرونده مشتری' },
   'work-order': { permissions: ['workorder.read'], titleFa: 'سفارش کار' },
   deliverable: { permissions: ['deliverable.read'], titleFa: 'خروجی' },
   'qc-review': { permissions: ['qc.read'], titleFa: 'کنترل کیفیت' },
   revision: { permissions: ['revision.read'], titleFa: 'اصلاحیه' },
   'change-request': { permissions: ['change.read'], titleFa: 'درخواست تغییر' },
-  'status-report': { permissions: ['report.read'], titleFa: 'گزارش وضعیت' },
+  'status-report': { permissions: ['report.read', 'report.export'], titleFa: 'گزارش وضعیت' },
   meeting: { permissions: ['meeting.read'], titleFa: 'صورتجلسه' },
-  'closure-report': { permissions: ['project.read'], titleFa: 'گزارش پایان پروژه' },
-  'executive-report': { permissions: ['report.executive'], titleFa: 'گزارش مدیریتی', landscape: true },
+  'closure-report': { permissions: ['project.read', 'report.export'], titleFa: 'گزارش پایان پروژه' },
+  'executive-report': { permissions: ['report.executive', 'report.export'], titleFa: 'گزارش مدیریتی', landscape: true },
+  // ADR-140: the whole history of one case, from the lead to the last log line.
+  'case-report': { permissions: ['project.read', 'report.export'], titleFa: 'گزارش کامل پرونده', landscape: true },
 };
 
 const REDACTED_LABEL = 'محرمانه — خارج از سطح دسترسی';

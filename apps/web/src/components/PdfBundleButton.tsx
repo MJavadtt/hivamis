@@ -4,6 +4,7 @@ import { ApiError, apiGet, downloadPdfBundle } from '../lib/api';
 import { Badge, Button, Checkbox, ErrorBlock, LoadingBlock, Modal, useToast } from './ui';
 import { localDigits } from '../lib/format';
 import { loc, tr } from '../i18n';
+import { useAuth } from '../lib/auth';
 
 interface AttachmentItem {
   type: 'record' | 'file';
@@ -38,6 +39,8 @@ export function PdfBundleButton({ kind, id, label = tr('خروجی کامل با
   kind: string; id: string; label?: string;
 }) {
   const [open, setOpen] = useState(false);
+  // ADR-140: a bundle is an export.
+  if (!useAuth().can('report.export')) return null;
   return (
     <>
       <Button variant="secondary" size="sm" onClick={() => setOpen(true)} title={tr('دریافت سند به همراه پیوست‌ها')}>

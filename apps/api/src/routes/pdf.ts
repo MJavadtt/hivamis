@@ -10,6 +10,8 @@ import { discoverAttachments } from '../pdf/attachments.js';
 import { MAX_BUNDLE_ITEMS, buildBundle } from '../pdf/bundle.js';
 import { bundleSchema } from '@hiva/contracts';
 import { parse } from '../lib/http.js';
+import { loadCase } from '../reports/case.js';
+import { caseWorkbook } from '../reports/case-output.js';
 
 /**
  * Printed-document endpoints.
@@ -90,6 +92,29 @@ const pdfRoutes: FastifyPluginAsync = async (app) => {
   });
 
   /**
+   * ADR-140: the complete case report as a workbook — the same snapshot as its PDF (`/pdf/case-report/:id`),
+   * one sheet per part. The project's visibility is checked by the hook on `/projects/:id`.
+   */
+  app.get('/projects/:id/case-report.xlsx', { preHandler: [app.authenticate, app.requirePermissions('project.read', 'report.export')] }, async (req, reply) => {
+    const actor = actorFrom(req);
+    const { id } = req.params as { id: string };
+    const report = await loadCase(id, req.user!);
+    const file = await caseWorkbook(report);
+    await audit({
+      organizationId: actor.organizationId, actorId: actor.id, action: 'EXPORT', entityType: 'case-report', entityId: id,
+      after: { format: 'xlsx', code: report.code, withheld: report.withheld },
+      reason: report.withheld.length ? `redacted: ${report.withheld.join(', ')}` : 'full disclosure',
+      ipAddress: actor.ipAddress, userAgent: req.headers['user-agent'] ?? null, requestId: actor.requestId,
+    });
+    const safe = `case-report-${report.code}`.replace(/[^\w.-]+/g, '_').slice(0, 80);
+    return reply
+      .header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .header('X-Content-Type-Options', 'nosniff').header('Cache-Control', 'no-store')
+      .header('Content-Disposition', `attachment; filename="${safe}.xlsx"; filename*=UTF-8''${encodeURIComponent(`گزارش کامل پرونده-${report.code}.xlsx`)}`)
+      .send(file);
+  });
+
+  /**
    * What may travel with this document: cross-referenced records, structural children and
    * uploaded files. Items the caller cannot export are omitted rather than shown as locked —
    * listing them would disclose that they exist.
@@ -110,7 +135,8 @@ const pdfRoutes: FastifyPluginAsync = async (app) => {
   });
 
   /** The main document plus the selected attachments, merged into one PDF. */
-  app.post('/pdf/:kind/:id/bundle', { preHandler: [app.authenticate] }, async (req, reply) => {
+  // ADR-140: a bundle is an export — taken away only with report.export, whatever its parts would need.
+  app.post('/pdf/:kind/:id/bundle', { preHandler: [app.authenticate, app.requirePermissions('report.export')] }, async (req, reply) => {
     const actor = actorFrom(req);
     const { kind, id } = req.params as { kind: string; id: string };
     if (!isDocumentKind(kind)) throw badRequest('UNKNOWN_KIND', `نوع سند «${kind}» پشتیبانی نمی‌شود.`);

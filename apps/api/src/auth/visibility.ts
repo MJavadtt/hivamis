@@ -231,7 +231,7 @@ const ENTITIES: Record<string, VisibleModel> = Object.fromEntries((VISIBLE_MODEL
 const PDF_KINDS: Record<string, VisibleModel> = {
   brief: 'brief', proposal: 'proposal', contract: 'contract', invoice: 'invoice', project: 'project', company: 'company',
   'work-order': 'workOrder', deliverable: 'deliverable', 'qc-review': 'qcReview', revision: 'revision',
-  'change-request': 'changeRequest', 'status-report': 'statusReport', meeting: 'meeting', 'closure-report': 'project',
+  'change-request': 'changeRequest', 'status-report': 'statusReport', meeting: 'meeting', 'closure-report': 'project', 'case-report': 'project',
 };
 
 /** The record a printed document of this kind is made from. */

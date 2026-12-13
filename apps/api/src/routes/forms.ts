@@ -516,7 +516,7 @@ const formRoutes: FastifyPluginAsync = async (app) => {
   });
 
   app.get('/forms/definitions/:code/export.csv', {
-    preHandler: [app.authenticate, app.requirePermissions('form.read')],
+    preHandler: [app.authenticate, app.requirePermissions('form.read', 'report.export')],
   }, async (req, reply) => {
     const { code } = req.params as { code: string };
     const { actor, definition } = await definitionFor(req, code);

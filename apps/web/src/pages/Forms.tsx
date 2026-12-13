@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { FileShelf, sendFiles } from '../components/RecordFiles';
-import { useSystemAdmin } from '../lib/auth';
+import { useAuth, useSystemAdmin } from '../lib/auth';
 import { offlineQuery } from '../lib/offline';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -202,6 +202,7 @@ export function FormRunner({ definition, onClose, initial }: {
   /** Values the form opens with — the record it was opened from, and the ones that record belongs to (Hivamis task 4b). */
   initial?: Record<string, unknown>;
 }) {
+  const { can } = useAuth();
   const [values, setValues] = useState<Record<string, unknown>>(initial ?? {});
   const [busy, setBusy] = useState(false);
   const [issues, setIssues] = useState<Record<string, string>>({});
@@ -322,7 +323,7 @@ export function FormRunner({ definition, onClose, initial }: {
         )}
       </div>
 
-      <div className="mb-4"><BulkImport code={definition.code} canSubmit={definition.canSubmit} /></div>
+      <div className="mb-4"><BulkImport code={definition.code} canSubmit={definition.canSubmit} canExport={can('report.export')} /></div>
 
       {!definition.canSubmit && (
         <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-inset ring-amber-200">{tr('طبق تعریف Doc_H، ثبت این فرم فقط توسط واحد {0} مجاز است. می‌توانید ساختار فرم را ببینید اما ارسال آن مسدود است.', deptNames(definition.senderDepts))}</p>

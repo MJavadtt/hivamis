@@ -4,24 +4,26 @@ import { useAuth } from '../lib/auth';
 import { Button, useToast } from './ui';
 import { tr } from '../i18n';
 
-/** Permission each document kind needs — mirrors DOCUMENT_POLICIES on the server. */
-const KIND_PERMISSION: Record<string, string> = {
-  'form-submission': 'form.read',
-  brief: 'brief.read',
-  proposal: 'proposal.read',
-  contract: 'contract.read',
-  invoice: 'finance.read',
-  project: 'project.read',
-  company: 'crm.company.read',
-  'work-order': 'workorder.read',
-  deliverable: 'deliverable.read',
-  'qc-review': 'qc.read',
-  revision: 'revision.read',
-  'change-request': 'change.read',
-  'status-report': 'report.read',
-  meeting: 'meeting.read',
-  'closure-report': 'project.read',
-  'executive-report': 'report.executive',
+/** Permissions each document kind needs — mirrors DOCUMENT_POLICIES on the server. ADR-140: a report or a
+ *  dossier is also an export, and needs `report.export`; a record's own printed form does not. */
+const KIND_PERMISSION: Record<string, readonly string[]> = {
+  'form-submission': ['form.read'],
+  brief: ['brief.read'],
+  proposal: ['proposal.read'],
+  contract: ['contract.read'],
+  invoice: ['finance.read'],
+  project: ['project.read', 'report.export'],
+  company: ['crm.company.read', 'report.export'],
+  'case-report': ['project.read', 'report.export'],
+  'work-order': ['workorder.read'],
+  deliverable: ['deliverable.read'],
+  'qc-review': ['qc.read'],
+  revision: ['revision.read'],
+  'change-request': ['change.read'],
+  'status-report': ['report.read', 'report.export'],
+  meeting: ['meeting.read'],
+  'closure-report': ['project.read', 'report.export'],
+  'executive-report': ['report.executive', 'report.export'],
 };
 
 export interface PdfButtonProps {
@@ -42,8 +44,8 @@ export function PdfButton({ kind, id, label = tr('خروجی PDF'), variant = 's
   const showToast = useToast();
   const [busy, setBusy] = useState(false);
 
-  const permission = KIND_PERMISSION[kind];
-  if (permission && !can(permission)) return null;
+  const permissions = KIND_PERMISSION[kind];
+  if (permissions && !can(...permissions)) return null;
 
   const run = async () => {
     setBusy(true);

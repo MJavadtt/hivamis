@@ -9,6 +9,7 @@ import { JalaliDateInput } from '../../components/JalaliDateInput';
 import { Button, Card, EmptyState, ErrorBlock, Field, LoadingBlock, Select, Table, Td, Th, Tr, useToast } from '../../components/ui';
 import { Money } from '../sites/shared';
 import { tr } from '../../i18n';
+import { IfExport } from '../../components/IfExport';
 import { BookingState, LineChip, MetroNav, kindFa, plusDays, stateFa, today, type Line } from './shared';
 
 interface Report {
@@ -30,7 +31,7 @@ export default function MetroReports() {
   const csv = () => void downloadFile(`/metro/reports.csv?from=${from}&to=${to}${lineId ? `&lineId=${lineId}` : ''}`, `metro-${from}-${to}.csv`).catch((e) => toast(e?.message ?? tr('دریافت ناموفق بود.'), 'danger'));
   return (
     <>
-      <PageHeader title={tr('گزارش‌های مترو')} subtitle={tr('اشغال فضاها و مبلغ رزروها در یک بازه')} actions={<Button variant="secondary" onClick={csv}>{tr('خروجی CSV')}</Button>} />
+      <PageHeader title={tr('گزارش‌های مترو')} subtitle={tr('اشغال فضاها و مبلغ رزروها در یک بازه')} actions={<IfExport><Button variant="secondary" onClick={csv}>{tr('خروجی CSV')}</Button></IfExport>} />
       <PageBody>
         <MetroNav />
         <div className="mb-4 flex flex-wrap items-end gap-3">

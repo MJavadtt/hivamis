@@ -22,6 +22,7 @@ import { FilterSelect, SavedViews } from './Venues';
 import { PeopleSelect, RecordSelect, SiteUpload, VenueSelect } from './pickers';
 import { ClosurePanel, ProjectLedger } from './Ledger';
 import { ImportButton } from './Excel';
+import { IfExport } from '../../components/IfExport';
 
 /**
  * Deployment projects (ADR-103, module B): one placement in one venue, from the first look at the
@@ -87,7 +88,7 @@ function ProjectList() {
     <>
       <PageHeader title={tr('پروژه‌های استقرار')} subtitle={tr('هر پروژه: یک استقرار در یک مکان — از بررسی و مذاکره تا قرارداد، نصب، بهره‌برداری و تسویه')}
         actions={<div className="flex gap-2">
-          <Button size="sm" onClick={() => void downloadFile(`/site-data/export/projects?${new URLSearchParams(Object.fromEntries(Object.entries(f).filter(([k, v]) => v && ['state', 'province', 'city'].includes(k))))}`, 'projects.xlsx')}>{tr('خروجی اکسل')}</Button>
+          <IfExport><Button size="sm" onClick={() => void downloadFile(`/site-data/export/projects?${new URLSearchParams(Object.fromEntries(Object.entries(f).filter(([k, v]) => v && ['state', 'province', 'city'].includes(k))))}`, 'projects.xlsx')}>{tr('خروجی اکسل')}</Button></IfExport>
           <ImportButton kind="SITE_PROJECTS" />
           {can('site.write') && <Button size="sm" variant="primary" onClick={() => setCreating(true)}><IconPlus className="size-4" />{tr('پروژهٔ تازه')}</Button>}
         </div>} />

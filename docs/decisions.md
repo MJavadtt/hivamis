@@ -4262,3 +4262,52 @@ read only by the people they choose. Every access is logged, and nothing about t
   - On their own files the uploader (or the administrator) sees a lock beside each one. It is closed and amber
     on a confidential file and open on any other, and it makes that one file confidential or changes its
     readers. Someone else's confidential file shows a plain lock.
+
+## ADR-140 — Taking reports away, and the complete case report
+
+**Context.** The master engineering brief (2026-12-12), Phase 6. §6.1 makes reporting an action of its own:
+administrators decide who may take a report or an export, per role and per person, apart from who may read the
+records, and record visibility still applies. §6.2 adds a complete case report: the whole history of one case
+in PDF and Excel, taken as one consistent snapshot.
+
+**Decision.**
+- **`report.export`** («گرفتن گزارش و خروجی»), the 143rd permission. Every role that reads reports holds it by
+  default, apart from the viewer. It is granted and revoked like any other: on the role editor, or per person
+  with a `deny` or `grant` override.
+- **No one loses it on upgrade.** A role grant an administrator saved before the split reached a server holds
+  `report.export` wherever it held `report.read` (`SPLIT_PERMISSIONS`, `withSplitPermissions`). A grant saved
+  after that moment says exactly what was chosen. The moment is the row in `permission_splits` (a new,
+  additive table) that the server writes the first time it starts with the split. No stored grant is rewritten.
+- **What it guards.** Dossiers and reports as PDF: the project, client, status, closure and executive reports
+  and the new case report. Also the attachment bundle, the form CSV export, the metro report CSV and every
+  site-data Excel export. A record's own printed form (a brief, proposal, contract, invoice, work order) is
+  that record, not a report, and stays under its read permission. The screen hides each of these buttons
+  (`IfExport`, the PDF kind map, the bundle button) from anyone without the permission, and the server
+  refuses regardless.
+- **The complete case report** (`/pdf/case-report/:id`, `/projects/:id/case-report.xlsx`; `project.read` and
+  `report.export`; the project's visibility checked by the same hook as its page). Its twelve parts: lead and
+  client; briefs and forms; every status change with who made it and why; tasks with owner, co-assignees,
+  deadline, completion and delay; the assignment history; deadlines, delays and completion dates for
+  milestones, deliverables and work orders; notes; communications (activities and portal messages); attached
+  files; finance (only with `finance.read`); updates, change requests and revisions; and the activity log.
+  - **One snapshot.** Everything is read inside one repeatable-read transaction, so the report shows the case
+    at a single moment, however busy the system is.
+  - **Only what the reader may see.** Money only with finance rights. Files pass the file gate, so a
+    confidential file the reader is not named on is not listed, not counted in a note, and is named among the
+    withheld parts. The cover page says which parts were left out.
+  - **Readable by people.** The log says who did what, on which record, and when, in Persian: «ایجاد کرد»,
+    «وضعیت را تغییر داد», «پروژه PRJ-000010». No action codes, ids, field keys or internal reasons appear.
+    The audit table itself is unchanged and remains the technical log.
+  - The workbook has a cover sheet and one right-to-left sheet per part, with dates as dates and amounts as
+    numbers.
+  - Each copy taken is an `EXPORT` audit event with its format and what was withheld.
+
+**Consequences.**
+- An administrator who saves a role without «گرفتن گزارش و خروجی» takes exports away from that role at once
+  (`GRANTS_CHANGED`), while its people keep reading the same records.
+- Tests:
+  - `099-report-export` covers the default per role, the split before and after a saved grant, a per-person
+    deny (refused PDF, Excel and bundle while the project still opens), the twelve parts, finance and
+    confidential files left out for a reader without rights, both formats, the audit, and a project the
+    reader cannot see.
+  - The web tests cover the export button hidden from a reader without the permission.

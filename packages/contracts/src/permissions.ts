@@ -157,6 +157,8 @@ export const PERMISSIONS = {
   'form.define': 'تعریف/ویرایش فرم',
   'report.read': 'مشاهده گزارش‌ها',
   'report.executive': 'داشبورد مدیریتی',
+  /** ADR-140: taking a report or an export away — PDF dossiers, the case report, Excel and CSV — granted and withdrawn apart from reading. */
+  'report.export': 'گرفتن گزارش و خروجی (PDF، Excel، CSV)',
   'customer_success.write': 'ثبت بازخورد و درس‌آموخته',
 
   // AI & administration
@@ -375,6 +377,35 @@ export const ROLE_PERMISSIONS: Record<RoleCode, Permission[]> = {
   LEGAL_SPECIALIST: [...LEGAL_CORE, 'record.see_commercial', ...EVERYONE],
   VIEWER: [...READ_ONLY, ...EVERYONE],
 };
+
+/*
+ * ADR-140: every role that reads reports takes them away too until the administrator decides otherwise —
+ * the viewer, who only looks, excepted. Withdrawn per role (the role editor) or per person (overrides).
+ */
+for (const role of Object.keys(ROLE_PERMISSIONS) as RoleCode[]) {
+  const ps = ROLE_PERMISSIONS[role];
+  if (role !== 'VIEWER' && ps.includes('report.read') && !ps.includes('report.export')) ps.push('report.export');
+}
+
+/**
+ * A permission split out of an older one (ADR-140). A role grant saved before the split reached the
+ * server knew nothing of it, so it holds the new permission wherever it held the old; a grant saved
+ * since says exactly what the administrator chose, and a withdrawal stays withdrawn. The moment of the
+ * split is the row its migration wrote to `permission_splits` on that server.
+ */
+export const SPLIT_PERMISSIONS: readonly { permission: Permission; from: Permission }[] = [
+  { permission: 'report.export', from: 'report.read' },
+];
+
+/** `arrived`: when each split reached this server, by permission (absent: not yet, so every grant predates it). */
+export function withSplitPermissions(permissions: readonly string[], savedAt: Date, arrived: Partial<Record<string, Date>>): string[] {
+  const out = [...permissions];
+  for (const s of SPLIT_PERMISSIONS) {
+    const at = arrived[s.permission];
+    if ((!at || savedAt < at) && out.includes(s.from) && !out.includes(s.permission)) out.push(s.permission);
+  }
+  return out;
+}
 
 /** Every role an organisation has: the code's, and its own (audit F-3), each with its permissions. */
 export type RoleMap = Record<string, readonly Permission[]>;

@@ -11,6 +11,7 @@ import { Button, Card, EmptyState, ErrorBlock, Input, LoadingBlock, ProgressBar,
 import { JalaliDateInput } from '../../components/JalaliDateInput';
 import { tr, trx } from '../../i18n';
 import { Completeness, Money, MoneyList, SitesNav, fieldLabel, kindLabel, useSiteOptions } from './shared';
+import { IfExport } from '../../components/IfExport';
 
 /**
  * Reports on venues, deployment projects and rentals (ADR-103) — «گزارشات متنوع». Every figure is the
@@ -64,8 +65,8 @@ export default function SiteReportsPage() {
             {tab === 'rentals' && <>
               <div className="w-36"><JalaliDateInput value={f.from} onChange={(v) => setF({ ...f, from: v })} label={tr('از')} /></div>
               <div className="w-36"><JalaliDateInput value={f.to} onChange={(v) => setF({ ...f, to: v })} label={tr('تا')} /></div>
-              <Button size="sm" onClick={() => void downloadFile(`/site-data/export/deposits?${new URLSearchParams(q)}`, 'deposits.xlsx')}>{tr('خروجی ودیعه‌ها')}</Button>
-              <Button size="sm" onClick={() => void downloadFile(`/site-data/export/payments?${new URLSearchParams(q)}`, 'payments.xlsx')}>{tr('خروجی پرداخت‌ها')}</Button>
+              <IfExport><Button size="sm" onClick={() => void downloadFile(`/site-data/export/deposits?${new URLSearchParams(q)}`, 'deposits.xlsx')}>{tr('خروجی ودیعه‌ها')}</Button></IfExport>
+              <IfExport><Button size="sm" onClick={() => void downloadFile(`/site-data/export/payments?${new URLSearchParams(q)}`, 'payments.xlsx')}>{tr('خروجی پرداخت‌ها')}</Button></IfExport>
             </>}
           </div>
           <div className="p-4">

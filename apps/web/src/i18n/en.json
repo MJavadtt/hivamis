@@ -4593,5 +4593,7 @@
   "محرمانه: {0}": "Confidential: {0}",
   "فایل‌های محرمانه را فقط شما، این افراد و مدیر سیستم می‌بینند؛ بعداً با قفل کنار هر فایل، افرادش را جدا تغییر دهید.": "Only you, these people and the system administrator see the confidential files; later, change each file's readers on its own with the lock beside it.",
   "الصاق {0} فایل": "Attach {0} file(s)",
-  "افزودن فایل دیگر": "Add another file"
+  "افزودن فایل دیگر": "Add another file",
+  "گزارش کامل پرونده": "Complete case report",
+  "گزارش کامل پرونده در Excel، هر بخش در یک برگه": "Complete case report in Excel, one sheet per part"
 }

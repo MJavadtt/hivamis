@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth';
 import { PageBody, PageHeader } from '../components/Shell';
 import { Code, Count, EntityList, HealthDot, WorkflowActions } from '../components/common';
 import { PdfButton } from '../components/PdfButton';
+import { CaseReportButtons } from '../components/CaseReport';
 import { PdfBundleButton } from '../components/PdfBundleButton';
 import { SlaClocksCard } from '../components/SlaClocks';
 import { RecordHistory } from '../components/RecordHistory';
@@ -183,6 +184,7 @@ export function ProjectDetail() {
             )}
             <PdfButton kind="project" id={p.id} label={tr('پرونده پروژه')} />
             <PdfBundleButton kind="project" id={p.id} />
+            <CaseReportButtons id={p.id} code={p.code} />
             <RecordHistory entityType="project" entityId={p.id} />
             {['COMPLETED', 'PENDING_CLOSURE', 'CLOSED'].includes(p.state) && (
               <PdfButton kind="closure-report" id={p.id} label={tr('گزارش پایان')} />

@@ -205,6 +205,17 @@ describe('Excel in beside Excel out', () => {
       if (p === '/venues') return json({ items: [], total: 0, page: 1, pageSize: 25, pageCount: 1 });
       if (p === '/venues/facets') return json({ places: [] });
     });
+    expect((await screen.findAllByRole('button')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'ورود از اکسل' })).toBeNull();
+    // ADR-140: reading the list is not taking it away.
+    expect(screen.queryByRole('button', { name: 'خروجی اکسل' })).toBeNull();
+  });
+
+  it('shows the export to someone who may take reports away', async () => {
+    mount('/sites/venues', [{ path: '/sites/venues', element: <VenuesPage /> }], ['venue.read', 'report.export'], (p) => {
+      if (p === '/venues') return json({ items: [], total: 0, page: 1, pageSize: 25, pageCount: 1 });
+      if (p === '/venues/facets') return json({ places: [] });
+    });
     expect(await screen.findByRole('button', { name: 'خروجی اکسل' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'ورود از اکسل' })).toBeNull();
   });

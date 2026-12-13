@@ -24,7 +24,7 @@ function mount() {
     return json(body.mode === 'preview' ? preview : result);
   }));
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={qc}><ToastProvider><BulkImport code="B10_BRIEF_COMPLETION" canSubmit /></ToastProvider></QueryClientProvider>);
+  render(<QueryClientProvider client={qc}><ToastProvider><BulkImport code="B10_BRIEF_COMPLETION" canSubmit canExport /></ToastProvider></QueryClientProvider>);
   return calls;
 }
 const csvFile = () => new File(['briefId,addedInformation\nBRF-000004,x\n'], 'rows.csv', { type: 'text/csv' });
@@ -59,7 +59,7 @@ describe('Bulk import', () => {
   it('offers only template and export to someone who may not submit the form', () => {
     vi.stubGlobal('fetch', vi.fn());
     const qc = new QueryClient();
-    render(<QueryClientProvider client={qc}><ToastProvider><BulkImport code="X" canSubmit={false} /></ToastProvider></QueryClientProvider>);
+    render(<QueryClientProvider client={qc}><ToastProvider><BulkImport code="X" canSubmit={false} canExport /></ToastProvider></QueryClientProvider>);
     expect(screen.getByRole('button', { name: 'قالب CSV' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /ورود از CSV/ })).toBeNull();
   });

@@ -9,6 +9,7 @@ import { PageBody, PageHeader } from '../../components/Shell';
 import { Badge, Button, Card, Checkbox, EmptyState, Field, Input, Modal, Select, Table, Td, Th, Tr, cx, useToast } from '../../components/ui';
 import { tr, trx } from '../../i18n';
 import { SitesNav, pairLabel } from './shared';
+import { IfExport } from '../../components/IfExport';
 
 /**
  * Excel in and out (ADR-103) — «امکان اینپورت و اکسپورت با فایل اکسل». In: a template per kind, the file
@@ -153,7 +154,7 @@ export default function ExcelPage() {
           <Card title={tr('خروجی اکسل')} subtitle={tr('فهرست کامل؛ از هر صفحه هم با فیلترهای همان صفحه')}>
             <ul className="divide-y divide-ink-100">{EXPORTS.filter((x) => can(x.perm)).map((x) => (
               <li key={x.kind} className="flex items-center justify-between px-5 py-2 text-sm"><span>{x.label()}</span>
-                <Button size="sm" onClick={() => void downloadFile(`/site-data/export/${x.kind}${x.kind === 'obligations' ? '?status=all' : ''}`, `${x.kind}.xlsx`)}>{tr('دریافت')}</Button></li>
+                <IfExport><Button size="sm" onClick={() => void downloadFile(`/site-data/export/${x.kind}${x.kind === 'obligations' ? '?status=all' : ''}`, `${x.kind}.xlsx`)}>{tr('دریافت')}</Button></IfExport></li>
             ))}</ul>
           </Card>
         </div>

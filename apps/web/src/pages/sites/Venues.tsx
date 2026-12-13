@@ -16,6 +16,7 @@ import { tr, trx } from '../../i18n';
 import { Completeness, Money, SitesNav, blank, fieldLabel, useSiteOptions } from './shared';
 import { SendSms } from './Messages';
 import { ImportButton } from './Excel';
+import { IfExport } from '../../components/IfExport';
 
 /**
  * The venue database (ADR-103, module A): every place a counter can go, found by any of its details,
@@ -79,7 +80,7 @@ function VenueList() {
       <PageHeader title={tr('بانک مکان‌ها')} subtitle={tr('مجتمع‌ها، ایستگاه‌ها، شهربازی‌ها و هر جایی که پروژه می‌تواند مستقر شود')}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => void downloadFile(`/site-data/export/venues?${new URLSearchParams(Object.fromEntries(Object.entries(f).filter(([k, v]) => v && !['page', 'sort', 'order'].includes(k))))}`, 'venues.xlsx')}>{tr('خروجی اکسل')}</Button>
+            <IfExport><Button size="sm" onClick={() => void downloadFile(`/site-data/export/venues?${new URLSearchParams(Object.fromEntries(Object.entries(f).filter(([k, v]) => v && !['page', 'sort', 'order'].includes(k))))}`, 'venues.xlsx')}>{tr('خروجی اکسل')}</Button></IfExport>
             <ImportButton kind="VENUES" />
             {can('venue.write') && <Button size="sm" variant="primary" onClick={() => setCreating(true)}><IconPlus className="size-4" />{tr('مکان تازه')}</Button>}
           </div>

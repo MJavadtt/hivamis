@@ -1,4 +1,5 @@
 import { prisma } from '../db.js';
+import { buildCaseReport } from '../reports/case-output.js';
 import { badRequest } from '../lib/errors.js';
 import type { AccessTokenClaims } from '../auth/tokens.js';
 import { DOCUMENT_POLICIES, type DocumentKind, redactionFor } from './access.js';
@@ -109,6 +110,7 @@ const BUILDERS: Record<DocumentKind, Builder> = {
   meeting: buildMeeting,
   'closure-report': buildClosureReport,
   'executive-report': buildExecutiveReport,
+  'case-report': buildCaseReport,
 };
 
 export const isDocumentKind = (k: string): k is DocumentKind => k in BUILDERS;

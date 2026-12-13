@@ -8,6 +8,7 @@
  * organisation for a few seconds; the process that makes a change forgets its copy at once.
  */
 import {
+  SPLIT_PERMISSIONS, withSplitPermissions,
   FULL_ACCESS_ROLES, OVERSIGHT_GRANTOR_ROLE, OVERSIGHT_PERMISSIONS, PERMISSIONS, effectiveRoleMap, permissionsForRoles,
   type Permission, type RoleCode, type RoleMap,
 } from '@hiva/contracts';
@@ -27,13 +28,26 @@ export interface OrgGrants {
 const TTL_MS = 10_000;
 const cache = new Map<string, OrgGrants>();
 
+/** ADR-140: when each split permission reached this server — read once, then kept. */
+let arrivedCache: Partial<Record<string, Date>> | null = null;
+async function splitsArrived(tx: Tx): Promise<Partial<Record<string, Date>>> {
+  if (arrivedCache) return arrivedCache;
+  // The first start with a split records its arrival — at once after the migration that made the table.
+  await tx.permissionSplit.createMany({ data: SPLIT_PERMISSIONS.map((s) => ({ permission: s.permission })), skipDuplicates: true });
+  const rows = await tx.permissionSplit.findMany({ take: 100 });
+  const out = Object.fromEntries(rows.map((r) => [r.permission, r.arrivedAt]));
+  if (SPLIT_PERMISSIONS.every((s) => out[s.permission])) arrivedCache = out;
+  return out;
+}
+
 export async function grantsOf(organizationId: string, tx: Tx = prisma): Promise<OrgGrants> {
   const fresh = tx === prisma ? cache.get(organizationId) : undefined;
   if (fresh && Date.now() - fresh.at < TTL_MS) return fresh;
   const rows = await tx.roleGrant.findMany({ where: { organizationId }, orderBy: { createdAt: 'asc' } });
   const current = rows.filter((r) => !r.supersededAt);
+  const arrived = await splitsArrived(tx);
   const out: OrgGrants = {
-    map: effectiveRoleMap(Object.fromEntries(current.map((r) => [r.roleCode, r.permissions]))),
+    map: effectiveRoleMap(Object.fromEntries(current.map((r) => [r.roleCode, withSplitPermissions(r.permissions, r.createdAt, arrived)]))),
     roleVersions: rows.reduce<Record<string, number>>((v, r) => ({ ...v, [r.roleCode]: (v[r.roleCode] ?? 0) + 1 }), {}),
     current: new Map(current.map((r) => [r.roleCode, r])),
     at: Date.now(),

@@ -1996,6 +1996,14 @@ model SlaPause {
  * ═══════════════════════ Documents ═══════════════════════
  */
 
+/// ADR-140 — when a permission split out of an older one reached this server (see SPLIT_PERMISSIONS).
+model PermissionSplit {
+  permission String   @id
+  arrivedAt  DateTime @default(now())
+
+  @@map("permission_splits")
+}
+
 /// ADR-139 — one person the uploader of a confidential file chose to let read it.
 model DocumentAccess {
   id          String   @id @default(uuid())

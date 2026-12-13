@@ -393,6 +393,8 @@ const rentalRoutes: FastifyPluginAsync = async (app) => {
     const need: Record<string, Permission> = { venues: 'venue.read', contacts: 'venue.read', projects: 'site.read', obligations: 'rental.read', payments: 'rental.read', deposits: 'rental.read' };
     if (!need[kind]) throw notFound('نوع خروجی');
     if (!actor.permissions.includes(need[kind]!)) throw forbidden(`برای این خروجی به دسترسی «${need[kind]}» نیاز دارید.`);
+    // ADR-140: reading the data and taking it away are granted apart.
+    if (!actor.permissions.includes('report.export')) throw forbidden('برای گرفتن خروجی به دسترسی «گرفتن گزارش و خروجی» نیاز دارید.');
     const org = actor.organizationId;
     const d = (v: Date | null | undefined) => (v ? formatJalali(v).replace(/[۰-۹]/g, (c) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))) : null);
     const n = (v: unknown) => (v == null ? null : money(v).toNumber());

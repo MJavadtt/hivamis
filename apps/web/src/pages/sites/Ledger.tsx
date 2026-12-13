@@ -12,6 +12,7 @@ import { tr, trx } from '../../i18n';
 import { AmountInput, Money, ObligationStatus, clientKey, kindLabel, pairLabel, useSiteOptions } from './shared';
 import { SiteUpload } from './pickers';
 import type { Project } from './Projects';
+import { IfExport } from '../../components/IfExport';
 
 /**
  * A deployment project's money (ADR-103, module C): what is owed and when, what was paid against it,
@@ -78,7 +79,7 @@ export function ProjectLedger({ project: p }: { project: Project }) {
           {manage && <Button size="sm" onClick={() => void preview()}>{p.scheduleGeneratedAt ? tr('بازسازی جدول اجاره') : tr('ساخت جدول اجاره')}</Button>}
           {manage && <Button size="sm" onClick={() => setAdding(true)}>{tr('قلم تازه')}</Button>}
           {manage && <Button size="sm" variant="primary" onClick={() => setPaying({ purpose: 'OBLIGATIONS' })}>{tr('ثبت پرداخت')}</Button>}
-          <Button size="sm" variant="ghost" onClick={() => void downloadFile(`/site-data/export/obligations?siteProjectId=${p.id}&status=all`, 'obligations.xlsx')}>{tr('اکسل')}</Button>
+          <IfExport><Button size="sm" variant="ghost" onClick={() => void downloadFile(`/site-data/export/obligations?siteProjectId=${p.id}&status=all`, 'obligations.xlsx')}>{tr('اکسل')}</Button></IfExport>
         </div>
         {!rows.length ? <EmptyState title={filter === 'open' ? tr('قلم بازی نیست') : tr('قلمی ثبت نشده')} /> : (
           <Table>
