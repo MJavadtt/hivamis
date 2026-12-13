@@ -98,6 +98,7 @@ const NAV: NavGroup[] = [
       { to: '/operations', label: tr('میز عملیات'), icon: IconCheckCircle, permission: 'workorder.read', anyOf: ['qc.account', 'proposal.integrate', 'workorder.issue', 'traffic.manage'] },
       { to: '/projects', label: tr('پروژه‌ها'), icon: IconLayers, permission: 'project.read' },
       { to: '/project-updates', label: tr('آخرین به‌روزرسانی‌ها'), icon: IconBell, permission: 'project.read' },
+      { to: '/account-monitor', label: tr('پایش اکانت'), icon: IconTraffic, permission: 'project.read', anyOf: ['task.assign'] },
       { to: '/work-orders', label: tr('سفارش‌های کار'), icon: IconClipboard, permission: 'workorder.read' },
       { to: '/qc', label: tr('کنترل کیفیت'), icon: IconShield, permission: 'qc.read' },
       { to: '/changes', label: tr('درخواست‌های تغییر'), icon: IconAlert, more: true, permission: 'change.read' },

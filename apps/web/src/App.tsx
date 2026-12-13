@@ -15,6 +15,7 @@ import Onboarding from './pages/Onboarding';
 import Assistant from './pages/Assistant';
 import { ProjectDetail, ProjectsList } from './pages/Projects';
 import ProjectUpdates from './pages/ProjectUpdates';
+import AccountMonitor from './pages/AccountMonitor';
 import { CompaniesList, CompanyDetail, LeadsList, OpportunitiesList, OpportunityDetail } from './pages/Crm';
 import { CustomerJourney, NewCustomer } from './pages/SalesJourney';
 import { AccountDesk, AccountJourney } from './pages/AccountJourney';
@@ -146,6 +147,7 @@ export default function App() {
 
         <Route path="/projects" element={<Guarded permission="project.read" element={<ProjectsList />} />} />
         <Route path="/project-updates" element={<Guarded permission="project.read" element={<ProjectUpdates />} />} />
+        <Route path="/account-monitor" element={<Guarded permission="task.assign" element={<AccountMonitor />} />} />
         <Route path="/projects/:id" element={<Guarded permission="project.read" element={<ProjectDetail />} />} />
         <Route path="/projects/:id/ooh" element={<Guarded permission="project.read" element={<OohJourney />} />} />
         <Route path="/operations" element={<Guarded permission="workorder.read" anyOf={['qc.account', 'proposal.integrate', 'workorder.issue', 'traffic.manage']} element={<OperationsDesk />} />} />

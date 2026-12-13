@@ -9,12 +9,15 @@
 import { prisma } from '../db.js';
 import { notify } from '../mail/notify.js';
 import type { TransitionOutcome } from './engine.js';
+import { stateLabelFa } from '@hiva/contracts';
+import { answerRequests } from '../projects/monitor.js';
 
 const at = new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', weekday: 'long', hour: '2-digit', minute: '2-digit' });
 
 export async function noticesAfter(out: TransitionOutcome, actor: { id: string; organizationId: string }): Promise<void> {
   const r = out.record;
   if (out.entity === 'booking') return bookingNotices(out, actor);
+  if (out.entity === 'task') await taskNotices(out, actor);
   if (out.entity === 'siteProject') return siteProjectNotices(out, actor);
 
   if (out.entity === 'workOrder' && (out.action === 'issue' || out.action === 'clarify') && r.ownerId && r.ownerId !== actor.id) {
@@ -135,4 +138,26 @@ export async function siteProjectNotices(out: TransitionOutcome, actor: { id: st
   if (['approve_contract', 'reject_contract', 'close', 'return_to_settlement'].includes(out.action) && r.responsibleId) {
     await tell([r.responsibleId], 'SITE_PROJECT_DECIDED', `${r.name}: ${out.action === 'approve_contract' ? 'قرارداد تأیید شد' : out.action === 'reject_contract' ? 'قرارداد رد شد' : out.action === 'close' ? 'پروژه بسته شد' : 'به تسویه برگشت'}`, r.code);
   }
+}
+
+/**
+ * ADR-149 (master brief Phase 9): a task's move answers any request for news on it, and the project's account
+ * manager hears of the moves that ask something of them or end the work — handed in, stopped, a question,
+ * done or cancelled — unless the move was theirs. The moves in between (accepted, started) are on the
+ * monitor page and in the project's updates, not in anyone's notifications.
+ */
+const TOLD_TO_ACCOUNT = new Set(['SUBMITTED', 'BLOCKED', 'CLARIFICATION_REQUESTED', 'APPROVED', 'CLOSED', 'CANCELLED']);
+export async function taskNotices(out: TransitionOutcome, actor: { id: string; organizationId: string }): Promise<void> {
+  const r = out.record;
+  const move = `${stateLabelFa(out.fromState)} ← ${stateLabelFa(out.toState)}`;
+  await answerRequests({ id: out.id, code: r.code, organizationId: actor.organizationId, assigneeId: r.assigneeId ?? null }, actor.id, 'TRANSITION', move);
+  if (!TOLD_TO_ACCOUNT.has(out.toState)) return;
+  const project = await prisma.project.findFirst({ where: { id: r.projectId, organizationId: actor.organizationId }, select: { name: true, accountOwnerId: true } });
+  if (!project || project.accountOwnerId === actor.id) return;
+  await notify({
+    userId: project.accountOwnerId, kind: 'TASK_STATE_CHANGED', entityType: 'task', entityId: out.id,
+    severity: ['BLOCKED', 'CLARIFICATION_REQUESTED'].includes(out.toState) ? 'WARNING' : 'INFO',
+    title: `${r.code}: ${stateLabelFa(out.toState)}`,
+    body: `${r.title} — ${project.name} (${move})`,
+  });
 }

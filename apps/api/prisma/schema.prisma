@@ -445,6 +445,8 @@ model User {
   @@index([organizationId, departmentId])
   @@index([email])
   @@map("users")
+  updateRequestsMade     TaskUpdateRequest[] @relation("TaskUpdateRequester")
+  updateRequestsReceived TaskUpdateRequest[] @relation("TaskUpdateAssignee")
 }
 
 model UserRole {
@@ -1104,6 +1106,7 @@ model Task {
   @@index([assigneeId, state])
   @@index([departmentCode, state])
   @@map("tasks")
+  updateRequests TaskUpdateRequest[]
 }
 
 model TaskDependency {
@@ -4660,4 +4663,24 @@ model UserPreference {
   updatedAt      DateTime @updatedAt
 
   @@map("user_preferences")
+}
+
+/// ADR-149 (master brief Phase 9): someone following a task up asked its assignee for news. Answered when the
+/// assignee writes on the task or moves it; the asker hears of the answer.
+model TaskUpdateRequest {
+  id             String    @id @default(uuid())
+  organizationId String
+  taskId         String
+  task           Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  requestedById  String
+  requestedBy    User      @relation("TaskUpdateRequester", fields: [requestedById], references: [id])
+  assigneeId     String?
+  assignee       User?     @relation("TaskUpdateAssignee", fields: [assigneeId], references: [id])
+  message        String?
+  createdAt      DateTime  @default(now())
+  answeredAt     DateTime?
+  answer         String?
+
+  @@index([organizationId, taskId, answeredAt])
+  @@map("task_update_requests")
 }

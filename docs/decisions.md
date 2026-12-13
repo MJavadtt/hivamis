@@ -4643,3 +4643,67 @@ Tests:
 - the web test `brief-form`: every field is on the one form, the missing line follows the typing, and the whole
   brief is saved in place.
 - The account-journey test now expects the field's real name, «بودجه تقریبی».
+
+## ADR-149 — Account monitoring: the work in one's projects, live, and asking for news
+
+**Context.** The master brief, Phase 9, asks for an operational monitoring page for the account team.
+Account managers and authorised supervisors must be able to see projects, tasks, workflow stages, assigned
+employees, progress, pending actions, delays, recent updates and outstanding issues. They must be able to
+follow up with any employee about a task in real time. The page needs:
+- live status without a full page refresh;
+- a view of each employee's work;
+- follow-up comments;
+- requests for an update;
+- assignment and reassignment by permission;
+- notifications when a status changes or an update is requested.
+
+It should use the existing real-time infrastructure and add none that is not needed.
+
+What existed: the live stream (roadmap #39, database triggers to SSE, the web re-reading the queries on
+screen), task notes (audit F-7), reassignment and clarification (ADR-138), progress (ADR-144) and the updates
+feed (ADR-147). What was missing: one page bringing the work together, a way to ask the person on a task for
+news, and a notice to the account manager when work in their project stops, asks something or ends.
+
+**Decision.**
+- **The page** `/account-monitor` («پایش اکانت», under «اجرا و کنترل») is for those who hand out work
+  (`task.assign`: account, PMO, unit managers and the full-access roles). Each sees what their visibility
+  allows (ADR-127), so an account manager sees their own projects and a supervisor sees all.
+  - It shows every open task with whom it is with, its state, its deadline and when anyone last did anything
+    on it (a move, an edit or a note). Late tasks come first, then held-up ones (blocked, a question asked, to
+    be redone), then quiet ones (nothing for three days).
+  - Counters pick out what is late, held up, quiet, awaiting an answer, waiting for review or unassigned.
+  - It lists each project's progress with its open, late and held-up counts and its end date.
+  - It lists colleagues with their counts. Picking a person or a project narrows the page to them; that is
+    the per-employee view.
+  - The page reads again whenever the database announces a move (the live stream). A request asked or
+    answered is a notification, and that re-reads the page too. A badge says whether the page is live or
+    falling back to polling.
+- **Following up, from each row:**
+  - «درخواست به‌روزرسانی» with an optional message;
+  - «یادداشت», a note on the task;
+  - the task's own reassign, assign and clarify moves, under the same permissions as on the task page.
+- **Requests for news** (`task_update_requests`, `POST /tasks/:id/request-update`):
+  - The task's assignee and those who share it are told at once (`TASK_UPDATE_REQUESTED`). The asker's
+    message, if there is one, also stays on the task as a note. The history shows «درخواست به‌روزرسانی».
+  - A request is answered when the person doing the work writes a note on the task, or when the task moves.
+    The asker is told (`TASK_UPDATE_ANSWERED`).
+  - The same person cannot ask again on the same task within 30 minutes while unanswered (409); a closed
+    or unassigned task is refused with a plain reason.
+  - It is stored on the server, so who is still waiting does not depend on any browser.
+- **Notices of moves.** The project's account manager is told (`TASK_STATE_CHANGED`) when a task in their
+  project is handed in, blocked, asks a question, is approved, closed or cancelled, unless they made the move.
+  The steps in between (accepted, started) are on the page and in the updates feed (ADR-147), not in
+  anyone's notifications.
+
+**Consequences.** One migration adds one table; nothing existing changes. Requests are history (who asked
+whom), so removing a person keeps their name on them, and a «fresh start» clears them with the tasks.
+
+Tests:
+- `106-account-monitor`:
+  - the page shows the account manager's late task and its person, narrows to one person, and is refused to
+    those who do not hand out work;
+  - a request tells the assignee and keeps the message as a note; a repeat is refused; those who do not hand
+    out work cannot ask;
+  - a note from the assignee answers it and tells the asker;
+  - a move answers it too; the account manager is told of a block, but not of an acceptance.
+- the web test `account-monitor`: the rows, the late-only counter, and asking for news.

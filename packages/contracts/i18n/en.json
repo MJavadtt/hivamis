@@ -3480,5 +3480,15 @@
   "کدام واحدها لازم‌اند؟": "Which units are needed?",
   "رقبا و کارهای پیشین مشتری": "Competitors and the client's earlier work",
   "محدودیت‌ها و بایدها و نبایدها": "Constraints, musts and must-nots",
-  "موفقیت با چه سنجیده می‌شود؟": "How will success be measured?"
+  "موفقیت با چه سنجیده می‌شود؟": "How will success be measured?",
+  "این وظیفه بسته شده است و پیگیری نمی‌خواهد.": "This task is closed and needs no follow-up.",
+  "این وظیفه هنوز به کسی سپرده نشده است؛ نخست آن را بسپارید.": "This task is not assigned to anyone yet; assign it first.",
+  "این وظیفه با خود شماست.": "This task is your own.",
+  "همین تازگی از این فرد به‌روزرسانی خواسته‌اید؛ تا پاسخ او صبر کنید.": "You asked this person for an update a moment ago; wait for their answer.",
+  "درخواست به‌روزرسانی: {0}": "Update requested: {0}",
+  "وضعیت «{0}» ({1}) را به‌روز کنید یا یادداشتی بنویسید.": "Update “{0}” ({1}) or write a note on it.",
+  "وضعیت وظیفه تغییر کرد: {0}": "The task's state changed: {0}",
+  "وضعیت وظیفه تغییر کرد.": "The task's state changed.",
+  "پاسخ درخواست به‌روزرسانی: {0}": "Update request answered: {0}",
+  "یادداشت تازه‌ای روی وظیفه نوشته شد.": "A new note was written on the task."
 }

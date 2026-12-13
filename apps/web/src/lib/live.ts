@@ -101,6 +101,8 @@ export function useLiveUpdates(qc: QueryClient) {
       onNotification: () => {
         void qc.invalidateQueries({ queryKey: ['/notifications'] });
         void qc.invalidateQueries({ queryKey: ['/me/work'] });
+        // A request for news asked or answered is a notification, not a move (ADR-149).
+        void qc.invalidateQueries({ queryKey: ['/account-monitor'] });
         // A notification may also have gone to the messenger's practice chat (roadmap #40).
         void qc.invalidateQueries({ queryKey: ['/messenger/sandbox/chat'] });
       },

@@ -7,6 +7,8 @@ import { tr } from '../i18n';
  */
 export const ACTION_LABELS: Record<string, string> = {
   CREATE: tr('ایجاد'), UPDATE: tr('ویرایش'), DELETE: tr('حذف'), STATE_TRANSITION: tr('تغییر وضعیت'),
+  // ADR-149: someone following the task up asked its assignee for news.
+  UPDATE_REQUESTED: tr('درخواست به‌روزرسانی'),
   APPROVE: tr('تأیید'), REJECT: tr('رد'), REVOKE: tr('لغو'), LOGIN: tr('ورود'), LOGIN_FAILED: tr('ورود ناموفق'),
   // The system administrator's hand on accounts (owner's report, 2026-10-23).
   ACT_AS_STARTED: tr('آغاز کار مدیر سیستم در حساب'), ACT_AS_ENDED: tr('پایان کار مدیر سیستم در حساب'),

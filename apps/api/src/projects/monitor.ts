@@ -1,0 +1,150 @@
+import { prisma } from '../db.js';
+import { narrowed, reachOf, type ReachActor } from '../auth/visibility.js';
+import { notify } from '../mail/notify.js';
+import { progressFrom, TASK_DONE_STATES, TASK_DROPPED_STATES, type Progress } from './progress.js';
+
+/**
+ * ADR-149 (master brief Phase 9) — the account team's watch over the work in its projects: each project's
+ * progress, every open task with whom it is with, how late it is, when anyone last did anything on it and
+ * whether a request for news is still unanswered; the same per person; and the issues that hold work up.
+ * Everything is kept to what the reader may see (ADR-127).
+ */
+type Reader = ReachActor & { id: string; organizationId: string; permissions: readonly string[] };
+
+const CLOSED = new Set<string>([...TASK_DONE_STATES, ...TASK_DROPPED_STATES]);
+/** Work held up: the person doing it cannot go on, needs an answer, or must redo it. */
+export const ISSUE_STATES = new Set(['BLOCKED', 'CLARIFICATION_REQUESTED', 'REVISION_REQUIRED']);
+/** Handed in, waiting for someone else's check. */
+const REVIEW_STATES = new Set(['SUBMITTED', 'IN_QC']);
+/** No sign of work for this long, and the task is still open: worth a word. */
+export const QUIET_DAYS = 3;
+const DAY = 86_400_000;
+
+export interface MonitorTask {
+  id: string; code: string; title: string; state: string; priority: string; dueDate: Date | null;
+  project: { id: string; code: string; name: string };
+  assignee: { id: string; fullName: string } | null;
+  overdue: boolean; issue: boolean; waitingReview: boolean; quiet: boolean;
+  lastActivityAt: Date; request: { id: string; at: Date; by: string; message: string | null } | null;
+}
+
+export async function accountMonitor(reader: Reader, opts: { userId?: string; projectId?: string; now?: Date } = {}) {
+  const now = opts.now ?? new Date();
+  const reach = await reachOf(reader);
+  const org = reader.organizationId;
+  const projects = await prisma.project.findMany({
+    where: narrowed('project', reach, {
+      organizationId: org, deletedAt: null, state: { notIn: ['CLOSED', 'CANCELLED'] }, ...(opts.projectId ? { id: opts.projectId } : {}),
+    }),
+    select: { id: true, code: true, name: true, state: true, plannedEnd: true, accountOwner: { select: { id: true, fullName: true } } },
+    orderBy: { updatedAt: 'desc' }, take: 300,
+  });
+  const projectIds = projects.map((p) => p.id);
+  const byUser = opts.userId ? { OR: [{ assigneeId: opts.userId }, { members: { some: { userId: opts.userId } } }] } : {};
+  const tasks = projectIds.length ? await prisma.task.findMany({
+    where: narrowed('task', reach, { organizationId: org, projectId: { in: projectIds }, ...byUser }),
+    select: {
+      id: true, code: true, title: true, state: true, priority: true, dueDate: true, projectId: true, updatedAt: true,
+      assignee: { select: { id: true, fullName: true } },
+    },
+    take: 3000,
+  }) : [];
+  const open = tasks.filter((t) => !CLOSED.has(t.state));
+  const openIds = open.map((t) => t.id);
+
+  // When anyone last did anything on each open task: a move or an edit (the audit trail), or a note.
+  const [events, notes, requests] = openIds.length ? await Promise.all([
+    prisma.auditEvent.findMany({
+      where: { organizationId: org, entityType: 'task', entityId: { in: openIds } },
+      select: { entityId: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 3000,
+    }),
+    prisma.comment.findMany({ where: { taskId: { in: openIds } }, select: { taskId: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 3000 }),
+    prisma.taskUpdateRequest.findMany({
+      where: { organizationId: org, taskId: { in: openIds }, answeredAt: null },
+      select: { id: true, taskId: true, createdAt: true, message: true, requestedBy: { select: { fullName: true } } },
+      orderBy: { createdAt: 'desc' }, take: 1000,
+    }),
+  ]) : [[], [], []];
+  const last = new Map<string, Date>();
+  const seen = (id: string | null, at: Date) => { if (id && (!last.has(id) || last.get(id)! < at)) last.set(id, at); };
+  for (const e of events) seen(e.entityId, e.createdAt);
+  for (const n of notes) seen(n.taskId, n.createdAt);
+  const pending = new Map<string, (typeof requests)[number]>();
+  for (const r of requests) if (!pending.has(r.taskId)) pending.set(r.taskId, r);
+
+  const projectOf = new Map(projects.map((p) => [p.id, p]));
+  const rows: MonitorTask[] = open.map((t) => {
+    const p = projectOf.get(t.projectId)!;
+    const lastActivityAt = last.get(t.id) ?? t.updatedAt;
+    const r = pending.get(t.id);
+    return {
+      id: t.id, code: t.code, title: t.title, state: t.state, priority: t.priority, dueDate: t.dueDate,
+      project: { id: p.id, code: p.code, name: p.name }, assignee: t.assignee,
+      overdue: !!t.dueDate && t.dueDate < now,
+      issue: ISSUE_STATES.has(t.state), waitingReview: REVIEW_STATES.has(t.state),
+      quiet: now.getTime() - lastActivityAt.getTime() > QUIET_DAYS * DAY,
+      lastActivityAt,
+      request: r ? { id: r.id, at: r.createdAt, by: r.requestedBy.fullName, message: r.message } : null,
+    };
+  });
+  // What needs a word first: late, then held up, then quiet, then by deadline.
+  const rank = (t: MonitorTask) => (t.overdue ? 0 : t.issue ? 1 : t.quiet ? 2 : 3);
+  rows.sort((a, b) => rank(a) - rank(b) || (a.dueDate?.getTime() ?? Infinity) - (b.dueDate?.getTime() ?? Infinity));
+
+  const statesOf = new Map<string, string[]>();
+  for (const t of tasks) statesOf.set(t.projectId, [...(statesOf.get(t.projectId) ?? []), t.state]);
+  const projectRows = projects.map((p) => {
+    const mine = rows.filter((t) => t.project.id === p.id);
+    const progress: Progress = progressFrom(statesOf.get(p.id) ?? []);
+    const lastAt = mine.reduce<Date | null>((m, t) => (!m || t.lastActivityAt > m ? t.lastActivityAt : m), null);
+    return {
+      id: p.id, code: p.code, name: p.name, state: p.state, plannedEnd: p.plannedEnd, owner: p.accountOwner, progress,
+      open: mine.length, overdue: mine.filter((t) => t.overdue).length, issues: mine.filter((t) => t.issue).length,
+      late: !!p.plannedEnd && p.plannedEnd < now, lastActivityAt: lastAt,
+    };
+  }).filter((p) => !opts.userId || p.open > 0);
+
+  const people = new Map<string, { id: string; fullName: string; open: number; overdue: number; issues: number; quiet: number; waiting: number }>();
+  for (const t of rows) {
+    if (!t.assignee) continue;
+    const e = people.get(t.assignee.id) ?? { ...t.assignee, open: 0, overdue: 0, issues: 0, quiet: 0, waiting: 0 };
+    e.open += 1; if (t.overdue) e.overdue += 1; if (t.issue) e.issues += 1; if (t.quiet) e.quiet += 1; if (t.request) e.waiting += 1;
+    people.set(t.assignee.id, e);
+  }
+
+  return {
+    at: now,
+    totals: {
+      projects: projectRows.length, open: rows.length, overdue: rows.filter((t) => t.overdue).length,
+      issues: rows.filter((t) => t.issue).length, waitingReview: rows.filter((t) => t.waitingReview).length,
+      quiet: rows.filter((t) => t.quiet).length, unanswered: rows.filter((t) => t.request).length,
+      unassigned: rows.filter((t) => !t.assignee).length,
+    },
+    projects: projectRows,
+    tasks: rows.slice(0, 300),
+    people: [...people.values()].sort((a, b) => b.overdue - a.overdue || b.issues - a.issues || b.open - a.open),
+  };
+}
+
+/**
+ * A request for news is answered when the task's assignee writes on it or moves it. Each asker hears that it
+ * was, once; a request someone else answers by a move (a reassignment, an approval) is answered too.
+ */
+export async function answerRequests(task: { id: string; code: string; organizationId: string; assigneeId: string | null }, actorId: string, how: 'COMMENT' | 'TRANSITION', detail?: string) {
+  // A note answers when it is written by whoever does the work: the assignee, or one who shares the task (ADR-138).
+  if (how === 'COMMENT' && actorId !== task.assigneeId
+    && !(await prisma.taskMember.findFirst({ where: { taskId: task.id, userId: actorId }, select: { id: true } }))) return;
+  const open = await prisma.taskUpdateRequest.findMany({
+    where: { organizationId: task.organizationId, taskId: task.id, answeredAt: null }, select: { id: true, requestedById: true }, take: 100,
+  });
+  if (!open.length) return;
+  await prisma.taskUpdateRequest.updateMany({ where: { id: { in: open.map((r) => r.id) } }, data: { answeredAt: new Date(), answer: how } });
+  for (const askerId of new Set(open.map((r) => r.requestedById))) {
+    if (askerId === actorId) continue;
+    await notify({
+      userId: askerId, kind: 'TASK_UPDATE_ANSWERED', entityType: 'task', entityId: task.id, severity: 'INFO',
+      title: `پاسخ درخواست به‌روزرسانی: ${task.code}`,
+      body: how === 'COMMENT' ? 'یادداشت تازه‌ای روی وظیفه نوشته شد.' : detail ? `وضعیت وظیفه تغییر کرد: ${detail}` : 'وضعیت وظیفه تغییر کرد.',
+    });
+  }
+}

@@ -573,6 +573,18 @@ export const GUIDE: GuideSection[] = [
     ],
   },
   {
+    id: 'account-monitor', route: '^/account-monitor/?$', path: '/account-monitor', permission: 'task.assign', manual: 'Account',
+    title: t('پایش اکانت', 'Account monitoring'),
+    summary: t('همهٔ وظایف باز پروژه‌هایتان در یک صفحه، زنده: هر کار دست کیست، چه چیز دیر یا گیر است و آخرین بار کی رویش کار شده. از همین‌جا از مسئول به‌روزرسانی بخواهید، یادداشت بنویسید یا کار را به دیگری بسپارید.',
+      'Every open task of your projects on one page, live: who has each one, what is late or held up, and when it was last worked on. From here, ask the person for an update, write a note, or hand the work to someone else.'),
+    keywords: 'پایش پیگیری درخواست به‌روزرسانی دیرکرد همکار وظیفه monitor follow up request update overdue employee task',
+    steps: [
+      step('[data-tour="monitor-filters"]', t('یک نفر یا یک پروژه', 'One person or one project'), t('همکار یا پروژه را بگزینید تا فقط کار همان را ببینید. شمارنده‌ها دیرکردها، کارهای گیر، کارهای بی‌خبر و درخواست‌های بی‌پاسخ را جدا می‌کنند.',
+        'Choose a colleague or a project to see only their work. The counters pick out what is late, held up, quiet, or waiting for an answer.')),
+      step('[data-tour="page-header"]', t('زنده', 'Live'), t('هر تغییر وضعیت، همین صفحه را بی‌آنکه آن را دوباره باز کنید به‌روز می‌کند.', 'Any change of state refreshes this page without reloading it.')),
+    ],
+  },
+  {
     id: 'ooh', route: '^/projects/[^/]+/ooh', permission: 'project.read', manual: 'Account',
     title: t('مسیر اجرای محیطی', 'The out-of-home journey'),
     summary: t('اجرای یک کمپین محیطی در شش گام: مجوز شروع، سفارش اجرا به واحد محیطی، طرح اکران، و گزارش‌های شروع، دوره‌ای و پایان اکران با تأیید مشتری.',

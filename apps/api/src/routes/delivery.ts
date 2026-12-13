@@ -27,6 +27,7 @@ import { suggestAssignees } from '../reports/capacity.js';
 import { estimateFor } from '../reports/estimate.js';
 import { convert } from '../finance/fx.js';
 import { notify } from '../mail/notify.js';
+import { answerRequests } from '../projects/monitor.js';
 import { assertOwnReferences } from '../lib/scope.js';
 import { progressFrom, progressOf } from '../projects/progress.js';
 
@@ -907,6 +908,8 @@ const deliveryRoutes: FastifyPluginAsync = async (app) => {
     if (task.assigneeId && task.assigneeId !== actor.id) {
       void notify({ userId: task.assigneeId, kind: 'TASK_COMMENT', title: `یادداشت تازه روی ${task.code}`, entityType: 'task', entityId: id }).catch(() => undefined);
     }
+    // A note from whoever does the work answers any request for news on it (ADR-149).
+    void answerRequests(task, actor.id, 'COMMENT').catch(() => undefined);
     return reply.code(201).send({ ...comment, author: withAvatar(comment.author) });
   });
 

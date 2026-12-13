@@ -513,4 +513,10 @@ export const REVIEWED: Record<string, Verdict> = {
     "routes/project-updates.ts#prefsOf", "routes/project-updates.ts#GET /me/daily-summary",
     "routes/project-updates.ts#POST /me/daily-summary/seen", "routes/project-updates.ts#PUT /me/preferences/daily-summary",
   ]),
+  // ADR-149: notes on the open tasks just found in the reader's organisation, by their ids.
+  ...of('EARLIER', ["projects/monitor.ts#accountMonitor"]),
+  // ADR-149: whether the one writing shares the task, by the id of a task its callers found in the organisation.
+  ...of('CALLER', ["projects/monitor.ts#answerRequests"]),
+  // ADR-149: the asker's own name, by their own user id.
+  ...of('OWN', ["routes/account-monitor.ts#POST /tasks/:id/request-update"]),
 };
