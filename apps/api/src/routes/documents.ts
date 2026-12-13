@@ -8,12 +8,18 @@ import { parse, actorFrom } from '../lib/http.js';
 import { AppError, badRequest, conflict, notFound } from '../lib/errors.js';
 import { BRAND_ROLES, documentAccessSchema, isViewableImage, legalHoldSchema, type BrandRole } from '@hiva/contracts';
 import { isSystemAdmin } from '../auth/grants.js';
+import { rolesOf } from '../auth/roles.js';
 import { extractMetadata } from '../documents/metadata.js';
 import { SIGNATURE_HEAD_BYTES, signatureMatches } from '../lib/file-signature.js';
 import { assertDiskFor, assertStorageFor, assertStoredFile, writeUpload } from '../documents/storage.js';
 import { audit } from '../lib/audit.js';
 import { FINANCIAL_FILE_KINDS, SITE_FILE_KINDS } from '../sites/access.js';
 import { isFileRecord, mayReadFile, mayReadRecord, recordInOrganization } from '../documents/records.js';
+
+/** ADR-141: every role named exists here — one the code defines, or one this organisation made. */
+async function rolesExist(organizationId: string, codes: string[]): Promise<boolean> {
+  return (await prisma.role.count({ where: { ...rolesOf(organizationId), code: { in: codes } } })) === codes.length;
+}
 
 /**
  * The file types accepted, by name; anything executable or unknown is refused. No .svg: it carries script.
@@ -258,7 +264,14 @@ const documentRoutes: FastifyPluginAsync = async (app) => {
     const readerIds = replaced
       ? (await prisma.documentAccess.findMany({ where: { documentId: replaced.id }, select: { userId: true }, take: 500 })).map((a) => a.userId)
       : [...new Set((val('accessUserIds') ?? '').split(',').map((x) => x.trim()).filter(Boolean))].filter((u) => u !== actor.id);
-    if (!confidential && readerIds.length && !replaced) return fail('ACCESS_NEEDS_CONFIDENTIAL', 'فهرست دسترسی فقط برای فایل محرمانه است.');
+    // ADR-141: roles whose holders read it, beside the people named.
+    const readerRoles = replaced
+      ? (await prisma.documentRoleAccess.findMany({ where: { documentId: replaced.id }, select: { roleCode: true }, take: 100 })).map((a) => a.roleCode)
+      : [...new Set((val('accessRoleCodes') ?? '').split(',').map((x) => x.trim()).filter(Boolean))];
+    if (!confidential && (readerIds.length || readerRoles.length) && !replaced) return fail('ACCESS_NEEDS_CONFIDENTIAL', 'فهرست دسترسی فقط برای فایل محرمانه است.');
+    if (confidential && !replaced && readerRoles.length && !(await rolesExist(actor.organizationId, readerRoles))) {
+      return fail('UNKNOWN_REFERENCE', 'یکی از نقش‌هایی که برای دسترسی انتخاب شده پیدا نشد.', 422);
+    }
     if (confidential && (chatConversationId || qcReviewId || brandRole)) return fail('CONFIDENTIAL_NOT_HERE', 'فایل گفتگو، شاهد کیفیت یا کتابخانهٔ برند محرمانه نمی‌شود.');
     if (confidential && !replaced && readerIds.length) {
       const found = await prisma.user.count({ where: { id: { in: readerIds }, organizationId: actor.organizationId, isActive: true } });
@@ -313,6 +326,9 @@ const documentRoutes: FastifyPluginAsync = async (app) => {
       });
       if (confidential && readerIds.length) {
         await tx.documentAccess.createMany({ data: readerIds.map((userId) => ({ documentId: id, userId, grantedById: actor.id })), skipDuplicates: true });
+      }
+      if (confidential && readerRoles.length) {
+        await tx.documentRoleAccess.createMany({ data: readerRoles.map((roleCode) => ({ documentId: id, roleCode, grantedById: actor.id })), skipDuplicates: true });
       }
       if (replaced) {
         // Only the current version may be replaced; two uploads racing on it cannot both win.
@@ -456,11 +472,21 @@ const documentRoutes: FastifyPluginAsync = async (app) => {
     where: { documentId }, orderBy: { createdAt: 'asc' }, take: 500,
     select: { user: { select: { id: true, fullName: true, jobTitle: true } }, createdAt: true },
   });
+  const rolesReading = async (organizationId: string, documentId: string) => {
+    const rows = await prisma.documentRoleAccess.findMany({ where: { documentId }, orderBy: { createdAt: 'asc' }, take: 100, select: { roleCode: true, createdAt: true } });
+    const roles = await prisma.role.findMany({ where: { ...rolesOf(organizationId), code: { in: rows.map((r) => r.roleCode) } }, select: { code: true, nameFa: true, nameEn: true }, take: 100 });
+    return rows.map((r) => ({ code: r.roleCode, nameFa: roles.find((x) => x.code === r.roleCode)?.nameFa ?? r.roleCode, nameEn: roles.find((x) => x.code === r.roleCode)?.nameEn ?? r.roleCode, since: r.createdAt }));
+  };
+  const accessView = async (organizationId: string, documentId: string, confidential: boolean) => ({
+    confidential,
+    readers: (await readersOf(documentId)).map((r) => ({ ...r.user, since: r.createdAt })),
+    roles: await rolesReading(organizationId, documentId),
+  });
 
   app.get('/documents/:id/access', { preHandler: [app.authenticate, app.requirePermissions('document.read')] }, async (req) => {
     const actor = actorFrom(req);
     const doc = await accessOwner(actor, (req.params as { id: string }).id);
-    return { confidential: doc.confidential, readers: (await readersOf(doc.id)).map((r) => ({ ...r.user, since: r.createdAt })) };
+    return accessView(actor.organizationId, doc.id, doc.confidential);
   });
 
   app.put('/documents/:id/access', { preHandler: [app.authenticate, app.requirePermissions('document.write')] }, async (req) => {
@@ -473,7 +499,10 @@ const documentRoutes: FastifyPluginAsync = async (app) => {
       const found = await prisma.user.count({ where: { id: { in: userIds }, organizationId: actor.organizationId, isActive: true } });
       if (found !== userIds.length) throw new AppError(422, 'UNKNOWN_REFERENCE', 'یکی از افرادی که برای دسترسی انتخاب شده پیدا نشد یا غیرفعال است.');
     }
+    const roleCodes = body.confidential ? [...new Set(body.roleCodes)] : [];
+    if (roleCodes.length && !(await rolesExist(actor.organizationId, roleCodes))) throw new AppError(422, 'UNKNOWN_REFERENCE', 'یکی از نقش‌هایی که برای دسترسی انتخاب شده پیدا نشد.');
     const before = (await readersOf(doc.id)).map((r) => r.user.id);
+    const rolesBefore = (await prisma.documentRoleAccess.findMany({ where: { documentId: doc.id }, select: { roleCode: true }, take: 100 })).map((r) => r.roleCode);
     // Every version of the file is the same file: its confidentiality and readers go with the family.
     const family = await prisma.document.findMany({ where: { organizationId: actor.organizationId, OR: [{ id: doc.id }, ...(doc.lineageId ? [{ lineageId: doc.lineageId }] : [])] }, select: { id: true }, take: 500 });
     const ids = family.map((f) => f.id);
@@ -481,13 +510,15 @@ const documentRoutes: FastifyPluginAsync = async (app) => {
       await tx.document.updateMany({ where: { id: { in: ids } }, data: { confidential: body.confidential, ...(body.confidential ? { clientVisible: false } : {}) } });
       await tx.documentAccess.deleteMany({ where: { documentId: { in: ids } } });
       if (userIds.length) await tx.documentAccess.createMany({ data: ids.flatMap((documentId) => userIds.map((userId) => ({ documentId, userId, grantedById: actor.id }))), skipDuplicates: true });
+      await tx.documentRoleAccess.deleteMany({ where: { documentId: { in: ids } } });
+      if (roleCodes.length) await tx.documentRoleAccess.createMany({ data: ids.flatMap((documentId) => roleCodes.map((roleCode) => ({ documentId, roleCode, grantedById: actor.id }))), skipDuplicates: true });
     });
     await audit({
       organizationId: actor.organizationId, actorId: actor.id, action: 'UPDATE', entityType: 'document', entityId: doc.id,
-      before: { confidential: doc.confidential, readers: before }, after: { confidential: body.confidential, readers: userIds },
+      before: { confidential: doc.confidential, readers: before, roles: rolesBefore }, after: { confidential: body.confidential, readers: userIds, roles: roleCodes },
       reason: 'confidential access', ipAddress: actor.ipAddress, requestId: actor.requestId,
     });
-    return { confidential: body.confidential, readers: (await readersOf(doc.id)).map((r) => ({ ...r.user, since: r.createdAt })) };
+    return accessView(actor.organizationId, doc.id, body.confidential);
   });
 
   app.delete('/documents/:id', {

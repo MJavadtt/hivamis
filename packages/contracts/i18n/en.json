@@ -3456,5 +3456,6 @@
   "سامانه": "System",
   "اقدامی ثبت کرد": "recorded an action",
   "گزارش کامل پرونده-{0}.xlsx": "complete-case-report-{0}.xlsx",
-  "برای گرفتن خروجی به دسترسی «گرفتن گزارش و خروجی» نیاز دارید.": "Exporting needs the “Take reports and exports” permission."
+  "برای گرفتن خروجی به دسترسی «گرفتن گزارش و خروجی» نیاز دارید.": "Exporting needs the “Take reports and exports” permission.",
+  "یکی از نقش‌هایی که برای دسترسی انتخاب شده پیدا نشد.": "One of the roles chosen for access was not found."
 }

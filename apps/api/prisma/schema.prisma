@@ -352,6 +352,7 @@ model User {
   taskMemberships          TaskMember[]                 @relation("TaskMemberUser")
   documentAccess           DocumentAccess[]             @relation("DocumentAccessUser")
   documentAccessGranted    DocumentAccess[]             @relation("DocumentAccessGrantedBy")
+  documentRoleAccessGranted DocumentRoleAccess[]        @relation("DocumentRoleAccessGrantedBy")
   taskMembersAdded         TaskMember[]                 @relation("TaskMemberAddedBy")
   workOrderOwnerships      WorkOrder[]                  @relation("WorkOrderOwner")
   allocations              Allocation[]
@@ -2020,6 +2021,22 @@ model DocumentAccess {
   @@map("document_access")
 }
 
+/// ADR-141 — a role whose holders read a confidential file, beside the people named one by one. Held in
+/// one's own right: a role delegated to someone does not open the file.
+model DocumentRoleAccess {
+  id          String   @id @default(uuid())
+  documentId  String
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  roleCode    String
+  grantedById String?
+  grantedBy   User?    @relation("DocumentRoleAccessGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+
+  @@unique([documentId, roleCode])
+  @@index([roleCode])
+  @@map("document_role_access")
+}
+
 model Document {
   id                 String            @id @default(uuid())
   organizationId     String
@@ -2076,6 +2093,7 @@ model Document {
   /// system administrator — whatever the record it sits on lets others see. Never shown to the client.
   confidential       Boolean           @default(false)
   access             DocumentAccess[]
+  roleAccess         DocumentRoleAccess[]
   /// Roadmap #42: the family of versions this file belongs to — the first version's id — and, once
   /// a newer version is uploaded, when and by which file it was superseded. `version` counts within it.
   lineageId          String?

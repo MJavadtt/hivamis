@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { app, closeApp, call, login, upload, tinyPdf } from './helpers.js';
 import { prisma } from '../src/db.js';
+import { mayReadConfidential } from '../src/documents/records.js';
 
 /**
  * ADR-139: a confidential file is read only by its uploader, the people they name and the system
@@ -103,5 +104,48 @@ describe('Confidential files', () => {
     expect(plain.body.error.code).toBe('ACCESS_NEEDS_CONFIDENTIAL');
     const unknown = await upload(T.accountManager, { name: 'y.pdf', type: 'application/pdf', content: tinyPdf('y') }, { projectId, confidential: 'true', accessUserIds: '00000000-0000-4000-8000-0000000000ff' });
     expect(unknown.status).toBe(422);
+  });
+
+  it('ADR-141: may be read by the holders of a role the uploader names, in their own right only', async () => {
+    const deputy = await login('deputy@hiva.local');
+    // Named at upload: the managing director's role. The CEO reads it; the deputy, who sees the project, does not.
+    const memo = await upload(T.accountManager, { name: 'board-memo.pdf', type: 'application/pdf', content: tinyPdf('memo') }, { projectId, confidential: 'true', accessRoleCodes: 'CEO' });
+    expect(memo.status).toBe(201);
+    const id = memo.body.id as string;
+    expect(await listed(T.ceo)).toContain(id);
+    expect((await call('GET', `/documents/${id}/download`, { token: T.ceo })).status).toBe(200);
+    expect(await listed(deputy)).not.toContain(id);
+    expect((await call('GET', `/documents/${id}/download`, { token: deputy })).status).toBe(404);
+
+    const view = await call('GET', `/documents/${id}/access`, { token: T.accountManager });
+    expect(view.body.roles.map((r: { code: string }) => r.code)).toEqual(['CEO']);
+    expect(view.body.roles[0].nameFa).toBeTruthy();
+
+    // The uploader adds the deputy's role: now the deputy reads it. The change is audited, roles before and after.
+    const both = await call('PUT', `/documents/${id}/access`, { token: T.accountManager, payload: { confidential: true, userIds: [], roleCodes: ['CEO', 'DEPUTY'] } });
+    expect(both.status).toBe(200);
+    expect((await call('GET', `/documents/${id}/download`, { token: deputy })).status).toBe(200);
+    const change = await prisma.auditEvent.findFirstOrThrow({ where: { entityType: 'document', entityId: id, reason: 'confidential access' }, orderBy: { createdAt: 'desc' } });
+    expect((change.before as { roles: string[] }).roles).toEqual(['CEO']);
+    expect((change.after as { roles: string[] }).roles).toEqual(['CEO', 'DEPUTY']);
+
+    // A new version keeps its roles.
+    const v2 = await upload(T.accountManager, { name: 'board-memo.pdf', type: 'application/pdf', content: tinyPdf('memo v2') }, { replacesId: id });
+    expect(v2.status).toBe(201);
+    expect((await call('GET', `/documents/${v2.body.id}/download`, { token: deputy })).status).toBe(200);
+
+    // A role delegated to someone does not open it.
+    const org = (await prisma.user.findFirstOrThrow({ where: { id: ids.accountManager }, select: { organizationId: true } })).organizationId;
+    const doc = { id, confidential: true, uploadedById: ids.accountManager };
+    const designer = await prisma.user.findFirstOrThrow({ where: { email: 'designer@hiva.local' }, select: { id: true } });
+    const asDelegate = { id: designer.id, organizationId: org, roles: ['UNIT_MEMBER', 'DEPUTY'], delegatedRoles: { DEPUTY: ids.ceo }, permissions: [], delegated: {} };
+    expect(await mayReadConfidential(asDelegate as never, doc)).toBe(false);
+    expect(await mayReadConfidential({ ...asDelegate, delegatedRoles: {} } as never, doc)).toBe(true);
+
+    // An unknown role, or roles on a file that is not confidential, are refused.
+    expect((await call('PUT', `/documents/${id}/access`, { token: T.accountManager, payload: { confidential: true, roleCodes: ['NO_SUCH_ROLE'] } })).status).toBe(422);
+    const plain = await upload(T.accountManager, { name: 'x.pdf', type: 'application/pdf', content: tinyPdf('x') }, { projectId, accessRoleCodes: 'CEO' });
+    expect(plain.status).toBe(400);
+    expect(plain.body.error.code).toBe('ACCESS_NEEDS_CONFIDENTIAL');
   });
 });

@@ -52,7 +52,8 @@ interface FileLinks {
 }
 
 /**
- * ADR-139: a confidential file is its uploader's, the people they named, and the system administrator's —
+ * ADR-139: a confidential file is its uploader's, the people they named (and, ADR-141, the holders of the
+ * roles they named), and the system administrator's —
  * no one else's, whatever the record it sits on lets them see. Default deny: a row that says it is
  * confidential but carries no id or uploader is refused.
  */
@@ -61,7 +62,10 @@ export async function mayReadConfidential(actor: Reader, doc: Pick<FileLinks, 'i
   if (isSystemAdmin(actor)) return true;
   if (!doc.id || !doc.uploadedById) return false;
   if (doc.uploadedById === actor.id) return true;
-  return !!(await prisma.documentAccess.findUnique({ where: { documentId_userId: { documentId: doc.id, userId: actor.id } }, select: { id: true } }));
+  if (await prisma.documentAccess.findUnique({ where: { documentId_userId: { documentId: doc.id, userId: actor.id } }, select: { id: true } })) return true;
+  // ADR-141: a role named on the file, held in the reader's own right — a delegated role does not open it.
+  const own = actor.roles.filter((r) => !actor.delegatedRoles?.[r]);
+  return own.length > 0 && !!(await prisma.documentRoleAccess.findFirst({ where: { documentId: doc.id, roleCode: { in: own } }, select: { id: true } }));
 }
 /** The records a file is filed on by a column of its own. */
 const COLUMNS: readonly [keyof FileLinks, VisibleModel][] = [

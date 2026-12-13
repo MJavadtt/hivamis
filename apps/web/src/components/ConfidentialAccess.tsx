@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPut } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Button, Modal, useToast } from './ui';
-import { tr } from '../i18n';
+import { loc, tr } from '../i18n';
 
 /**
  * ADR-139: a confidential file and who reads it. Whoever uploads it chooses the people; no one else
@@ -11,6 +11,19 @@ import { tr } from '../i18n';
  */
 
 interface Person { id: string; fullName: string }
+interface RoleRow { code: string; nameFa: string; nameEn: string; userCount?: number }
+
+/**
+ * ADR-141: the chosen readers are people's ids and roles, a role written `role:CODE` (no id starts so).
+ * Split just before sending.
+ */
+export const roleKey = (code: string) => `role:${code}`;
+export function splitReaders(values: string[]): { userIds: string[]; roleCodes: string[] } {
+  return {
+    userIds: values.filter((v) => !v.startsWith('role:')),
+    roleCodes: values.filter((v) => v.startsWith('role:')).map((v) => v.slice(5)),
+  };
+}
 
 const OpenLock = () => (
   <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
@@ -27,11 +40,24 @@ export const Lock = () => (
 /** The active colleagues to choose from, the signed-in person left out (their own file is always theirs). */
 export function ReaderPicker({ value, onChange, exclude }: { value: string[]; onChange: (ids: string[]) => void; exclude?: string }) {
   const people = useQuery<{ items: Person[] }>({ queryKey: ['/users', 'readers'], queryFn: () => apiGet('/users', { pageSize: 200, active: 'true' }) });
+  const roles = useQuery<RoleRow[]>({ queryKey: ['/roles'], queryFn: () => apiGet('/roles'), staleTime: 300_000 });
   const list = (people.data?.items ?? []).filter((p) => p.id !== exclude);
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
   return (
-    <fieldset className="max-h-48 overflow-y-auto rounded-lg p-2 ring-1 ring-ink-200" aria-label={tr('چه کسانی این فایل را ببینند')}>
+    <fieldset className="max-h-64 overflow-y-auto rounded-lg p-2 ring-1 ring-ink-200" aria-label={tr('چه کسانی این فایل را ببینند')}>
       <legend className="px-1 text-xs font-bold text-ink-600">{tr('چه کسانی این فایل را ببینند')}</legend>
+      {!!roles.data?.length && (
+        <div className="mb-2 border-b border-ink-100 pb-2" role="group" aria-label={tr('همهٔ دارندگان یک نقش')}>
+          <p className="text-[12.5px] font-medium text-ink-500">{tr('همهٔ دارندگان یک نقش')}</p>
+          {roles.data.map((r) => (
+            <label key={r.code} className="flex items-center gap-2 py-0.5 text-sm">
+              <input type="checkbox" checked={value.includes(roleKey(r.code))} onChange={() => toggle(roleKey(r.code))} />
+              {loc(r, 'name')}
+            </label>
+          ))}
+        </div>
+      )}
+      <p className="text-[12.5px] font-medium text-ink-500">{tr('یا افراد')}</p>
       {!list.length && !people.isLoading && <p className="text-xs text-ink-500">{tr('— همکاری پیدا نشد —')}</p>}
       {list.map((p) => (
         <label key={p.id} className="flex items-center gap-2 py-0.5 text-sm">
@@ -62,16 +88,17 @@ export function AccessButton({ file }: { file: { id: string; fileName: string; c
 function AccessEditor({ file, onClose }: { file: { id: string; fileName: string; uploadedById?: string }; onClose: () => void }) {
   const toast = useToast();
   const qc = useQueryClient();
-  const current = useQuery<{ confidential: boolean; readers: Person[] }>({ queryKey: [`/documents/${file.id}/access`], queryFn: () => apiGet(`/documents/${file.id}/access`) });
+  const current = useQuery<{ confidential: boolean; readers: Person[]; roles?: RoleRow[] }>({ queryKey: [`/documents/${file.id}/access`], queryFn: () => apiGet(`/documents/${file.id}/access`) });
   const [confidential, setConfidential] = useState<boolean | null>(null);
   const [readers, setReaders] = useState<string[] | null>(null);
   const isConfidential = confidential ?? current.data?.confidential ?? false;
-  const chosen = readers ?? (current.data?.readers ?? []).map((r) => r.id);
+  const chosen = readers ?? [...(current.data?.roles ?? []).map((r) => roleKey(r.code)), ...(current.data?.readers ?? []).map((r) => r.id)];
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
     try {
-      await apiPut(`/documents/${file.id}/access`, { confidential: isConfidential, userIds: isConfidential ? chosen : [] });
+      const { userIds, roleCodes } = splitReaders(isConfidential ? chosen : []);
+      await apiPut(`/documents/${file.id}/access`, { confidential: isConfidential, userIds, roleCodes });
       await Promise.all([qc.invalidateQueries({ queryKey: ['/documents'] }), qc.invalidateQueries({ queryKey: [`/documents/${file.id}/access`] })]);
       toast(tr('دسترسی فایل ذخیره شد.'), 'success');
       onClose();
@@ -82,7 +109,7 @@ function AccessEditor({ file, onClose }: { file: { id: string; fileName: string;
       <div className="space-y-3">
         <label className="flex items-center gap-2 text-sm font-bold">
           <input type="checkbox" checked={isConfidential} onChange={(e) => setConfidential(e.target.checked)} />
-          {tr('محرمانه — فقط من، افرادی که انتخاب می‌کنم و مدیر سیستم')}
+          {tr('محرمانه — فقط من، نقش‌ها و افرادی که انتخاب می‌کنم و مدیر سیستم')}
         </label>
         {isConfidential && <ReaderPicker value={chosen} onChange={setReaders} exclude={file.uploadedById} />}
         <p className="text-xs text-ink-500">{tr('هر بار دریافت یا دیدن این فایل در گزارش رویدادها ثبت می‌شود.')}</p>

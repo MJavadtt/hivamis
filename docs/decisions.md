@@ -4313,3 +4313,27 @@ in PDF and Excel, taken as one consistent snapshot.
   - The web tests cover the export button hidden from a reader without the permission.
 - Follow-up (2026-12-13): on a reassignment the dialog no longer offers the person the task is with now,
   neither among the suggestions nor in «یا هر همکار دیگری». The server already refused that choice (ADR-138).
+
+## ADR-141 — Confidential files read by a role, not only by named people
+
+**Context.** The master engineering brief, Phase 7, asks for confidential documents to "support individual
+user and role-based permissions". ADR-139 gave a confidential file only named people as readers.
+
+**Decision.**
+- `document_role_access` (document, role code, who granted; additive). A confidential file is read by its
+  uploader, the people named, the holders of the roles named, and the system administrator.
+- **Own right only.** A role counts only when its holder holds it in their own right. A role held through a
+  delegation does not open the file, as with the system administrator (ADR-139).
+- **Where roles are chosen.** On upload (`accessRoleCodes`, next to `accessUserIds`) and in
+  `PUT /documents/:id/access` (`roleCodes`). A role must be one the code defines or one this organisation
+  made. A new version keeps its predecessor's roles, and a change applies to every version of the file.
+  Each change is audited with the roles before and after, beside the people.
+- **On screen.** The reader list in the staged files, the note box and the lock editor shows «همهٔ دارندگان
+  یک نقش» above the people.
+
+**Consequences.**
+- Someone who gains the role later reads the file; someone who loses the role stops reading it on their next
+  request.
+- Tests: `098-confidential-documents` covers a role named at upload, a role added afterwards, a new version,
+  delegation refused, an unknown role, and roles on a non-confidential file. The web test checks both kinds
+  of reader travel with the file.

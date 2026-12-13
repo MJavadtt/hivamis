@@ -29,6 +29,8 @@ function mount(node: React.ReactNode, at = '/', permissions = ['document.read', 
     if (p === '/auth/me') return json(USER(permissions));
     if (p === '/documents' && method === 'GET') return json(shelf);
     if (p === '/notes' && method === 'GET') return json([]);
+    if (p === '/users' && method === 'GET') return json({ items: [{ id: 'u2', fullName: 'همکار دوم' }] });
+    if (p === '/roles' && method === 'GET') return json([{ code: 'FINANCE_MANAGER', nameFa: 'مدیر مالی', nameEn: 'Finance manager' }]);
     if (p === '/documents' && method === 'POST' && refuse) return json({ error: { code: 'UNSUPPORTED_TYPE', message: refuse } }, 400);
     if (p.endsWith('/preview') || p.endsWith('/download')) return new Response('bytes', { headers: { 'content-disposition': `attachment; filename="${encodeURIComponent('پیشنهاد قیمت.xlsx')}"` } });
     return json({ id: 'new' }, 201);
@@ -187,6 +189,21 @@ describe('Confidential files (ADR-139)', () => {
     const byName = Object.fromEntries(forms.map((f) => [(f.get('file') as File).name, f.get('confidential')]));
     expect(byName).toEqual({ 'a.pdf': null, 'salary.pdf': 'true', 'contract.pdf': 'true' });
     expect([...forms[1]!.keys()]).toEqual(['recordType', 'recordId', 'confidential', 'file']);
+  });
+
+  it('ADR-141: readers can be a whole role as well as people, and both go with the confidential file', async () => {
+    const sent = mount(<FileShelf target={onRecord('task', 't-1')} notes={false} />);
+    const input = (await screen.findByLabelText('الصاق فایل')) as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['x'], 'payroll.pdf', { type: 'application/pdf' })] } });
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'محرمانه: payroll.pdf' }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'مدیر مالی' }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'همکار دوم' }));
+    fireEvent.click(screen.getByRole('button', { name: /الصاق (۱|1) فایل/ }));
+    await waitFor(() => expect(sent.filter((s) => s.method === 'POST' && s.path === '/documents')).toHaveLength(1));
+    const form = sent.find((s) => s.method === 'POST' && s.path === '/documents')!.body as FormData;
+    expect(form.get('confidential')).toBe('true');
+    expect(form.get('accessRoleCodes')).toBe('FINANCE_MANAGER');
+    expect(form.get('accessUserIds')).toBe('u2');
   });
 
   it('in the note box too, each file is marked on its own and the note carries them all', async () => {

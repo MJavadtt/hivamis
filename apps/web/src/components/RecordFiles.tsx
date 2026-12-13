@@ -7,7 +7,7 @@ import { useAuth } from '../lib/auth';
 import { formatRelative, localDigits } from '../lib/format';
 import { Button, Modal, Textarea, useToast } from './ui';
 import { tr } from '../i18n';
-import { AccessButton, Lock, ReaderPicker, useMayManageAccess } from './ConfidentialAccess';
+import { AccessButton, Lock, ReaderPicker, splitReaders, useMayManageAccess } from './ConfidentialAccess';
 
 /**
  * Files on any record (the owner, 2026-11-06, ADR-121). One shelf — what is attached, opened through
@@ -106,7 +106,12 @@ export interface Staged { file: File; secret: boolean }
 
 /** Sends each chosen file as it was marked: the confidential ones to the readers chosen, the rest as usual. */
 async function sendStaged(target: FileTarget, staged: Staged[], readers: string[]) {
-  const secretTarget = { ...target, confidential: 'true', ...(readers.length ? { accessUserIds: readers.join(',') } : {}) };
+  const { userIds, roleCodes } = splitReaders(readers);
+  const secretTarget = {
+    ...target, confidential: 'true',
+    ...(userIds.length ? { accessUserIds: userIds.join(',') } : {}),
+    ...(roleCodes.length ? { accessRoleCodes: roleCodes.join(',') } : {}),
+  };
   const out = { sent: [] as DocumentRow[], failed: [] as string[] };
   for (const x of staged) {
     const r = await sendFiles(x.secret ? secretTarget : target, [x.file]);

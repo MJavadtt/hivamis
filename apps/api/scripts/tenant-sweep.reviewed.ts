@@ -503,4 +503,6 @@ export const REVIEWED: Record<string, Verdict> = {
   // ADR-140: the case report's notes, by the project found in the caller's organisation and the ids of
   // that project's own records (comments carry no organisation column of their own).
   ...of('EARLIER', ["reports/case.ts#loadCase"]),
+  // ADR-141: the roles named on a confidential file, by the id of a file already found in the caller's organisation.
+  ...of('CALLER', ["routes/documents.ts#rolesReading"]),
 };

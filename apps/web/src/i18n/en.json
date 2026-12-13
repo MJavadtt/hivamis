@@ -4595,5 +4595,8 @@
   "الصاق {0} فایل": "Attach {0} file(s)",
   "افزودن فایل دیگر": "Add another file",
   "گزارش کامل پرونده": "Complete case report",
-  "گزارش کامل پرونده در Excel، هر بخش در یک برگه": "Complete case report in Excel, one sheet per part"
+  "گزارش کامل پرونده در Excel، هر بخش در یک برگه": "Complete case report in Excel, one sheet per part",
+  "همهٔ دارندگان یک نقش": "Everyone holding a role",
+  "یا افراد": "Or people",
+  "محرمانه — فقط من، نقش‌ها و افرادی که انتخاب می‌کنم و مدیر سیستم": "Confidential — only me, the roles and people I choose, and the system administrator"
 }

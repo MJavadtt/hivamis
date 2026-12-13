@@ -795,6 +795,8 @@ export const updateOrganizationSchema = z.object({
 export const documentAccessSchema = z.object({
   confidential: z.boolean(),
   userIds: z.array(z.string().uuid()).max(200).default([]),
+  /** ADR-141: roles whose holders read it too. */
+  roleCodes: z.array(z.string().min(1).max(64)).max(50).default([]),
 });
 
 export const legalHoldSchema = z.object({
