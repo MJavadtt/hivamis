@@ -97,7 +97,7 @@ describe('A brief’s account journey', () => {
       ? BRIEF({ state: 'UNDER_REVIEW', budgetRange: null, missingItems: ['بودجه'], availableTransitions: [move('return_incomplete', 'بازگشت بریف ناقص', true), move('approve', 'تأیید بریف')] })
       : undefined);
     const review = await screen.findByRole('region', { name: 'بررسی بریف' });
-    expect(within(review).getByText('کم است: بودجه')).toBeTruthy();
+    expect(within(review).getByText('کم است: بودجه تقریبی')).toBeTruthy();
     expect(within(review).getByRole('button', { name: 'تأیید بریف' })).toBeTruthy();
     expect(within(review).getByRole('button', { name: 'بازگشت بریف ناقص' })).toBeTruthy();
     expect(current()).toContain('بررسی بریف');

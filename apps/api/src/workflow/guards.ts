@@ -1,3 +1,4 @@
+import { briefCompleteness } from '@hiva/contracts';
 import type { Tx } from '../db.js';
 import { stageZero } from '../quality/stage-zero.js';
 import { guardLabel, guardOf, registerGuard } from './registry.js';
@@ -28,23 +29,9 @@ export interface GuardResult {
 const pass: GuardResult = { ok: true };
 
 /** Fields Doc_H requires a sales brief to carry before Account may accept it. */
-const BRIEF_REQUIRED_FIELDS: { key: string; labelFa: string }[] = [
-  { key: 'businessObjective', labelFa: 'هدف کسب‌وکار' },
-  { key: 'targetAudience', labelFa: 'مخاطب هدف' },
-  { key: 'scope', labelFa: 'Scope درخواستی' },
-  { key: 'expectedDeliverables', labelFa: 'خروجی‌های مورد انتظار' },
-  { key: 'budgetRange', labelFa: 'بودجه تقریبی' },
-  { key: 'desiredDeadline', labelFa: 'زمان مورد انتظار' },
-];
-
-export function briefCompleteness(brief: Record<string, any>): { score: number; missing: string[] } {
-  const missing = BRIEF_REQUIRED_FIELDS.filter((fld) => {
-    const v = brief[fld.key];
-    return v == null || (typeof v === 'string' && v.trim().length === 0);
-  }).map((fld) => fld.labelFa);
-  const filled = BRIEF_REQUIRED_FIELDS.length - missing.length;
-  return { score: Math.round((filled / BRIEF_REQUIRED_FIELDS.length) * 100), missing };
-}
+// ADR-148: a brief's required fields and its completeness are defined once, in contracts (brief.ts), and read
+// the same way by the forms, the web and this guard.
+export { briefCompleteness };
 
 /**
  * Guard registry. Each guard encodes one Doc_H governance rule that RBAC alone cannot express.

@@ -3,6 +3,7 @@ export * from './permissions.js';
 export * from './workflows.js';
 export * from './sla.js';
 export * from './form-fields.js';
+export * from './brief.js';
 export * from './forms.js';
 export * from './routing.js';
 export { FORMS_A_F } from './forms-a-f.js';

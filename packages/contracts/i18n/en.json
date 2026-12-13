@@ -3469,5 +3469,16 @@
   "هنوز فیلتری انتخاب نشده که ذخیره شود.": "No filter has been chosen to save yet.",
   "فیلتری با همین نام در این فهرست دارید؛ نام دیگری بنویسید.": "You already have a filter with this name in this list; choose another name.",
   "فیلتر ذخیره‌شده": "Saved filter",
-  "نوع به‌روزرسانی شناخته نیست.": "That kind of update is not known."
+  "نوع به‌روزرسانی شناخته نیست.": "That kind of update is not known.",
+  "این بریف تأیید شده است و دیگر ویرایش نمی‌شود؛ اگر چیزی باید عوض شود، با اکانت هماهنگ کنید.": "This brief has been approved and is no longer edited; if something must change, arrange it with Account.",
+  "مشتری چه می‌خواهد به دست آورد؟": "What does the client want to achieve?",
+  "برای چه کسانی؟": "For whom?",
+  "چه کاری باید انجام شود؟": "What work is to be done?",
+  "چه چیزهایی تحویل داده می‌شود؟ مثلاً لوگو، تیزر ۳۰ ثانیه‌ای، بیلبورد": "What will be delivered? For example a logo, a 30-second teaser, a billboard",
+  "بودجهٔ تقریبی مشتری (ریال)": "The client's approximate budget (rials)",
+  "تا کی؟": "By when?",
+  "کدام واحدها لازم‌اند؟": "Which units are needed?",
+  "رقبا و کارهای پیشین مشتری": "Competitors and the client's earlier work",
+  "محدودیت‌ها و بایدها و نبایدها": "Constraints, musts and must-nots",
+  "موفقیت با چه سنجیده می‌شود؟": "How will success be measured?"
 }

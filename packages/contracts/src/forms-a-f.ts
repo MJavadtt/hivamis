@@ -1,4 +1,4 @@
-import { f, OPT, UNIT_ORDER_FIELDS, MEETING_FIELDS, type FormDef } from './form-fields.js';
+import { f, OPT, UNIT_ORDER_FIELDS, MEETING_FIELDS, BRIEF_FORM_FIELDS, type FormDef } from './form-fields.js';
 import { DIRECT_CHANNELS, DIRECT_CHANNEL_LABELS, LEAD_SOURCE_KINDS, LEAD_SOURCE_LABELS } from './crm.js';
 
 /**
@@ -65,21 +65,7 @@ export const FORMS_A_F: readonly FormDef[] = [
     no: 4, code: 'A04_SALES_BRIEF', nameFa: 'فرم Brief فروش', nameEn: 'Sales brief', category: 'A',
     module: 'CRM_SALES', senderDepts: ['S'], receiverDepts: ['A'], approverRoles: ['ACCOUNT_MANAGER'],
     slaCode: 'SLA_BRIEF_PREPARE', binding: 'brief', nextProcessFa: 'کنترل بریف توسط اکانت',
-    fields: [
-      f.ref('opportunityId', 'فرصت فروش', 'Opportunity', 'opportunity', true),
-      f.text('title', 'عنوان بریف', 'Brief title', true),
-      f.area('businessObjective', 'هدف کسب‌وکار مشتری', 'Business objective', true),
-      f.area('targetAudience', 'مخاطب هدف', 'Target audience', true),
-      f.area('scope', 'Scope درخواستی', 'Requested scope', true),
-      f.area('expectedDeliverables', 'خروجی‌های مورد انتظار', 'Expected deliverables', true),
-      f.money('budgetRange', 'بودجه تقریبی مشتری', 'Client budget range', true),
-      f.date('desiredDeadline', 'زمان مورد انتظار مشتری', 'Desired deadline', true),
-      f.multi('unitsNeeded', 'واحدهای احتمالی درگیر', 'Likely units', OPT.units, true),
-      f.area('competitorContext', 'رقبا و سابقه', 'Competitor context'),
-      f.area('constraints', 'محدودیت‌ها', 'Constraints'),
-      f.area('successCriteria', 'معیار موفقیت', 'Success criteria'),
-      f.files(),
-    ],
+    fields: BRIEF_FORM_FIELDS,
   },
   {
     no: 5, code: 'A05_SALES_ACTIVITY', nameFa: 'فرم ثبت مذاکرات و پیگیری فروش', nameEn: 'Sales negotiation & follow-up log', category: 'A',

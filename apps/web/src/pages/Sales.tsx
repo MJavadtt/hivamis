@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet, apiPost } from '../lib/api';
-import { useAuth } from '../lib/auth';
+import { useAuth, useSystemAdmin } from '../lib/auth';
+import { BRIEF_LOCKED_STATES, briefCompleteness } from '@hiva/contracts';
+import { EditBrief, briefFieldName } from '../components/BriefForm';
 import { PageBody, PageHeader } from '../components/Shell';
 import { BriefQuality } from '../components/BriefQuality';
 import { Code, EntityList, WorkflowActions } from '../components/common';
@@ -66,7 +68,9 @@ export function BriefsList() {
 
 export function BriefDetail() {
   const { id } = useParams<{ id: string }>();
-  const { canAny } = useAuth();
+  const { can, canAny } = useAuth();
+  const admin = useSystemAdmin();
+  const [editing, setEditing] = useState(false);
   const { data, isLoading, error, refetch } = useQuery<any>({
     queryKey: [`/briefs/${id}`], queryFn: () => apiGet(`/briefs/${id}`), enabled: !!id,
   });
@@ -75,7 +79,11 @@ export function BriefDetail() {
   if (error) return <ErrorBlock error={error} onRetry={() => void refetch()} />;
   if (!data) return null;
 
-  const complete = data.completenessScore === 100;
+  // ADR-148: read off the brief's fields as they stand, by the rule the server and Account's approval use.
+  const live = briefCompleteness(data);
+  const complete = live.missingKeys.length === 0;
+  // Its writers complete it until Account approves it; after that, those who may edit any record (ADR-134).
+  const mayEdit = admin || can('record.edit_all') || (can('brief.write') && !BRIEF_LOCKED_STATES.includes(data.state));
 
   return (
     <>
@@ -89,6 +97,7 @@ export function BriefDetail() {
             {canAny('brief.review', 'proposal.write') && <Link to={`/account/journey/${data.id}`}><Button variant="primary">{tr('مسیر اکانت')}</Button></Link>}
             <PdfButton kind="brief" id={data.id} />
             <PdfBundleButton kind="brief" id={data.id} />
+            {mayEdit && !editing && <Button variant="ghost" onClick={() => setEditing(true)}>{complete ? tr('ویرایش بریف') : tr('تکمیل بریف')}</Button>}
             <RecordHistory entityType="brief" entityId={data.id} />
             <WorkflowActions entity="brief" id={data.id} transitions={data.availableTransitions} />
           </>
@@ -97,10 +106,16 @@ export function BriefDetail() {
       <SuggestedForms entity="brief" id={id} />
       <StageProgress entity="brief" state={data.state} transitions={data.availableTransitions} />
       <PageBody className="space-y-5">
-        {!complete && (
-          <div className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-inset ring-amber-200">
-            <strong className="font-semibold">{tr('بریف ناقص —')}{' '}</strong>{tr('طبق نقطه کنترل Doc_H تا تکمیل موارد زیر، بریف قابل تأیید نیست:')}<span className="font-medium"> {data.missingItems?.join(tr('، '))}</span>
+        {!complete && !editing && (
+          <div data-testid="brief-incomplete" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-inset ring-amber-200">
+            <span><strong className="font-semibold">{tr('بریف ناقص —')}{' '}</strong>{tr('طبق نقطه کنترل Doc_H تا تکمیل موارد زیر، بریف قابل تأیید نیست:')}<span className="font-medium"> {live.missingKeys.map((k) => briefFieldName(k)).join(tr('، '))}</span></span>
+            {mayEdit && <Button size="sm" variant="primary" onClick={() => setEditing(true)}>{tr('تکمیل بریف')}</Button>}
           </div>
+        )}
+        {editing && (
+          <Card title={tr('تکمیل و ویرایش بریف')} subtitle={tr('همهٔ بخش‌های بریف همین‌جاست؛ موارد ستاره‌دار برای تأیید اکانت لازم‌اند.')}>
+            <EditBrief brief={data} onCancel={() => setEditing(false)} onDone={() => { setEditing(false); void refetch(); }} />
+          </Card>
         )}
         {data.returnCount > 0 && data.returnReason && (
           <div className="rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-800 ring-1 ring-inset ring-rose-200">
@@ -115,8 +130,8 @@ export function BriefDetail() {
           <Card title={tr('خلاصه')} className="lg:col-span-1">
             <div className="px-4 py-3">
               <p className="mb-1 text-xs text-ink-500">{tr('میزان کامل بودن')}</p>
-              <ProgressBar value={data.completenessScore} tone={complete ? 'success' : 'warning'} />
-              <p className="mt-1 text-sm font-medium nums">{tr('{0}٪', localDigits(data.completenessScore))}</p>
+              <ProgressBar value={live.score} tone={complete ? 'success' : 'warning'} />
+              <p className="mt-1 text-sm font-medium nums">{tr('{0}٪', localDigits(live.score))}</p>
             </div>
             <dl className="px-4 pb-1">
               <DescRow label={tr('بودجه تقریبی')}>{exactCurrency(data.budgetRange)}</DescRow>

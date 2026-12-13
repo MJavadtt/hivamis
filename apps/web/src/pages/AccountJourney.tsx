@@ -14,8 +14,10 @@ import { UnitOrderForm } from '../components/UnitOrderForm';
 import { WorkflowActions } from '../components/common';
 import { ReturnNote, StagePill } from '../components/WorkCard';
 import { Button, EmptyState, ErrorBlock, Field, Input, LoadingBlock, Select, Textarea, useToast } from '../components/ui';
-import { isEnglish, trx, tr } from '../i18n';
+import { isEnglish, tr } from '../i18n';
 import { AmountInput } from '../components/AmountInput';
+import { briefCompleteness } from '@hiva/contracts';
+import { briefFieldName } from '../components/BriefForm';
 
 /**
  * Account's part of a sale, step by step (the owner's brief, 2026-11-02): review the brief, open the
@@ -258,8 +260,9 @@ function BriefFacts({ brief: b }: { brief: Brief }) {
           </div>
         ))}
       </dl>
-      {!!b.missingItems?.length && b.state !== 'APPROVED' && (
-        <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{tr('کم است: {0}', b.missingItems.map((m) => trx(m)).join(tr('، ')))}</p>
+      {/* ADR-148: read off the brief's fields as they stand, by the rule Account's approval uses. */}
+      {b.state !== 'APPROVED' && briefCompleteness(b as unknown as Record<string, unknown>).missingKeys.length > 0 && (
+        <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{tr('کم است: {0}', briefCompleteness(b as unknown as Record<string, unknown>).missingKeys.map(briefFieldName).join(tr('، ')))}</p>
       )}
     </div>
   );

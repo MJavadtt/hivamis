@@ -1,4 +1,4 @@
-import { f, OPT, MEETING_FIELDS, STATUS_REPORT_FIELDS, type FormDef } from './form-fields.js';
+import { f, BRIEF_FORM_FIELDS, OPT, MEETING_FIELDS, STATUS_REPORT_FIELDS, type FormDef } from './form-fields.js';
 
 /** Form catalogue — categories G to N (Doc_H forms 53–130). */
 export const FORMS_G_N: readonly FormDef[] = [
@@ -933,16 +933,7 @@ export const FORMS_G_N: readonly FormDef[] = [
     no: 129, code: 'N129_NEW_PROJECT_BRIEF', nameFa: 'فرم Brief پروژه جدید', nameEn: 'New project brief', category: 'N',
     module: 'ACCOUNT_MANAGEMENT', senderDepts: ['A', 'S'], receiverDepts: ['A'], approverRoles: ['ACCOUNT_MANAGER'],
     slaCode: 'SLA_BRIEF_REVIEW', binding: 'brief', nextProcessFa: 'چرخه کامل بریف → پروپوزال → قرارداد → پروژه',
-    fields: [
-      f.ref('opportunityId', 'فرصت فروش', 'Opportunity', 'opportunity', true),
-      f.text('title', 'عنوان', 'Title', true),
-      f.area('businessObjective', 'هدف کسب‌وکار', 'Business objective', true),
-      f.area('scope', 'Scope', 'Scope', true),
-      f.area('expectedDeliverables', 'خروجی‌های مورد انتظار', 'Expected deliverables', true),
-      f.money('budgetRange', 'بودجه تقریبی', 'Budget range', true),
-      f.date('desiredDeadline', 'زمان مورد انتظار', 'Desired deadline', true),
-      f.files(),
-    ],
+    fields: BRIEF_FORM_FIELDS,
   },
   {
     no: 130, code: 'N130_REPEAT_SALE', nameFa: 'فرم ثبت فروش مجدد', nameEn: 'Repeat sale record', category: 'N',

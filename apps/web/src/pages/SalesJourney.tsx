@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { DEPARTMENT_LABELS, DEPARTMENT_CODES, normalizeIranPhone, type DepartmentCode } from '@hiva/contracts';
+import { normalizeIranPhone } from '@hiva/contracts';
 import { ApiError, apiGet, apiPost, type Page } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useDraftState } from '../lib/drafts';
@@ -15,8 +15,8 @@ import { AttachButton, onRecord, uploadFiles } from '../components/RecordFiles';
 import { WorkflowActions } from '../components/common';
 import { ReturnNote, StagePill } from '../components/WorkCard';
 import { Button, Checkbox, ErrorBlock, Field, Input, LoadingBlock, Select, Textarea, useToast } from '../components/ui';
-import { flow, isEnglish, tr } from '../i18n';
-import { AmountInput } from '../components/AmountInput';
+import { flow, tr } from '../i18n';
+import { BriefFields, BriefMissing, briefPayload, briefValuesOf } from '../components/BriefForm';
 
 /**
  * A customer, from first contact to a brief sent for review (the owner's brief, 2026-11-02): register
@@ -409,41 +409,24 @@ function LeadToSale({ lead, companyId, customer, onDone }: { lead: LeadRow; comp
 
 /** The brief, step by step: what for, for whom, what is to be made, how much, by when, by which units. */
 function NewBrief({ opportunityId, customer, onDone }: { opportunityId: string; customer: string; onDone: () => void }) {
-  const [v, setV] = useState({ title: tr('بریف — {0}', customer), businessObjective: '', targetAudience: '', scope: '', expectedDeliverables: '', budgetRange: '', desiredDeadline: '' });
-  const [units, setUnits] = useState<DepartmentCode[]>([]);
+  // ADR-148: the brief's one form — every field the brief has, the required ones marked, what is missing said.
+  const [title, setTitle] = useState(tr('بریف — {0}', customer));
+  const [v, setV] = useState(() => briefValuesOf(null));
   const [busy, setBusy] = useState(false);
   const toast = useToast();
-  const set = (k: keyof typeof v, value: string) => setV((x) => ({ ...x, [k]: value }));
   const save = async () => {
     setBusy(true);
     try {
-      await apiPost('/briefs', {
-        opportunityId, title: v.title.trim(), businessObjective: v.businessObjective.trim() || undefined, targetAudience: v.targetAudience.trim() || undefined,
-        scope: v.scope.trim() || undefined, expectedDeliverables: v.expectedDeliverables.trim() || undefined,
-        budgetRange: v.budgetRange ? Number(v.budgetRange) : undefined, desiredDeadline: v.desiredDeadline || undefined, unitsNeeded: units,
-      });
+      await apiPost('/briefs', { opportunityId, title: title.trim(), ...briefPayload(v) });
       toast(tr('بریف ذخیره شد. هر وقت کامل شد، آن را بفرستید.')); onDone();
     } catch (e: any) { toast(e?.message ?? tr('ذخیره ناموفق بود.'), 'danger'); } finally { setBusy(false); }
   };
-  const units_ = DEPARTMENT_CODES.filter((d) => !['M', 'OP', 'FI', 'LG', 'A', 'S'].includes(d));
   return (
     <div className="mt-3 grid gap-3 rounded-lg bg-ink-50/60 p-3 sm:grid-cols-2" data-testid="new-brief">
-      <div className="sm:col-span-2"><Field label={tr('عنوان بریف')} required><Input value={v.title} onChange={(e) => set('title', e.target.value)} aria-label={tr('عنوان بریف')} /></Field></div>
-      <Field label={tr('مشتری چه می‌خواهد به دست آورد؟')} hint={tr('هدف کسب‌وکار؛ مثلاً: معرفی محصول تازه به جوانان')}><Textarea value={v.businessObjective} onChange={(e) => set('businessObjective', e.target.value)} rows={2} aria-label={tr('هدف کسب‌وکار')} /></Field>
-      <Field label={tr('برای چه کسانی؟')} hint={tr('مخاطب هدف')}><Textarea value={v.targetAudience} onChange={(e) => set('targetAudience', e.target.value)} rows={2} aria-label={tr('مخاطب هدف')} /></Field>
-      <Field label={tr('چه کاری باید انجام شود؟')} hint={tr('محدودهٔ کار')}><Textarea value={v.scope} onChange={(e) => set('scope', e.target.value)} rows={2} aria-label={tr('محدودهٔ کار')} /></Field>
-      <Field label={tr('چه چیزهایی تحویل داده می‌شود؟')} hint={tr('مثلاً: لوگو، تیزر ۳۰ ثانیه‌ای، بیلبورد')}><Textarea value={v.expectedDeliverables} onChange={(e) => set('expectedDeliverables', e.target.value)} rows={2} aria-label={tr('خروجی‌های مورد انتظار')} /></Field>
-      <Field label={tr('بودجه (ریال)')}><AmountInput value={v.budgetRange} onChange={(x) => set('budgetRange', x)} aria-label={tr('بودجه')} /></Field>
-      <Field label={tr('تا کی؟')}><JalaliDateInput mode="date" value={v.desiredDeadline || null} onChange={(d) => set('desiredDeadline', d)} label={tr('مهلت مطلوب')} /></Field>
-      <div className="sm:col-span-2">
-        <fieldset>
-          <legend className="mb-1 text-xs font-bold text-ink-700">{tr('کدام واحدها لازم‌اند؟')}</legend>
-          <div className="flex flex-wrap gap-3">
-            {units_.map((d) => <Checkbox key={d} label={isEnglish() ? DEPARTMENT_LABELS[d].en : DEPARTMENT_LABELS[d].fa} checked={units.includes(d)} onChange={(e) => setUnits(e.target.checked ? [...units, d] : units.filter((x) => x !== d))} />)}
-          </div>
-        </fieldset>
-      </div>
-      <div className="sm:col-span-2 flex justify-end"><Button variant="primary" loading={busy} disabled={v.title.trim().length < 2} onClick={() => void save()}>{tr('ذخیرهٔ بریف')}</Button></div>
+      <div className="sm:col-span-2"><Field label={tr('عنوان بریف')} required><Input value={title} onChange={(e) => setTitle(e.target.value)} aria-label={tr('عنوان بریف')} /></Field></div>
+      <BriefFields v={v} onChange={setV} />
+      <div className="sm:col-span-2"><BriefMissing v={briefPayload(v)} /></div>
+      <div className="sm:col-span-2 flex justify-end"><Button variant="primary" loading={busy} disabled={title.trim().length < 2} onClick={() => void save()}>{tr('ذخیرهٔ بریف')}</Button></div>
     </div>
   );
 }

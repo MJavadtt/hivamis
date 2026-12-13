@@ -4580,3 +4580,66 @@ organisation's size; a much larger one would need an index on time and type, or 
 
 The web test `daily-summary` covers that the summary is shown once and recorded, that nothing shows when it
 is not due, and the sentences.
+
+## ADR-148 — A brief is completed on one form
+
+**Context.** The master brief, Phase 11, describes a usability problem with the first brief form:
+- someone completes the first form and moves on, yet the record is still marked incomplete;
+- more fields then appear on another page, and those fields differ from the form's.
+
+It asks for a fix at the level of the architecture: one form holding every field, required fields marked, the
+same validation in the browser and on the server, an exact list of what is missing, saving that keeps
+everything, editing when authorised, progress that depends on real completeness, and no duplicate or differing
+versions of the same fields.
+
+An audit of how a brief is made and completed found four causes:
+- **A stale score.** The score and the list of what is missing were worked out only by the forms engine and by
+  a separate `/briefs/:id/recalculate` call. No page made that call. So a brief made in «مسیر فروش»
+  (`POST /briefs`) kept a score of 0 and an empty missing list, and a brief edited later kept whatever it had
+  been made with. Account's approval check read the fields live, so the brief could be approved while its
+  page still said «ناقص».
+- **Two brief forms that differ.** A04 «فرم Brief فروش» asked for ten fields. N129 «فرم Brief پروژه جدید» asked
+  for six and left out «مخاطب هدف», which approval requires, so a brief made through N129 could never be
+  complete from that form.
+- **A third set of fields.** The «مسیر فروش» form had seven of the ten fields, with no required marks.
+- **Nowhere to complete it.** The brief's own page had no edit, so a brief could not be completed where it was
+  shown as incomplete.
+
+**Decision.**
+- **One definition** (`packages/contracts/src/brief.ts`). `BRIEF_FIELDS` lists the brief's ten fields, each
+  with its name, the plain question the form asks, its kind, and whether approval requires it. The six that
+  Doc_H control point A requires are required. `briefCompleteness` gives the score, the missing names and
+  the missing keys. The server, Account's approval check, both forms and every page read this one rule.
+- **Both brief forms** are built from it (`BRIEF_FORM_FIELDS`), so A04 and N129 ask for the same fields with
+  the same required marks. This changes them in two ways: N129 gains the four fields it lacked, and A04 no
+  longer requires «واحدهای احتمالی درگیر», which approval never required.
+- **Scored on every save.** `POST` and `PATCH /briefs` work out the score, the missing list and the quality
+  score from the fields as they stand. `/recalculate` stays, for older callers.
+- **One form in the web** (`components/BriefForm.tsx`):
+  - it makes a brief in «مسیر فروش» and completes or edits it on the brief page («تکمیل بریف»), in place;
+  - it shows all ten fields, with the required ones marked;
+  - as the person types, a line says which required fields are still empty, or that all are filled;
+  - a field cleared on an edit is saved as cleared, and everything else is kept as entered.
+
+  The brief page and the account journey name what is missing from the fields live, by the same rule.
+- **Who may edit.** The brief's writers (`brief.write`) edit it until Account approves it. After approval,
+  only those who may edit any record do (`record.edit_all`, the system administrator; ADR-134). Anyone else
+  gets 409 `BRIEF_LOCKED` with a plain message. Every edit is in the record's history.
+- **Existing briefs.** Migration `20261213160000_brief_completeness` works out the stored score and missing
+  list of every brief again, by the same rule, written in SQL. It writes only those two derived columns, and
+  only where they differ; no field a person entered is touched. The upgrade takes its backup before the
+  migration.
+
+**Consequences.** Progress still depends on the real completeness: Account's approval refuses a brief that
+lacks a required field (`brief.isComplete`, unchanged). Submitting an incomplete brief to Account is still
+allowed: Account checks it, and returns it with a reason (Doc_H cycle 1).
+
+Tests:
+- `105-brief-completion`:
+  - every brief form asks for every field, required as the rule requires;
+  - a brief is scored when made and on every edit;
+  - a required field emptied is named as missing again, while the other fields stay;
+  - an approved brief is refused to its writers and edited by Account.
+- the web test `brief-form`: every field is on the one form, the missing line follows the typing, and the whole
+  brief is saved in place.
+- The account-journey test now expects the field's real name, «بودجه تقریبی».

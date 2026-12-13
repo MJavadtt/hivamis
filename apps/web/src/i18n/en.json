@@ -4685,5 +4685,12 @@
   "خلاصهٔ روزانهٔ پروژه‌ها": "Daily project summary",
   "پس از ورود، روزی یک بار": "After signing in, once a day",
   "خلاصهٔ روزانه پس از ورود نشان داده شود": "Show the daily summary after signing in",
-  "دست‌کم یک نوع را نگه دارید، یا خلاصهٔ روزانه را خاموش کنید.": "Keep at least one kind, or turn the daily summary off."
+  "دست‌کم یک نوع را نگه دارید، یا خلاصهٔ روزانه را خاموش کنید.": "Keep at least one kind, or turn the daily summary off.",
+  "همهٔ بخش‌های لازم بریف پر شده است.": "Every part of the brief that is needed is filled in.",
+  "برای تأیید اکانت هنوز این‌ها لازم است: {0}": "Account still needs these before approving: {0}",
+  "بریف ذخیره شد.": "Brief saved.",
+  "ویرایش بریف": "Edit brief",
+  "تکمیل بریف": "Complete the brief",
+  "تکمیل و ویرایش بریف": "Complete and edit the brief",
+  "همهٔ بخش‌های بریف همین‌جاست؛ موارد ستاره‌دار برای تأیید اکانت لازم‌اند.": "Every part of the brief is here; the starred ones are needed for Account's approval."
 }

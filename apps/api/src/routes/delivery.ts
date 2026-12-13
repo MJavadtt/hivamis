@@ -4,13 +4,13 @@ import {
   createBriefSchema, updateBriefSchema, createProposalSchema, updateProposalSchema,
   setPricingSchema, declareCostSchema, createProjectSchema, updateProjectSchema,
   authorizeProjectSchema, createWorkOrderSchema, createTaskSchema, updateTaskSchema,
-  createDeliverableSchema, createRaciSchema, createMilestoneSchema, taskCommentSchema,
+  createDeliverableSchema, createRaciSchema, createMilestoneSchema, taskCommentSchema, BRIEF_LOCKED_STATES,
 } from '@hiva/contracts';
 import { withAvatar } from '../profile/avatars.js';
 import { prisma } from '../db.js';
 import { registerCrud } from '../lib/crud.js';
 import { actorFrom, parse } from '../lib/http.js';
-import { badRequest, forbidden, notFound, GovernanceError } from '../lib/errors.js';
+import { badRequest, conflict, forbidden, notFound, GovernanceError } from '../lib/errors.js';
 import { audit } from '../lib/audit.js';
 import { hasPermission } from '../auth/plugin.js';
 import { nextCode } from '../lib/codes.js';
@@ -38,6 +38,13 @@ const deliveryRoutes: FastifyPluginAsync = async (app) => {
     return project;
   };
 
+  /** A brief's stored completeness and quality, from its fields as they now stand (ADR-148). */
+  const briefScores = (b: Record<string, unknown>) => {
+    const { score, missing } = briefCompleteness(b);
+    const quality = scoreBrief(b);
+    return { completenessScore: score, missingItems: missing, qualityScore: quality.score, qualityBand: quality.band };
+  };
+
   /* ── Briefs ──────────────────────────────────────────────────────────── */
   registerCrud(app, {
     path: 'briefs', model: 'brief', workflowEntity: 'brief', codeScope: 'brief',
@@ -55,7 +62,16 @@ const deliveryRoutes: FastifyPluginAsync = async (app) => {
       opportunity: { include: { company: true } },
       proposals: { select: { id: true, code: true, title: true, state: true, version: true } },
     },
-    toCreate: (input, actor) => ({ ...input, submittedById: actor.id }),
+    // ADR-148: the score and the list of what is missing are worked out on every save — made here or through
+    // a form, edited later — so the brief never shows «incomplete» once it is complete, or the other way round.
+    toCreate: (input, actor) => ({ ...input, ...briefScores(input), submittedById: actor.id }),
+    toUpdate: async (input, before, actor) => {
+      // After Account approves it, a brief is changed only by those who may edit any record (ADR-134).
+      if (BRIEF_LOCKED_STATES.includes(before.state) && !isSystemAdmin(actor) && !actor.permissions.includes('record.edit_all')) {
+        throw conflict('BRIEF_LOCKED', 'این بریف تأیید شده است و دیگر ویرایش نمی‌شود؛ اگر چیزی باید عوض شود، با اکانت هماهنگ کنید.');
+      }
+      return { ...input, ...briefScores({ ...before, ...input }) };
+    },
     softDelete: true,
   });
 

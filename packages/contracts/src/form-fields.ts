@@ -1,5 +1,6 @@
 import type { DepartmentCode, ModuleCode, RoleCode } from './enums.js';
 import type { ApprovalStage, RoutingRule } from './routing.js';
+import { BRIEF_FIELDS } from './brief.js';
 
 /** Field primitives supported by the form engine renderer and the server-side validator. */
 export type FieldType =
@@ -197,5 +198,22 @@ export const STATUS_REPORT_FIELDS: readonly FieldDef[] = [
   f.area('issues', 'مشکلات', 'Issues'),
   f.area('decisionsNeeded', 'تصمیمات مورد نیاز', 'Decisions needed'),
   f.area('financialStatus', 'وضعیت مالی', 'Financial status'),
+  f.files(),
+];
+
+/**
+ * ADR-148: the brief, as both brief forms (A04, N129) ask for it — every field the brief has, required where
+ * the brief's completeness rule requires it, from the one list in brief.ts.
+ */
+export const BRIEF_FORM_FIELDS: readonly FieldDef[] = [
+  f.ref('opportunityId', 'فرصت فروش', 'Opportunity', 'opportunity', true),
+  f.text('title', 'عنوان بریف', 'Brief title', true),
+  ...BRIEF_FIELDS.map((b): FieldDef => {
+    const def = b.kind === 'money' ? f.money(b.key, b.fa, b.en, b.required)
+      : b.kind === 'date' ? f.date(b.key, b.fa, b.en, b.required)
+      : b.kind === 'units' ? f.multi(b.key, b.fa, b.en, OPT.units, b.required)
+      : f.area(b.key, b.fa, b.en, b.required);
+    return { ...def, helpFa: b.askFa };
+  }),
   f.files(),
 ];
