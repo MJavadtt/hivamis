@@ -4507,8 +4507,9 @@ of large sets. Until now each list had a free-text search and one or two hand-ma
 **Consequences.** One migration adds one table and four indexes; nothing existing changes. **Custom fields:**
 the system has no user-defined custom fields, so there were none to filter. If they are added, the same
 filter language takes them. Lists not built on `registerCrud` keep the filters they had: invoices, bookings, the venues database
-and others. The tasks API takes the new filters, but the tasks page is a board of its own and does not show
-the panel yet. Tests: `103-filters` covers the following:
+and others. The tasks list («وظایف») has the panel, since it is built on `registerCrud`. The «کارهای من» queue is a
+board of its own and keeps its own sorting. (Corrected after ADR-147: an earlier wording said the tasks page
+lacked the panel.) Tests: `103-filters` covers the following:
 - the fields offered, with nothing secret;
 - several states, number and date ranges, partial and exact text, a person, "has none" and a department,
   together;
