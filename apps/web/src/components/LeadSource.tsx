@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiGet, apiPatch, apiPost } from '../lib/api';
+import { ApiError, apiGet, apiPatch, apiPost } from '../lib/api';
 import { formatDate, localDigits } from '../lib/format';
 import { Badge, Button, Card, EmptyState, ErrorBlock, Field, Input, LoadingBlock, Table, Td, Th, Tr, cx, useToast } from './ui';
 import { loc, pair, tr } from '../i18n';
@@ -74,6 +73,65 @@ function PersonPicker({ people, value, onChange, emptyFa }: { people: Person[]; 
   );
 }
 
+/**
+ * Phase 14 (ADR-143): a marketer or partner company added where the lead is being registered, without
+ * leaving the form. Who may add which is the server's rule (a marketer: the system administrator's
+ * list, `admin.settings`; a partner company: anyone who registers leads). A name already on the list is
+ * picked instead of added twice.
+ */
+export function ReferrerQuickAdd({ kind, onAdded }: { kind: 'MARKETER' | 'PARTNER'; onAdded: (id: string) => void }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [busy, setBusy] = useState(false);
+  const label = kind === 'MARKETER' ? tr('بازاریاب تازه') : tr('شرکت همکار تازه');
+  const refresh = async () => {
+    await qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0] ?? '').startsWith('/lead-referrers') });
+    await qc.invalidateQueries({ queryKey: ['/leads/source-options'] });
+  };
+  const add = async () => {
+    setBusy(true);
+    try {
+      const row = await apiPost<{ id: string }>('/lead-referrers', { kind, name: name.trim(), phone: phone.trim() || undefined });
+      await refresh();
+      toast(kind === 'MARKETER' ? tr('بازاریاب افزوده و انتخاب شد.') : tr('شرکت همکار افزوده و انتخاب شد.'));
+      onAdded(row.id);
+      setOpen(false); setName(''); setPhone('');
+    } catch (e) {
+      const existing = e instanceof ApiError && e.body.code === 'REFERRER_EXISTS' ? (e.body.details?.id as string | undefined) : undefined;
+      const active = existing
+        ? (await apiGet<{ items: { id: string }[] }>('/lead-referrers', { kind }).catch(() => ({ items: [] }))).items.some((r) => r.id === existing)
+        : false;
+      if (existing && active) {
+        await refresh();
+        toast(tr('«{0}» پیش‌تر در فهرست بود و همان انتخاب شد.', name.trim()));
+        onAdded(existing);
+        setOpen(false); setName(''); setPhone('');
+      } else toast((e as Error).message, 'danger');
+    } finally { setBusy(false); }
+  };
+  if (!open) {
+    return <button type="button" className="text-xs font-medium text-brand-700 hover:underline" onClick={() => setOpen(true)} data-testid={`quick-add-${kind}`}>{tr('+ {0}', label)}</button>;
+  }
+  return (
+    <div className="flex flex-wrap items-end gap-2 rounded-lg bg-surface p-2 ring-1 ring-ink-200" role="group" aria-label={label}>
+      <div className="min-w-40 flex-1">
+        <Field label={kind === 'MARKETER' ? tr('نام بازاریاب') : tr('نام شرکت همکار')} required>
+          <Input value={name} onChange={(e) => setName(e.target.value)} autoFocus
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (name.trim()) void add(); } }} />
+        </Field>
+      </div>
+      {kind === 'MARKETER' && (
+        <div className="w-40"><Field label={tr('تلفن')}><Input value={phone} onChange={(e) => setPhone(e.target.value)} className="ltr" inputMode="tel" /></Field></div>
+      )}
+      <Button size="sm" variant="primary" disabled={!name.trim() || busy} onClick={() => void add()}>{tr('افزودن و انتخاب')}</Button>
+      <Button size="sm" onClick={() => setOpen(false)}>{tr('انصراف')}</Button>
+    </div>
+  );
+}
+
 export function LeadSourcePicker({ value, onChange }: { value: LeadSourceValue; onChange: (v: LeadSourceValue) => void }) {
   const { data, isLoading, error } = useSourceOptions();
   const [partnerText, setPartnerText] = useState(value.sourcePartnerName ?? '');
@@ -106,14 +164,18 @@ export function LeadSourcePicker({ value, onChange }: { value: LeadSourceValue; 
             </div>
           )}
           {value.source === 'MARKETER' && (
-            data.marketers.length ? (
-              <div className="flex flex-wrap gap-1.5">
-                {data.marketers.map((m) => <Chip key={m.id} on={value.sourceReferrerId === m.id} onClick={() => onChange({ source: 'MARKETER', sourceReferrerId: m.id })}>{m.name}</Chip>)}
-              </div>
-            ) : (
-              <p className="text-xs text-ink-500">{tr('فهرست بازاریابان خالی است؛ آن را مدیر سیستم نگه می‌دارد.')}{data.canManageMarketers && <> <Link to="/admin?tab=referrers" className="text-brand-700 underline">{tr('افزودن بازاریاب')}</Link></>}
-              </p>
-            )
+            <div className="space-y-2">
+              {data.marketers.length ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {data.marketers.map((m) => <Chip key={m.id} on={value.sourceReferrerId === m.id} onClick={() => onChange({ source: 'MARKETER', sourceReferrerId: m.id })}>{m.name}</Chip>)}
+                </div>
+              ) : (
+                <p className="text-xs text-ink-500">{tr('فهرست بازاریابان خالی است؛ آن را مدیر سیستم نگه می‌دارد.')}</p>
+              )}
+              {data.canManageMarketers
+                ? <ReferrerQuickAdd kind="MARKETER" onAdded={(id) => onChange({ source: 'MARKETER', sourceReferrerId: id })} />
+                : !data.marketers.length && <p className="text-xs text-ink-500">{tr('برای افزودن بازاریاب تازه به مدیر سیستم بگویید.')}</p>}
+            </div>
           )}
           {value.source === 'PARTNER' && (
             <div className="space-y-2">

@@ -4365,3 +4365,25 @@ project page had the panel.
 **Consequences.** Tests: `100-readable-history` checks a person is named, and that another organisation's
 person or a missing id is not. The web test checks no key, id or event code reaches an ordinary reader, and
 that the audit role still sees them in the technical view.
+
+## ADR-143 — A marketer or partner company added inside customer registration
+
+**Context.** The master brief, Phase 14, asks that a marketing representative and a partner company can be
+created during customer registration. Before this, a new partner company could be typed in the source step
+and was added when the lead was saved. A new marketer meant leaving the form for the admin's list page,
+which lost the half-filled form.
+
+**Decision.**
+- `ReferrerQuickAdd` sits under the list in the source step of «ثبت مشتری تازه», the new-lead dialog and the
+  A01 lead form. It asks for the name, plus a phone for a marketer, then adds the person or company and picks
+  it, with no change of page.
+- If the name is already on the list (`REFERRER_EXISTS`), the existing entry is picked rather than added a
+  second time. If the existing entry has been retired, the server's message says so.
+- **Who may add which is unchanged.** A partner company can be added by anyone who registers leads
+  (`crm.lead.write`). A marketer can be added only by the keeper of the marketer list (`admin.settings`),
+  because a marketer may be owed a commission (Hivamis task 2). Everyone else is told to ask the system
+  administrator. Each addition is audited as before.
+
+**Consequences.** Tests: `lead-source` covers adding and picking a marketer, picking an existing name instead
+of a duplicate, and offering nothing to a non-keeper. `referrer-in-form` covers the A01 form. If the owner
+wants sellers to add marketers, the change is the one permission line in `POST /lead-referrers`.

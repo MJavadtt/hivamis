@@ -24,6 +24,7 @@ import { enqueue, newKey } from '../lib/outbox';
 import { evaluateRouting, buildStages, type ApprovalStage, type ResolvedStage, type RoutingRule } from '@hiva/contracts';
 import { flow, loc, tr } from '../i18n';
 import { AmountInput } from '../components/AmountInput';
+import { ReferrerQuickAdd, useSourceOptions } from '../components/LeadSource';
 
 /** Doc_H unit codes → Persian names, so routing reads as language rather than symbols. */
 const DEPT_FA: Record<string, string> = {
@@ -669,8 +670,18 @@ export function EntitySelect({ entity, value, onChange }: { entity: string; valu
       {data?.items?.map((r) => <option key={r.id} value={r.id}>{config.label(r)}</option>)}
     </Select>
   );
-  if (!more) return select;
-  return <div className="space-y-1.5"><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('جستجو…')} aria-label={tr('جستجو…')} />{select}</div>;
+  // Phase 14 (ADR-143): a marketer or partner company not on the list is added right here.
+  const add = entity === 'marketer' || entity === 'partner' ? <ReferrerAddInForm entity={entity} onAdded={onChange} /> : null;
+  if (!more) return add ? <div className="space-y-1.5">{select}{add}</div> : select;
+  return <div className="space-y-1.5"><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('جستجو…')} aria-label={tr('جستجو…')} />{select}{add}</div>;
+}
+
+/** Offered only to whom the server lets add one: a marketer by the list's keeper, a partner by any lead registrar. */
+function ReferrerAddInForm({ entity, onAdded }: { entity: 'marketer' | 'partner'; onAdded: (id: string) => void }) {
+  const { data } = useSourceOptions();
+  const may = entity === 'marketer' ? data?.canManageMarketers : data?.canAddPartners;
+  if (!may) return null;
+  return <ReferrerQuickAdd kind={entity === 'marketer' ? 'MARKETER' : 'PARTNER'} onAdded={onAdded} />;
 }
 
 /* ── Submissions ───────────────────────────────────────────────────────── */

@@ -4601,5 +4601,14 @@
   "محرمانه — فقط من، نقش‌ها و افرادی که انتخاب می‌کنم و مدیر سیستم": "Confidential — only me, the roles and people I choose, and the system administrator",
   "مورد حذف‌شده یا نامشخص": "A removed or unknown item",
   "نمای فنی (نام فیلدها و شناسه‌ها، برای حسابرسی)": "Technical view (field names and IDs, for audit)",
-  "رویداد ثبت‌شده": "Recorded event"
+  "رویداد ثبت‌شده": "Recorded event",
+  "بازاریاب تازه": "New marketer",
+  "شرکت همکار تازه": "New partner company",
+  "بازاریاب افزوده و انتخاب شد.": "Marketer added and selected.",
+  "شرکت همکار افزوده و انتخاب شد.": "Partner company added and selected.",
+  "«{0}» پیش‌تر در فهرست بود و همان انتخاب شد.": "“{0}” was already on the list, and it has been selected.",
+  "+ {0}": "+ {0}",
+  "نام بازاریاب": "Marketer name",
+  "افزودن و انتخاب": "Add and select",
+  "برای افزودن بازاریاب تازه به مدیر سیستم بگویید.": "Ask the system administrator to add a new marketer."
 }
