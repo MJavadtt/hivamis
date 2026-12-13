@@ -155,7 +155,7 @@ export async function resetOrganization(organizationId: string, keepAdminEmail: 
 export const KEEP_PEOPLE = new Set([
   ...KEEP,
   // The colleagues and what is theirs rather than the work's.
-  'Session', 'UserLeave', 'Delegation', 'MessengerLink', 'PushSubscription', 'AccountActivation', 'SignupRequest', 'SignInFailure', 'SiteSavedView',
+  'Session', 'UserLeave', 'Delegation', 'MessengerLink', 'PushSubscription', 'AccountActivation', 'SignupRequest', 'SignInFailure', 'SiteSavedView', 'SavedFilter',
   // Integrations, set up once for the installation.
   'ApiKey', 'WebhookSubscription',
   // The owner's choice (2026-11-14).

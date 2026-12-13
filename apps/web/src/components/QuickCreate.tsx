@@ -161,7 +161,7 @@ const TASK_SOURCES: Record<string, string> = {
 };
 const bilingual = (l: { fa: string; en: string } | undefined, v: string) => (l ? (isEnglish() ? l.en : l.fa) : trx(stateLabelFa(v)));
 
-const choiceLabel = (key: string, v: string) => {
+export const choiceLabel = (key: string, v: string) => {
   if (/department/i.test(key) || key === 'unitsNeeded' || key === 'servicesNeeded') return bilingual(DEPARTMENT_LABELS[v as DepartmentCode], v);
   if (key === 'source') return bilingual(LEAD_SOURCE_LABELS[v as LeadSourceKind], v);
   if (key === 'sourceChannel') return bilingual(DIRECT_CHANNEL_LABELS[v as DirectChannel], v);

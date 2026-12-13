@@ -3461,5 +3461,12 @@
   "نوع سند باید فاکتور یا پیش‌فاکتور باشد.": "The document kind must be invoice or proforma.",
   "تاریخ صدور معتبر نیست.": "The issue date is not valid.",
   "شمارهٔ «{0}» پیش‌تر برای پیش‌فاکتور {1} به کار رفته است؛ شمارهٔ دیگری بنویسید یا آن را خالی بگذارید تا خودکار داده شود.": "The number “{0}” is already used by proforma {1}. Type another number, or leave it empty to have one given automatically.",
-  "شمارهٔ «{0}» پیش‌تر برای فاکتور {1} به کار رفته است؛ شمارهٔ دیگری بنویسید یا آن را خالی بگذارید تا خودکار داده شود.": "The number “{0}” is already used by invoice {1}. Type another number, or leave it empty to have one given automatically."
+  "شمارهٔ «{0}» پیش‌تر برای فاکتور {1} به کار رفته است؛ شمارهٔ دیگری بنویسید یا آن را خالی بگذارید تا خودکار داده شود.": "The number “{0}” is already used by invoice {1}. Type another number, or leave it empty to have one given automatically.",
+  "این فهرست با این فیلتر جستجو نمی‌شود.": "This list cannot be filtered that way.",
+  "مقدار فیلتر معتبر نیست.": "The filter value is not valid.",
+  "این فهرست فیلتر ذخیره‌شده ندارد.": "This list has no saved filters.",
+  "به این فهرست دسترسی ندارید.": "You do not have access to this list.",
+  "هنوز فیلتری انتخاب نشده که ذخیره شود.": "No filter has been chosen to save yet.",
+  "فیلتری با همین نام در این فهرست دارید؛ نام دیگری بنویسید.": "You already have a filter with this name in this list; choose another name.",
+  "فیلتر ذخیره‌شده": "Saved filter"
 }

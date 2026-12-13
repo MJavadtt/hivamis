@@ -16,6 +16,7 @@ import { AssigneePicker } from './AssigneePicker';
 import { EditRecordButton, QuickCreateButton, RECORD_KINDS } from './QuickCreate';
 import { flow, loc, tr, trx } from '../i18n';
 import { StepBackBar } from './StepBack';
+import { ListFilters, activeFilterCount, useListFilters } from './ListFilters';
 
 /* ── Workflow action bar ───────────────────────────────────────────────── */
 
@@ -330,9 +331,17 @@ export function EntityList<T extends { id: string }>({
   const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
   const [search, setSearch] = useState(q);
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
+  // ADR-146: the list's advanced filters, kept while the person moves around; filtered on the server.
+  const [advanced, setAdvanced] = useListFilters(path);
+  const advancedCount = activeFilterCount(advanced);
+  const [showFilters, setShowFilters] = useState(() => advancedCount > 0);
+  // Offered only where the server filters this list; the panel reads the same answer from the cache.
+  const filterable = !!useQuery({
+    queryKey: [path, 'filter-fields'], queryFn: () => apiGet(`${path}/filter-fields`), staleTime: 10 * 60_000, retry: false,
+  }).data;
   const navigate = useNavigate();
 
-  const listQuery = { page, pageSize: 25, q: search || undefined, ...filterValues, ...extraQuery };
+  const listQuery = { page, pageSize: 25, q: search || undefined, ...filterValues, ...(filterable ? advanced : {}), ...extraQuery };
   const editable = useSystemAdmin() && RECORD_KINDS.some((k) => k.path === path);
   const { data, isLoading, error, refetch, isFetching } = useList<T>(path, listQuery, undefined, offline);
 
@@ -374,6 +383,12 @@ export function EntityList<T extends { id: string }>({
             </Select>
           </div>
         ))}
+        {filterable && (
+          <Button variant={advancedCount ? 'primary' : 'ghost'} size="sm" data-testid="filters-toggle" aria-expanded={showFilters}
+            onClick={() => setShowFilters((v) => !v)}>
+            {advancedCount ? tr('فیلتر پیشرفته ({0})', localDigits(String(advancedCount))) : tr('فیلتر پیشرفته')}
+          </Button>
+        )}
         <Button variant="ghost" size="sm" onClick={() => void refetch()} aria-label={tr('به‌روزرسانی')}>
           <IconRefresh className={cx('size-4', isFetching && 'animate-spin')} />
         </Button>
@@ -381,6 +396,7 @@ export function EntityList<T extends { id: string }>({
         {/* The system administrator adds a record of this list's kind directly (the owner's instruction, 2026-10-28). */}
         <QuickCreateButton path={path} />
       </div>
+      {filterable && showFilters && <ListFilters path={path} values={advanced} onChange={(v) => { setAdvanced(v); setPage(1); }} />}
 
       {isLoading ? (
         <LoadingBlock />

@@ -423,6 +423,7 @@ model User {
   venueMessagesSent        VenueMessage[]
   siteImports              SiteImport[]
   siteSavedViews           SiteSavedView[]
+  savedFilters             SavedFilter[]
 
   /// List 3, item 6: the team within the person's unit, if any.
   teamId   String?
@@ -625,6 +626,7 @@ model Lead {
 
   opportunities Opportunity[]
 
+  @@index([organizationId, ownerId])
   @@index([organizationId, state])
   @@index([organizationId, phone])
   @@map("leads")
@@ -657,6 +659,7 @@ model Opportunity {
   projects        Project[]
   formSubmissions FormSubmission[]
 
+  @@index([organizationId, ownerId])
   @@index([organizationId, state])
   @@index([companyId])
   @@map("opportunities")
@@ -934,6 +937,7 @@ model Project {
   supplierEvaluations SupplierEvaluation[]
 
   @@unique([organizationId, legacyRef])
+  @@index([organizationId, accountOwnerId])
   @@index([organizationId, state])
   @@index([companyId])
   @@map("projects")
@@ -1092,6 +1096,7 @@ model Task {
   /// ADR-138: people who share the work beside the one accountable assignee.
   members      TaskMember[]
 
+  @@index([organizationId, dueDate])
   @@index([organizationId, state])
   @@index([projectId, state])
   @@index([assigneeId, state])
@@ -4607,4 +4612,23 @@ model MetroSettings {
   updatedAt      DateTime @updatedAt
 
   @@map("metro_settings")
+}
+
+/// ADR-146: a list's filters kept under a name, by the person who made them — and, shared, for their organisation.
+model SavedFilter {
+  id             String   @id @default(uuid())
+  organizationId String
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The list's path, e.g. "/projects".
+  list           String
+  name           String
+  /// The list's filters and sort as a query string: "f.state=ACTIVE&sort=updatedAt".
+  query          String
+  shared         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, list, name])
+  @@index([organizationId, list])
+  @@map("saved_filters")
 }

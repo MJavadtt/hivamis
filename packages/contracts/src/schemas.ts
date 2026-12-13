@@ -20,6 +20,14 @@ export const paginationSchema = z.object({
 });
 export type Pagination = z.infer<typeof paginationSchema>;
 
+/** ADR-146: a list's filters kept under a name; shared, the whole organisation sees it in that list. */
+export const savedFilterSchema = z.object({
+  list: z.string().trim().regex(/^\/[a-z0-9-]+$/).max(60),
+  name: z.string().trim().min(1).max(80),
+  query: z.string().trim().max(2000),
+  shared: z.boolean().default(false),
+});
+
 /** An Iranian mobile number, however typed, stored as 09xxxxxxxxx (Hivamis task 2). */
 export const iranMobileSchema = z.string().trim().max(40).transform((v, ctx) => {
   const n = normalizeIranMobile(v);

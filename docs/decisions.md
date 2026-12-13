@@ -4444,3 +4444,77 @@ The numbers brought in from Mizito read like «F-1404-118».
 `102-invoice-numbering` covers the financial year at Nowruz, the prefix setting, continuing after a number
 brought in from elsewhere, that the preview reserves nothing, the separate proforma sequence, six simultaneous
 issues, and the 409 on creation and on edit.
+
+## ADR-146 — Every list filters on its own fields, on the server, and filters can be saved
+
+**Context.** The master brief, Phase 12, asks for comprehensive filtering across modules. It lists:
+- text search, exact and partial match, and multi-select;
+- date, number and financial ranges;
+- status, person, department, client, project, deadline and priority filters.
+
+The brief requires that the filters combine, respect access, keep sorting and paging correct, and persist
+during navigation. It asks for saved filters where the architecture allows, and for no client-side filtering
+of large sets. Until now each list had a free-text search and one or two hand-made dropdowns.
+
+**Decision.**
+- **The fields come from the model** (`src/lib/filters.ts`). Every list built on `registerCrud` filters on its
+  model's own fields, read off Prisma's description of the schema, so a field added later is filterable without
+  more code. The following are left out:
+  - keys and housekeeping (ids, the organisation, deletion marks);
+  - anything secret-shaped (hashes, tokens, passwords);
+  - JSON blobs.
+  A list can keep a field out with `filterDeny`.
+- **The query language**, beside `q`, `sort` and `order`:
+  - `f.<field>=…` is a partial match on text, ignoring case;
+  - `f.<field>.eq=…` is an exact match;
+  - a comma list picks any of several values: states, kinds, people, clients, projects;
+  - `f.<field>.from` and `.to` give date and number ranges (a bare day is that day in Tehran, to its end);
+  - `f.<field>.empty=true|false` asks for a blank or a filled field;
+  - `f.<person>.departmentId` filters by the department of the person in that field.
+  Every filter must hold. An unknown filter or an ill-formed value is refused with 400 (`FILTER_UNKNOWN`,
+  `FILTER_INVALID`) rather than silently ignored.
+- **Filters only narrow.** They are added to the list's organisation and visibility conditions (ADR-127), never
+  in place of them. Each list also offers `/<list>/filter-fields`, which describes its filters, and
+  `/<list>/filter-options`, the choices for a pick-from-list filter. Those choices are only the values found on
+  the reader's own rows of that list, named as people read them (ADR-142). A filter never reveals a client,
+  person or project that the list would not show.
+- **Sorting and paging.** A list sorts on any plain field it filters on. The id breaks ties, so a page never
+  repeats or skips a row when many rows share the sorted value.
+- **Indexes.** The lists already had indexes on organisation and state, project, client and assignee. Added:
+  - tasks by deadline;
+  - projects by account owner;
+  - leads and opportunities by owner.
+- **On screen** (`ListFilters`, in the shared `EntityList`, on every list whose server offers filters):
+  - leads, opportunities, clients and briefs;
+  - proposals, projects and contracts;
+  - work orders, change requests and suppliers.
+  «فیلتر پیشرفته» opens a panel where the reader adds a filter by its field name. Each kind of field gets its
+  own control:
+  - text: contains, or exactly equal;
+  - several of a list: checkboxes, with a search box for long lists;
+  - dates: from and to on the Jalali calendar;
+  - amounts: from and to, with thousands separators;
+  - yes or no;
+  - «خالی باشد», for a field that may be blank.
+  The panel also sets the sort and has a «پاک کردن همهٔ فیلترها» button. The filters stay while the person
+  moves around (kept for the browser tab), and the button shows how many are in use.
+- **Saved filters** (`saved_filters`). A filter set can be saved under a name, for oneself or for all
+  colleagues. It is stored as its query string and checked against the list's own filters when saved. A shared
+  filter only narrows, so each colleague who applies it sees only their own rows. It is removed by its maker,
+  and a shared one also by the system administrator. A person's saved filters go with them when they are
+  removed.
+
+**Consequences.** One migration adds one table and four indexes; nothing existing changes. **Custom fields:**
+the system has no user-defined custom fields, so there were none to filter. If they are added, the same
+filter language takes them. Lists not built on `registerCrud` keep the filters they had: invoices, bookings, the venues database
+and others. The tasks API takes the new filters, but the tasks page is a board of its own and does not show
+the panel yet. Tests: `103-filters` covers the following:
+- the fields offered, with nothing secret;
+- several states, number and date ranges, partial and exact text, a person, "has none" and a department,
+  together;
+- sorting and paging without repeats;
+- unknown and ill-formed filters refused;
+- a sales rep's filters and choices kept to their own leads;
+- saved filters: shared, duplicate name, refused content, and removal by the maker only.
+
+The web test `list-filters` covers picking, persistence, clearing and saving.
