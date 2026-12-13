@@ -424,6 +424,8 @@ model User {
   siteImports              SiteImport[]
   siteSavedViews           SiteSavedView[]
   savedFilters             SavedFilter[]
+  dailySummaries           DailySummary[]
+  preference               UserPreference?
 
   /// List 3, item 6: the team within the person's unit, if any.
   teamId   String?
@@ -4631,4 +4633,31 @@ model SavedFilter {
   @@unique([userId, list, name])
   @@index([organizationId, list])
   @@map("saved_filters")
+}
+
+/// ADR-147: the day's summary of project updates, shown to a person once per day (a Tehran day, "2026-12-13").
+model DailySummary {
+  id             String   @id @default(uuid())
+  organizationId String
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day            String
+  /// How many updates it told of.
+  total          Int      @default(0)
+  shownAt        DateTime @default(now())
+
+  @@unique([userId, day])
+  @@map("daily_summaries")
+}
+
+/// ADR-147: what a person asked to be told. An empty list of kinds is every kind.
+model UserPreference {
+  userId         String   @id
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String
+  dailySummary   Boolean  @default(true)
+  summaryKinds   String[] @default([])
+  updatedAt      DateTime @updatedAt
+
+  @@map("user_preferences")
 }

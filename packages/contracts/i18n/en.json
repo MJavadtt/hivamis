@@ -3468,5 +3468,6 @@
   "به این فهرست دسترسی ندارید.": "You do not have access to this list.",
   "هنوز فیلتری انتخاب نشده که ذخیره شود.": "No filter has been chosen to save yet.",
   "فیلتری با همین نام در این فهرست دارید؛ نام دیگری بنویسید.": "You already have a filter with this name in this list; choose another name.",
-  "فیلتر ذخیره‌شده": "Saved filter"
+  "فیلتر ذخیره‌شده": "Saved filter",
+  "نوع به‌روزرسانی شناخته نیست.": "That kind of update is not known."
 }

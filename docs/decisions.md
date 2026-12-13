@@ -4518,3 +4518,64 @@ the panel yet. Tests: `103-filters` covers the following:
 - saved filters: shared, duplicate name, refused content, and removal by the maker only.
 
 The web test `list-filters` covers picking, persistence, clearing and saving.
+
+## ADR-147 — Latest project updates, and a daily summary shown once per day
+
+**Context.** The master brief, Phase 15, asks for a «Latest Project Updates» section for account managers and
+users with full access. It should show:
+- new and recently updated projects, version changes and updated documents;
+- workflow changes, newly assigned tasks, comments and deadline changes;
+- other significant events.
+
+It also asks for a daily summary popup. The popup appears right after signing in, once per person per day, and
+not again after a refresh. It must respect access, let the person open the full details, have preferences
+they can set, and track what was shown on the server, not in the browser.
+
+**Decision.**
+- **One feed, read off the audit trail** (`src/projects/updates.ts`). No second record of events is kept: the
+  updates are the audit events of projects and of their tasks, work orders, deliverables, revisions, change
+  requests, meetings, quality reviews, files and comments. Each event is tied to its project and sorted into a
+  kind:
+  - «پروژهٔ تازه»: the project was created;
+  - «ویرایش پروژه»: the project's own fields changed;
+  - «تغییر مرحله»: a workflow move, with its from and to states;
+  - «وظیفهٔ سپرده‌شده»: a task moved to «تخصیص‌یافته»; the item names whom it is with;
+  - «فایل تازه»;
+  - «نسخهٔ تازه»: a file's later version, a revision, or a deliverable's version;
+  - «دیدگاه»;
+  - «تغییر مهلت»: any due, end or start date, with old and new dates;
+  - «سایر تغییرها».
+- **Access.** An event is shown only if its project is one the reader may see (ADR-127). A confidential file is
+  shown only to those who may read it (ADR-139/141). Reads (downloads, views, exports) are not changes, so they
+  are left out. The reader's own actions are left out unless they ask for them («کارهای خودم هم باشد»). An
+  account manager therefore sees their projects, and a person with full access sees all of them.
+- **The page** `/project-updates` («آخرین به‌روزرسانی‌ها» in the sidebar, under «اجرا و کنترل», for whoever
+  reads projects) shows the last 24 hours, 7 days or 30 days, grouped by day. It filters by kind and shows the
+  count for each kind. Every update reads as a sentence in names: no codes, keys or ids (ADR-142). Each one links
+  to its record and its project.
+- **The daily summary.** After signing in, the app asks `GET /me/daily-summary`. The summary is due if all of
+  these hold:
+  - the person reads projects;
+  - they have not turned the summary off;
+  - something has happened since their last summary (at most a week back, at least the last day);
+  - today's summary has not been shown yet.
+
+  If it is due, a window shows the count for each kind and the latest eight updates, with «دیدن همهٔ
+  به‌روزرسانی‌ها». As soon as the window is on the screen, `POST /me/daily-summary/seen` records it in
+  `daily_summaries`, one row per person per Tehran day. A refresh, another tab, another device or a second
+  sign-in that day does not show it again.
+- **Preferences** (`user_preferences`, on «صفحهٔ من» → «خلاصهٔ روزانهٔ پروژه‌ها»). A person can turn the summary
+  off, or keep only some kinds. At least one kind is kept while it is on.
+
+**Consequences.** One migration adds two tables; nothing existing changes, and a person's rows go with them when
+they are removed. The feed reads up to 3,000 audit events of the period, which is enough for this
+organisation's size; a much larger one would need an index on time and type, or a stored feed. Tests:
+`104-project-updates` covers the following:
+- a deadline change and a task assignment, told in names;
+- a project the reader is kept out of, a confidential file and a download, all left out;
+- full access seeing everything, and filtering by kind;
+- the summary due once, then not again after it was shown, even after a second sign-in;
+- preferences off, or only some kinds.
+
+The web test `daily-summary` covers that the summary is shown once and recorded, that nothing shows when it
+is not due, and the sentences.

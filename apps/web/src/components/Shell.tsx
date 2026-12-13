@@ -32,6 +32,7 @@ import { StagePill } from './WorkCard';
 import { BackButton } from './BackButton';
 import { PageAttachments, usePageTarget } from './RecordFiles';
 import { DraftNotice, useDraftTitle } from '../lib/drafts';
+import { DailySummary } from '../pages/ProjectUpdates';
 
 interface NavItem {
   to: string;
@@ -96,6 +97,7 @@ const NAV: NavGroup[] = [
     items: [
       { to: '/operations', label: tr('میز عملیات'), icon: IconCheckCircle, permission: 'workorder.read', anyOf: ['qc.account', 'proposal.integrate', 'workorder.issue', 'traffic.manage'] },
       { to: '/projects', label: tr('پروژه‌ها'), icon: IconLayers, permission: 'project.read' },
+      { to: '/project-updates', label: tr('آخرین به‌روزرسانی‌ها'), icon: IconBell, permission: 'project.read' },
       { to: '/work-orders', label: tr('سفارش‌های کار'), icon: IconClipboard, permission: 'workorder.read' },
       { to: '/qc', label: tr('کنترل کیفیت'), icon: IconShield, permission: 'qc.read' },
       { to: '/changes', label: tr('درخواست‌های تغییر'), icon: IconAlert, more: true, permission: 'change.read' },
@@ -350,6 +352,8 @@ export function Shell({ children }: { children: ReactNode }) {
             <BackButton className="mx-3 mt-2 sm:mx-5 lg:mx-0 lg:mt-0" />
             <DraftNotice className="mx-3 mt-2 sm:mx-5 lg:mx-0" />
             <div className="flex-1 pb-6">{children}</div>
+            {/* ADR-147: the day's summary, once, right after signing in. */}
+            <DailySummary />
             <PageFooter />
           </div>
         </main>

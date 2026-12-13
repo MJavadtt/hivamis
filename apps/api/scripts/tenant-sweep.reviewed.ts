@@ -505,4 +505,12 @@ export const REVIEWED: Record<string, Verdict> = {
   ...of('EARLIER', ["reports/case.ts#loadCase"]),
   // ADR-141: the roles named on a confidential file, by the id of a file already found in the caller's organisation.
   ...of('CALLER', ["routes/documents.ts#rolesReading"]),
+  // ADR-147: a project's records found by the ids its audit events name, each query carrying the reader's
+  // organisation through the shared `inOrg` (comments, which have no column, through their project's).
+  ...of('LIST', ["projects/updates.ts#projectUpdates"]),
+  // ADR-147: the person's own daily summary and preferences, by their own user id.
+  ...of('OWN', [
+    "routes/project-updates.ts#prefsOf", "routes/project-updates.ts#GET /me/daily-summary",
+    "routes/project-updates.ts#POST /me/daily-summary/seen", "routes/project-updates.ts#PUT /me/preferences/daily-summary",
+  ]),
 };

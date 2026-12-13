@@ -558,6 +558,21 @@ export const GUIDE: GuideSection[] = [
     steps: listSteps(t('پروژه', 'project'), t('روی پروژه بزنید تا «پروژه ۳۶۰» باز شود: همه چیز یک پروژه در یک صفحه.', 'Click a project to open Project 360: everything about a project on one page.')),
   },
   {
+    id: 'project-updates', route: '^/project-updates/?$', path: '/project-updates', permission: 'project.read', manual: 'Account',
+    title: t('آخرین به‌روزرسانی‌های پروژه‌ها', 'Latest project updates'),
+    summary: t('آنچه در پروژه‌هایی که می‌بینید تازه رخ داده است: پروژهٔ تازه، تغییر مرحله، وظیفهٔ سپرده‌شده، فایل و نسخهٔ تازه، دیدگاه و تغییر مهلت. خلاصهٔ همین‌ها روزی یک بار پس از ورود نشان داده می‌شود.',
+      'What has just happened in the projects you can see: new projects, workflow changes, tasks assigned, new files and versions, comments and changed deadlines. A summary of them is shown once a day after signing in.'),
+    keywords: 'به‌روزرسانی تازه خلاصه روزانه مهلت نسخه دیدگاه updates latest daily summary deadline version comment',
+    steps: [
+      step('[data-tour="updates-kinds"]', t('بازه و نوع', 'Period and kind'), t('بازهٔ زمانی را بگزینید و با زدن روی هر نوع، فقط همان را ببینید. عدد کنار هر نوع، شمار به‌روزرسانی‌های آن است.',
+        'Choose the period, and click a kind to see only that kind. The number beside each kind is how many updates it has.')),
+      step('[data-tour="updates-list"]', t('به‌روزرسانی‌ها', 'The updates'), t('هر به‌روزرسانی یک جمله است، با پروژه، کسی که آن را انجام داد و زمانش. روی آن بزنید تا مورد باز شود.',
+        'Each update is one sentence, with its project, who did it and when. Click it to open the record.')),
+      step('[data-tour="page-header"]', t('خلاصهٔ روزانه', 'The daily summary'), t('از «تنظیم خلاصهٔ روزانه» می‌توانید خلاصهٔ پس از ورود را خاموش کنید یا فقط برخی انواع را در آن نگه دارید.',
+        'From «Daily summary settings» you can turn the summary after signing in off, or keep only some kinds in it.')),
+    ],
+  },
+  {
     id: 'ooh', route: '^/projects/[^/]+/ooh', permission: 'project.read', manual: 'Account',
     title: t('مسیر اجرای محیطی', 'The out-of-home journey'),
     summary: t('اجرای یک کمپین محیطی در شش گام: مجوز شروع، سفارش اجرا به واحد محیطی، طرح اکران، و گزارش‌های شروع، دوره‌ای و پایان اکران با تأیید مشتری.',

@@ -13,6 +13,7 @@ import { UnitTag, useUnits } from '../components/UnitTag';
 import { goToGoogleLink } from './People';
 import { tr, trx } from '../i18n';
 import { roleName, useRoles } from '../lib/roles';
+import { DailySummarySettings } from './ProjectUpdates';
 
 /**
  * One's own page (Hivamis task 4): who one is here, and the ways in — a password, a mobile proved by
@@ -72,6 +73,7 @@ export default function Me() {
             </div>
           </Card>
           <About />
+          <DailySummarySettings />
           <div className="grid gap-5 lg:grid-cols-2">
             <WaysIn profile={data} />
             <Devices profile={data} />
