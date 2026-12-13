@@ -202,6 +202,11 @@ export async function transitionWithin(tx: Tx, input: TransitionInput): Promise<
       where: { id },
       data: { state: def.to, ...patch },
     });
+    // ADR-150: who the record is with, when a move hands it on — from whom, to whom — kept on the move's
+    // audit row, so whoever had it can still find it in their own history afterwards.
+    const handedOn = Object.keys(patch).filter((k) => /^(assignee|owner)Id$/.test(k) && patch[k] !== (record as Record<string, unknown>)[k]);
+    const handedFrom = Object.fromEntries(handedOn.map((k) => [k, (record as Record<string, unknown>)[k] ?? null]));
+    const handedTo = Object.fromEntries(handedOn.map((k) => [k, patch[k] ?? null]));
     const notified = await applyNotifyRules(tx, custom, { organizationId: actor.organizationId, entity, record: updated, actorId: actor.id, transitionFa: def.labelFa });
     const ownRules = custom.filter((r) => r.kind === 'GUARD').map((r) => `${r.code}@${r.version}`);
 
@@ -228,9 +233,9 @@ export async function transitionWithin(tx: Tx, input: TransitionInput): Promise<
       entityType: entity,
       entityId: id,
       onBehalfOfId,
-      before: { state: fromState },
+      before: { state: fromState, ...handedFrom },
       after: {
-        state: def.to, rules: { workflows: rules.workflows, permissions: rules.permissions },
+        state: def.to, ...handedTo, rules: { workflows: rules.workflows, permissions: rules.permissions },
         ...(waived.length ? { waived } : {}),
         ...(overridden.length ? { overriddenBySystemAdministrator: overridden } : {}),
         // The organisation's rules this move met, by version (#47).

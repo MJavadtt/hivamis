@@ -519,4 +519,6 @@ export const REVIEWED: Record<string, Verdict> = {
   ...of('CALLER', ["projects/monitor.ts#answerRequests"]),
   // ADR-149: the asker's own name, by their own user id.
   ...of('OWN', ["routes/account-monitor.ts#POST /tasks/:id/request-update"]),
+  // ADR-150: a person's history — every where is built above the query (projectsWhere, `where`) with the caller's organisation.
+  ...of('LIST', ["profile/history.ts#historySummary", "profile/history.ts#historySection"]),
 };

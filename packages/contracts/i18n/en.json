@@ -3490,5 +3490,7 @@
   "وضعیت وظیفه تغییر کرد: {0}": "The task's state changed: {0}",
   "وضعیت وظیفه تغییر کرد.": "The task's state changed.",
   "پاسخ درخواست به‌روزرسانی: {0}": "Update request answered: {0}",
-  "یادداشت تازه‌ای روی وظیفه نوشته شد.": "A new note was written on the task."
+  "یادداشت تازه‌ای روی وظیفه نوشته شد.": "A new note was written on the task.",
+  "سوابق یک همکار را مدیر واحد او و مدیرانی که همهٔ سوابق را می‌بینند می‌خوانند.": "A colleague's history is read by their unit's manager and by managers who see every record.",
+  "این بخش از سوابق وجود ندارد.": "There is no such section of the history."
 }

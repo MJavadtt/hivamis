@@ -41,6 +41,7 @@ import historyRoutes from './routes/history.js';
 import savedFilterRoutes from './routes/saved-filters.js';
 import projectUpdateRoutes from './routes/project-updates.js';
 import accountMonitorRoutes from './routes/account-monitor.js';
+import myHistoryRoutes from './routes/my-history.js';
 import recordsRoutes from './routes/records.js';
 import notesRoutes from './routes/notes.js';
 import metroRoutes from './routes/metro.js';
@@ -239,6 +240,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     await api.register(savedFilterRoutes);
     await api.register(projectUpdateRoutes);
     await api.register(accountMonitorRoutes);
+    await api.register(myHistoryRoutes);
     await api.register(recordsRoutes);
     await api.register(notesRoutes);
     await api.register(metroRoutes);

@@ -101,6 +101,17 @@ export const GUIDE: GuideSection[] = [
     ],
   },
   {
+    id: 'my-history', route: '^/my-history', path: '/my-history', manual: 'Your queue — «کارهای من»',
+    title: t('سوابق من', 'My history'),
+    summary: t('هر کاری که کرده‌اید، در یک جا: وظایفی که دارید، انجام داده‌اید یا به دیگری سپرده شده، پروژه‌هایی که در آن بوده‌اید، یادداشت‌ها، فایل‌هایی که گذاشته‌اید و هر تغییر و مرحله‌ای که پیش برده‌اید. چیزی پاک نمی‌شود؛ آنچه دیگر در دسترس شما نیست فقط با تاریخش می‌آید.',
+      'Everything you have done, in one place: the tasks you have, finished or handed on, the projects you took part in, your notes, the files you uploaded, and every change and step you made. Nothing is deleted; what is no longer open to you appears only with its date.'),
+    keywords: 'سوابق تاریخچه کارهای گذشته یادداشت فایل وظیفه انجام شده history activity my past work notes files',
+    steps: [
+      step('[data-tour="history-counts"]', t('در یک نگاه', 'At a glance'), t('وظایف باز، انجام‌شده و سپرده‌شده به دیگران، و مرحله‌هایی که پیش برده‌اید.', 'Open, finished and handed-on tasks, and the steps you have taken.')),
+      step('[data-tour="history-tabs"]', t('بخش‌ها', 'Sections'), t('وظایف، پروژه‌ها، یادداشت‌ها، فایل‌ها و تغییرها؛ هر بخش صفحه به صفحه.', 'Tasks, projects, notes, files and changes; each page by page.')),
+    ],
+  },
+  {
     id: 'my-work', route: '^/my-work', path: '/my-work', manual: 'Your queue — «کارهای من»',
     title: t('کارهای من', 'My work'),
     summary: t('هر چه با شماست، هر کدام با گام بعدی‌اش: وظایف، سفارش‌های کار، بررسی خروجی‌ها، فرم‌های منتظر تصمیم شما، اصلاحیه‌ها و سؤال‌ها.',

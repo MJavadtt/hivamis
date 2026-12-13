@@ -4719,3 +4719,62 @@ Tests:
   - a note from the assignee answers it and tells the asker;
   - a move answers it too; the account manager is told of a block, but not of an acceptance.
 - the web test `account-monitor`: the rows, the late-only counter, and asking for news.
+
+## ADR-150 — «سوابق من»: each person's own record of work
+
+**Context.** The master brief, Phase 8, asks that every user can see their own past work and records, as their
+permissions allow. That means:
+- notes, uploaded files, finished tasks and assigned tasks;
+- projects taken part in, past workflow stages, comments, changes made and past assignments.
+
+Nothing may be removed or overwritten when assignments or project statuses change.
+
+What existed:
+- history kept, never deleted: the audit trail and workflow transitions (ADR-100, ADR-132);
+- each record's own history panel (ADR-142);
+- «کارهای من», which shows only what is open now.
+
+What was missing:
+- one place showing a person's work across all records;
+- any trace of past assignments. A reassignment's audit row recorded only the state, so once a task went
+  to someone else, nothing said it had ever been theirs.
+
+**Decision.**
+- **The page** `/my-history` («سوابق من», under «کار من», open to everyone signed in) has five sections.
+  Each is a page of 25, newest first, and the counts sit above them.
+  - *Tasks:* all, open, finished, or handed on. Each says the person's part: the one responsible, sharing
+    it, or handed to someone else (with when, and who has it now).
+  - *Projects:* the person's projects, with their part: the project's account, how many tasks, or took
+    part.
+  - *Notes:* the person's notes, each with the name of the record it is on.
+  - *Files:* the files they uploaded.
+  - *Changes and steps:* every create, edit, delete, approval and workflow step, with the record's name,
+    the fields touched (names only; the values stay in the record's own history, under its own rules), the
+    move from state to state, and the reason.
+- **Read, not copied.** Everything comes off the records and the audit trail, so nothing is kept twice and
+  nothing can drift.
+- **Who had it.** A workflow move that changes a record's `assigneeId` or `ownerId` now records both in its
+  audit row: `before` holds who had it, `after` who has it. «سپرده‌شده به دیگری» reads those rows. Past
+  assignments made before this change by a move, not an edit, cannot be recovered. Edits already recorded
+  the old value.
+- **According to permissions.**
+  - Each item is shown as the reader may see it today (ADR-127), by the record's read permission and reach.
+  - An item on a record now out of reach is still listed and counted, by when, and with no title, words,
+    name or link. Example: a task handed on that the person no longer sees, or a note on it.
+  - A file goes through the same gate as a download (`mayReadFile`).
+- **Whose.** One's own by default. A colleague's (`?for=`) is read by those who already see that colleague's
+  records: their unit's manager, and those who see everything. Otherwise 403.
+
+**Consequences.** No migration and no new table. One question for the owner: should a person keep opening
+a task once it has been handed on? Today they may not, and the page lists it by date only. Allowing it is a
+one-line change to the task visibility rule.
+
+Tests:
+- `107-my-history`:
+  - the open task and its note by name;
+  - the reassignment's audit row holds both people;
+  - the handed-on task is listed by date without its title, and the note on it is listed without its words;
+  - the chief executive reads the designer's history in full;
+  - the steps show from and to states;
+  - another person's history is refused, and an unknown section is a 400.
+- the web test `my-history`: the counts, the masked row, the steps filter.
