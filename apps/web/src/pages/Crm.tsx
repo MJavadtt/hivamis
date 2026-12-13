@@ -5,6 +5,7 @@ import { apiGet, apiPost } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { PageBody, PageHeader } from '../components/Shell';
 import { Code, EntityList, WorkflowActions } from '../components/common';
+import { RecordHistory } from '../components/RecordHistory';
 import { StageProgress } from '../components/StageProgress';
 import { EditRecordButton } from '../components/QuickCreate';
 import { AttachButton, onRecord } from '../components/RecordFiles';
@@ -286,7 +287,7 @@ export function OpportunityDetail() {
         badge={<StateBadge state={data.state} />}
         subtitle={<span className="flex items-center gap-2"><Code>{data.code}</Code>
           <Link to={`/companies/${data.company.id}`} className="text-brand-600 hover:underline">{data.company.legalName}</Link></span>}
-        actions={<WorkflowActions entity="opportunity" id={data.id} transitions={data.availableTransitions} />}
+        actions={<><RecordHistory entityType="opportunity" entityId={data.id} /><WorkflowActions entity="opportunity" id={data.id} transitions={data.availableTransitions} /></>}
       />
       <SuggestedForms entity="opportunity" id={id} />
       <StageProgress entity="opportunity" state={data.state} transitions={data.availableTransitions} owner={data.owner?.fullName} />

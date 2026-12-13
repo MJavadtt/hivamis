@@ -4337,3 +4337,31 @@ user and role-based permissions". ADR-139 gave a confidential file only named pe
 - Tests: `098-confidential-documents` covers a role named at upload, a role added afterwards, a new version,
   delegation refused, an unknown role, and roles on a non-confidential file. The web test checks both kinds
   of reader travel with the file.
+
+## ADR-142 — A record's history in names, not keys and ids
+
+**Context.** The master brief §6.3 asks for logs that ordinary users can read without technical identifiers.
+The «تاریخچه» panel showed each field by its stored key (`accountOwnerId`), a person or record by its id, a
+list or object as JSON, and some events by their code (`WAIVER_GRANTED`, `TRANSITION_BLOCKED`). Only the
+project page had the panel.
+
+**Decision.**
+- **Names from the server.** `GET /history/:type/:id` and `/at` now return `names`: each id the changes, the
+  details or the snapshot carry, mapped to what a person calls it. A person is named by their name, a client by
+  its legal name, a project by «کد — نام», and so on (`src/audit/names.ts`). Ids are named only within the
+  reader's organisation. An id that names nothing there stays unnamed, and the screen says «مورد حذف‌شده یا
+  نامشخص», never the id.
+- **Names on screen.** Every field the audit trail has been seen to carry has a Persian and an English name
+  (`lib/field-labels.ts`), and a field with no name reads «سایر اطلاعات». Plumbing (`id`, `organizationId`,
+  `updatedAt`, `authVersion`, the password hash and the like) is not shown. Amounts are grouped, flags read
+  yes/no, and lists are joined. Every event uses the name the audit-trail screen gives it, and a workflow step
+  uses its button's label.
+- **The full record stays.** Nothing stored changes. Whoever holds `admin.audit` gets a «نمای فنی» switch in the
+  same panel that shows the stored keys, ids and values as they are. The admin audit trail now shows states by
+  label.
+- **Everywhere.** The panel sits beside the workflow actions on the brief, proposal, opportunity, task, work
+  order, change request and contract pages, as well as the project page.
+
+**Consequences.** Tests: `100-readable-history` checks a person is named, and that another organisation's
+person or a missing id is not. The web test checks no key, id or event code reaches an ordinary reader, and
+that the audit role still sees them in the technical view.

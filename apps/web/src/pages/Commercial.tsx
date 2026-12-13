@@ -11,6 +11,7 @@ import { ESignCard } from '../components/ESign';
 import { AttachButton, onRecord } from '../components/RecordFiles';
 import { PageBody, PageHeader } from '../components/Shell';
 import { Code, EntityList, WorkflowActions } from '../components/common';
+import { RecordHistory } from '../components/RecordHistory';
 import { StageProgress } from '../components/StageProgress';
 import { PdfButton } from '../components/PdfButton';
 import { PdfBundleButton } from '../components/PdfBundleButton';
@@ -79,6 +80,7 @@ export function ContractDetail() {
           <>
             <PdfButton kind="contract" id={data.id} />
             <PdfBundleButton kind="contract" id={data.id} />
+            <RecordHistory entityType="contract" entityId={data.id} />
             <WorkflowActions entity="contract" id={data.id} transitions={data.availableTransitions} />
           </>
         }

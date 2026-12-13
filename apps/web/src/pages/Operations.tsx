@@ -7,6 +7,7 @@ import { PageBody, PageHeader } from '../components/Shell';
 import { EstimateCheck } from '../components/EstimateCheck';
 import { CurrencySelect, FxPreview } from '../components/Fx';
 import { Code, EntityList, StateHistory, WorkflowActions } from '../components/common';
+import { RecordHistory } from '../components/RecordHistory';
 import { StageProgress } from '../components/StageProgress';
 import { TaskGlance } from '../components/TaskGlance';
 import { EditRecordButton } from '../components/QuickCreate';
@@ -136,7 +137,7 @@ export function TaskDetail() {
             )}
           </span>
         }
-        actions={<WorkflowActions entity="task" id={data.id} transitions={data.availableTransitions} />}
+        actions={<><RecordHistory entityType="task" entityId={data.id} /><WorkflowActions entity="task" id={data.id} transitions={data.availableTransitions} /></>}
       />
       <SuggestedForms entity="task" id={id} />
       <StageProgress entity="task" state={data.state} transitions={data.availableTransitions} owner={data.assignee?.fullName} />
@@ -311,6 +312,7 @@ export function WorkOrderDetail() {
             )}
             <PdfButton kind="work-order" id={data.id} />
             <PdfBundleButton kind="work-order" id={data.id} />
+            <RecordHistory entityType="workOrder" entityId={data.id} />
             <WorkflowActions entity="workOrder" id={data.id} transitions={data.availableTransitions} />
           </>
         }
@@ -527,6 +529,7 @@ export function ChangeDetail() {
             {can('change.commercial_review') && data.scopeVerdict === 'OUT_OF_SCOPE' && (
               <Button variant="secondary" onClick={() => setImpactOpen(true)}>{tr('ثبت ارزیابی اثر')}</Button>
             )}
+            <RecordHistory entityType="changeRequest" entityId={data.id} />
             <WorkflowActions entity="changeRequest" id={data.id} transitions={data.availableTransitions} />
           </>
         }

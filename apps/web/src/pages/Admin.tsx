@@ -21,7 +21,8 @@ import { ApiKeys, Webhooks } from '../components/Integrations';
 import { MessengerAdmin } from '../components/Messenger';
 import { LeadReferrers } from '../components/LeadSource';
 import { RoleGrants } from '../components/RoleGrants';
-import { loc, tr, trx } from '../i18n';
+import { stateLabelFa } from '@hiva/contracts';
+import { flow, loc, tr, trx } from '../i18n';
 import { UnitTag } from '../components/UnitTag';
 import { SignupRequests, SmsSandbox } from '../components/SignupRequests';
 import { PersonLink } from './People';
@@ -219,7 +220,7 @@ function AuditTrail() {
                 <Td className="text-xs"><Code>{e.entityType}</Code></Td>
                 <Td className="text-xs">
                   {e.before?.state && e.after?.state
-                    ? <span className="ltr">{e.before.state} → {e.after.state}</span>
+                    ? <span>{trx(stateLabelFa(e.before.state))} {flow()} {trx(stateLabelFa(e.after.state))}</span>
                     : e.after ? <span className="text-ink-400">—</span> : '—'}
                 </Td>
                 <Td className="max-w-xs truncate text-xs text-ink-500">{e.reason ?? '—'}</Td>

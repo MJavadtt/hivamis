@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth';
 import { PageBody, PageHeader } from '../components/Shell';
 import { BriefQuality } from '../components/BriefQuality';
 import { Code, EntityList, WorkflowActions } from '../components/common';
+import { RecordHistory } from '../components/RecordHistory';
 import { StageProgress } from '../components/StageProgress';
 import { PdfButton } from '../components/PdfButton';
 import { PdfBundleButton } from '../components/PdfBundleButton';
@@ -88,6 +89,7 @@ export function BriefDetail() {
             {canAny('brief.review', 'proposal.write') && <Link to={`/account/journey/${data.id}`}><Button variant="primary">{tr('مسیر اکانت')}</Button></Link>}
             <PdfButton kind="brief" id={data.id} />
             <PdfBundleButton kind="brief" id={data.id} />
+            <RecordHistory entityType="brief" entityId={data.id} />
             <WorkflowActions entity="brief" id={data.id} transitions={data.availableTransitions} />
           </>
         }
@@ -244,6 +246,7 @@ export function ProposalDetail() {
             {data.brief && canAny('brief.review', 'proposal.write') && <Link to={`/account/journey/${data.brief.id}`}><Button variant="ghost">{tr('مسیر اکانت')}</Button></Link>}
             <PdfButton kind="proposal" id={data.id} />
             <PdfBundleButton kind="proposal" id={data.id} />
+            <RecordHistory entityType="proposal" entityId={data.id} />
             <WorkflowActions entity="proposal" id={data.id} transitions={data.availableTransitions} />
           </>
         }

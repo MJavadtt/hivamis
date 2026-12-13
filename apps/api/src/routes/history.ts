@@ -8,6 +8,7 @@ import { delegate } from '../workflow/engine.js';
 import {
   HISTORY_READ_PERMISSION, diff, reconstruct, redact, redactSnapshot, timeline, type AuditRow,
 } from '../audit/history.js';
+import { idsIn, nameIds } from '../audit/names.js';
 
 /**
  * A record's history as evidence: what it looked like at any instant, and who changed which
@@ -57,11 +58,8 @@ const historyRoutes: FastifyPluginAsync = async (app) => {
   /** Every change to the record, oldest first, each with its field-level diff. */
   app.get('/history/:entityType/:entityId', { preHandler: [app.authenticate] }, async (req) => {
     const { entityType, entityId } = req.params as { entityType: string; entityId: string };
-    const { events, redaction, delegatorNames } = await load(req, entityType, entityId);
-    return {
-      entityType, entityId,
-      withheld: redaction.withheld,
-      events: timeline(events as AuditRow[]).map((ev) => ({
+    const { actor, events, redaction, delegatorNames } = await load(req, entityType, entityId);
+    const rows = timeline(events as AuditRow[]).map((ev) => ({
         id: ev.id, at: ev.createdAt, action: ev.action, reason: ev.reason, ipAddress: ev.ipAddress,
         actorId: ev.actorId, actorName: actorName(events.find((e) => e.id === ev.id)!),
         onBehalfOfId: ev.onBehalfOfId ?? null,
@@ -70,8 +68,14 @@ const historyRoutes: FastifyPluginAsync = async (app) => {
         actingAdminName: events.find((e) => e.id === ev.id)?.impersonator?.fullName ?? null,
         changes: redact(ev.changes, redaction),
         details: ev.details,
-      })),
-    };
+      }));
+    // ADR-142: the people and records the changes point at, by name — not by id.
+    const ids = new Set<string>();
+    for (const r of rows) {
+      for (const c of r.changes) if (!c.withheld) { idsIn(c.before, ids); idsIn(c.after, ids); }
+      idsIn(r.details, ids);
+    }
+    return { entityType, entityId, withheld: redaction.withheld, events: rows, names: await nameIds(actor.organizationId, [...ids].slice(0, 2000)) };
   });
 
   /** The record as it stood at `ts`. */
@@ -81,15 +85,17 @@ const historyRoutes: FastifyPluginAsync = async (app) => {
     const at = ts ? new Date(ts) : null;
     if (!at || Number.isNaN(at.getTime())) throw badRequest('INVALID_TIMESTAMP', 'زمان مورد نظر معتبر نیست', { ts });
 
-    const { events, redaction } = await load(req, entityType, entityId);
+    const { actor, events, redaction } = await load(req, entityType, entityId);
     const result = reconstruct(events as AuditRow[], at);
     if (!result) {
       return { entityType, entityId, at, known: false, snapshot: null, asOf: null,
         earliest: events[0]!.createdAt };
     }
     const { snapshot, withheld } = redactSnapshot(result.snapshot, redaction);
+    const ids = new Set<string>();
+    idsIn(snapshot, ids);
     return {
-      entityType, entityId, at, known: true, snapshot, withheld,
+      entityType, entityId, at, known: true, snapshot, withheld, names: await nameIds(actor.organizationId, [...ids].slice(0, 2000)),
       asOf: { id: result.asOf.id, at: result.asOf.createdAt, action: result.asOf.action },
     };
   });

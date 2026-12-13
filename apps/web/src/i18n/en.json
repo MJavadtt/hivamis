@@ -4598,5 +4598,8 @@
   "گزارش کامل پرونده در Excel، هر بخش در یک برگه": "Complete case report in Excel, one sheet per part",
   "همهٔ دارندگان یک نقش": "Everyone holding a role",
   "یا افراد": "Or people",
-  "محرمانه — فقط من، نقش‌ها و افرادی که انتخاب می‌کنم و مدیر سیستم": "Confidential — only me, the roles and people I choose, and the system administrator"
+  "محرمانه — فقط من، نقش‌ها و افرادی که انتخاب می‌کنم و مدیر سیستم": "Confidential — only me, the roles and people I choose, and the system administrator",
+  "مورد حذف‌شده یا نامشخص": "A removed or unknown item",
+  "نمای فنی (نام فیلدها و شناسه‌ها، برای حسابرسی)": "Technical view (field names and IDs, for audit)",
+  "رویداد ثبت‌شده": "Recorded event"
 }
