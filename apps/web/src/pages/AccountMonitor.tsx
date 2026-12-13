@@ -33,6 +33,8 @@ interface MonitorProject {
 interface MonitorPerson extends Person { open: number; overdue: number; issues: number; quiet: number; waiting: number }
 export interface Monitor {
   at: string;
+  /** Past the server's ceilings (500 open projects, 20,000 open tasks): the most recently touched are counted. */
+  limited?: boolean;
   totals: { projects: number; open: number; overdue: number; issues: number; waitingReview: number; quiet: number; unanswered: number; unassigned: number };
   projects: MonitorProject[]; tasks: MonitorTask[]; people: MonitorPerson[];
 }
@@ -93,6 +95,7 @@ export default function AccountMonitor() {
               <span className="self-center text-xs text-ink-500">
                 {tr('در انتظار بررسی: {0} · بی‌مسئول: {1}', n(d.totals.waitingReview), n(d.totals.unassigned))}
               </span>
+              {d.limited && <span className="self-center text-xs text-amber-800">{tr('کار باز بیش از اندازهٔ این صفحه است؛ شمارش‌ها پروژه‌هایی را می‌گیرند که تازه‌تر کار شده‌اند. یک همکار یا پروژه را بگزینید.')}</span>}
             </div>
           )}
         </Card>

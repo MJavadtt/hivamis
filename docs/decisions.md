@@ -4698,6 +4698,18 @@ news, and a notice to the account manager when work in their project stops, asks
 **Consequences.** One migration adds one table; nothing existing changes. Requests are history (who asked
 whom), so removing a person keeps their name on them, and a «fresh start» clears them with the tasks.
 
+**Measured, then corrected (same day).** On the performance dataset (20,003 tasks in 402 open projects) the
+first version showed 2,383 open tasks of 16,002: it read at most 3,000 tasks, closed ones included, and 300
+projects. Narrowed to one person, it also counted a project's progress from that person's tasks only. Now:
+- progress is the project's, from `progressOf` (ADR-144), whoever the page is narrowed to;
+- every open task is read without its title, so the counts are exact, and titles are read only for the 300
+  rows shown;
+- last activity is grouped in the database;
+- the ceilings (500 open projects, 20,000 open tasks) are far above any real agency's open work. Past them
+  the API says `limited` and the page says so.
+
+At 16,002 open tasks it answers in about 200 ms (docs/performance.md).
+
 Tests:
 - `106-account-monitor`:
   - the page shows the account manager's late task and its person, narrows to one person, and is refused to

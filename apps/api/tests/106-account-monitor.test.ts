@@ -12,6 +12,7 @@ let designer: string;
 let amId: string;
 let designerId: string;
 let projectId: string;
+let d0: { organizationId: string };
 let taskId: string;
 const started = new Date();
 const mark = `MON${Date.now().toString(36)}`;
@@ -23,7 +24,7 @@ beforeAll(async () => {
   designer = await login('designer@hiva.local');
   const a = await prisma.user.findFirstOrThrow({ where: { email: 'account.manager@hiva.local' } });
   const d = await prisma.user.findFirstOrThrow({ where: { email: 'designer@hiva.local' } });
-  amId = a.id; designerId = d.id;
+  amId = a.id; designerId = d.id; d0 = a;
   const project = await prisma.project.findFirstOrThrow({ where: { accountOwnerId: amId, deletedAt: null, state: { notIn: ['CLOSED', 'CANCELLED'] } } });
   projectId = project.id;
   const task = await prisma.task.create({ data: {
@@ -45,6 +46,16 @@ describe('Account monitoring (ADR-149)', () => {
     // One person's work alone.
     const theirs = expectOk(await get('/account-monitor', am, { userId: designerId }), 'one person');
     expect(theirs.tasks.every((t: { assignee: { id: string } | null }) => t.assignee?.id === designerId)).toBe(true);
+    // A project's progress is the project's, whoever the page is narrowed to (ADR-144).
+    const whole = await prisma.task.count({ where: { projectId, state: { not: 'CANCELLED' } } });
+    expect(theirs.projects.find((p: { id: string }) => p.id === projectId).progress.total).toBe(whole);
+    // Every open task is counted, not a first batch of them.
+    const openCount = await prisma.task.count({ where: {
+      organizationId: d0.organizationId, state: { notIn: ['APPROVED', 'CLOSED', 'CANCELLED'] },
+      project: { deletedAt: null, state: { notIn: ['CLOSED', 'CANCELLED'] }, accountOwnerId: amId },
+    } });
+    expect(m.totals.open).toBeGreaterThanOrEqual(openCount);
+    expect(m.limited).toBe(false);
     // Whoever does not hand out work does not get the page.
     expect((await get('/account-monitor', designer)).status).toBe(403);
   });

@@ -4728,5 +4728,6 @@
   "پیام": "Message",
   "یادداشت روی وظیفه نوشته شد.": "The note was written on the task.",
   "یادداشت پیگیری: {0}": "Follow-up note: {0}",
-  "نوشتن": "Write"
+  "نوشتن": "Write",
+  "کار باز بیش از اندازهٔ این صفحه است؛ شمارش‌ها پروژه‌هایی را می‌گیرند که تازه‌تر کار شده‌اند. یک همکار یا پروژه را بگزینید.": "There is more open work than this page holds; the counts cover the most recently worked projects. Choose a colleague or a project."
 }

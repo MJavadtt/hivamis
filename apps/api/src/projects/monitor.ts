@@ -1,7 +1,7 @@
 import { prisma } from '../db.js';
 import { narrowed, reachOf, type ReachActor } from '../auth/visibility.js';
 import { notify } from '../mail/notify.js';
-import { progressFrom, TASK_DONE_STATES, TASK_DROPPED_STATES, type Progress } from './progress.js';
+import { progressOf, TASK_DONE_STATES, TASK_DROPPED_STATES, type Progress } from './progress.js';
 
 /**
  * ADR-149 (master brief Phase 9) — the account team's watch over the work in its projects: each project's
@@ -28,6 +28,12 @@ export interface MonitorTask {
   lastActivityAt: Date; request: { id: string; at: Date; by: string; message: string | null } | null;
 }
 
+/** What the page lists; the counts above it cover everything. */
+const SHOWN = 300;
+/** A ceiling, far above any real agency's open work, so one request cannot read without end. */
+const PROJECT_CAP = 500;
+const OPEN_TASK_CAP = 20_000;
+
 export async function accountMonitor(reader: Reader, opts: { userId?: string; projectId?: string; now?: Date } = {}) {
   const now = opts.now ?? new Date();
   const reach = await reachOf(reader);
@@ -37,92 +43,114 @@ export async function accountMonitor(reader: Reader, opts: { userId?: string; pr
       organizationId: org, deletedAt: null, state: { notIn: ['CLOSED', 'CANCELLED'] }, ...(opts.projectId ? { id: opts.projectId } : {}),
     }),
     select: { id: true, code: true, name: true, state: true, plannedEnd: true, accountOwner: { select: { id: true, fullName: true } } },
-    orderBy: { updatedAt: 'desc' }, take: 300,
+    orderBy: { updatedAt: 'desc' }, take: PROJECT_CAP,
   });
   const projectIds = projects.map((p) => p.id);
   const byUser = opts.userId ? { OR: [{ assigneeId: opts.userId }, { members: { some: { userId: opts.userId } } }] } : {};
-  const tasks = projectIds.length ? await prisma.task.findMany({
-    where: narrowed('task', reach, { organizationId: org, projectId: { in: projectIds }, ...byUser }),
-    select: {
-      id: true, code: true, title: true, state: true, priority: true, dueDate: true, projectId: true, updatedAt: true,
-      assignee: { select: { id: true, fullName: true } },
-    },
-    take: 3000,
-  }) : [];
-  const open = tasks.filter((t) => !CLOSED.has(t.state));
-  const openIds = open.map((t) => t.id);
+  const taskWhere = narrowed('task', reach, { organizationId: org, projectId: { in: projectIds }, ...byUser });
+  const openWhere = { AND: [taskWhere, { state: { notIn: [...CLOSED] } }] };
+
+  // A project's progress is the project's, by the rule of its own page and the projects list (ADR-144), whoever
+  // the page is narrowed to. The open work is read slim — no titles — so every open task is counted.
+  const [progress, slim, requests] = projectIds.length ? await Promise.all([
+    progressOf(org, projectIds),
+    prisma.task.findMany({
+      where: openWhere, select: { id: true, projectId: true, assigneeId: true, state: true, dueDate: true, updatedAt: true }, take: OPEN_TASK_CAP,
+    }),
+    prisma.taskUpdateRequest.findMany({
+      where: { organizationId: org, answeredAt: null, task: { is: openWhere } },
+      select: { id: true, taskId: true, createdAt: true, message: true, requestedBy: { select: { fullName: true } } },
+      orderBy: { createdAt: 'desc' }, take: 2000,
+    }),
+  ]) : [new Map<string, Progress>(), [], []];
+  const openIds = slim.map((t) => t.id);
 
   // When anyone last did anything on each open task: a move or an edit (the audit trail), or a note.
-  const [events, notes, requests] = openIds.length ? await Promise.all([
-    prisma.auditEvent.findMany({
-      where: { organizationId: org, entityType: 'task', entityId: { in: openIds } },
-      select: { entityId: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 3000,
-    }),
-    prisma.comment.findMany({ where: { taskId: { in: openIds } }, select: { taskId: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 3000 }),
-    prisma.taskUpdateRequest.findMany({
-      where: { organizationId: org, taskId: { in: openIds }, answeredAt: null },
-      select: { id: true, taskId: true, createdAt: true, message: true, requestedBy: { select: { fullName: true } } },
-      orderBy: { createdAt: 'desc' }, take: 1000,
-    }),
-  ]) : [[], [], []];
+  const [events, notes] = openIds.length ? await Promise.all([
+    prisma.auditEvent.groupBy({ by: ['entityId'], where: { organizationId: org, entityType: 'task', entityId: { in: openIds } }, _max: { createdAt: true } }),
+    prisma.comment.groupBy({ by: ['taskId'], where: { taskId: { in: openIds } }, _max: { createdAt: true } }),
+  ]) : [[], []];
   const last = new Map<string, Date>();
-  const seen = (id: string | null, at: Date) => { if (id && (!last.has(id) || last.get(id)! < at)) last.set(id, at); };
-  for (const e of events) seen(e.entityId, e.createdAt);
-  for (const n of notes) seen(n.taskId, n.createdAt);
+  const seen = (id: string | null, at: Date | null) => { if (id && at && (!last.has(id) || last.get(id)! < at)) last.set(id, at); };
+  for (const e of events) seen(e.entityId, e._max.createdAt);
+  for (const n of notes) seen(n.taskId, n._max.createdAt);
   const pending = new Map<string, (typeof requests)[number]>();
   for (const r of requests) if (!pending.has(r.taskId)) pending.set(r.taskId, r);
 
-  const projectOf = new Map(projects.map((p) => [p.id, p]));
-  const rows: MonitorTask[] = open.map((t) => {
-    const p = projectOf.get(t.projectId)!;
+  const flags = slim.map((t) => {
     const lastActivityAt = last.get(t.id) ?? t.updatedAt;
-    const r = pending.get(t.id);
     return {
-      id: t.id, code: t.code, title: t.title, state: t.state, priority: t.priority, dueDate: t.dueDate,
-      project: { id: p.id, code: p.code, name: p.name }, assignee: t.assignee,
-      overdue: !!t.dueDate && t.dueDate < now,
-      issue: ISSUE_STATES.has(t.state), waitingReview: REVIEW_STATES.has(t.state),
-      quiet: now.getTime() - lastActivityAt.getTime() > QUIET_DAYS * DAY,
-      lastActivityAt,
-      request: r ? { id: r.id, at: r.createdAt, by: r.requestedBy.fullName, message: r.message } : null,
+      ...t, lastActivityAt,
+      overdue: !!t.dueDate && t.dueDate < now, issue: ISSUE_STATES.has(t.state), waitingReview: REVIEW_STATES.has(t.state),
+      quiet: now.getTime() - lastActivityAt.getTime() > QUIET_DAYS * DAY, request: pending.get(t.id) ?? null,
     };
   });
   // What needs a word first: late, then held up, then quiet, then by deadline.
-  const rank = (t: MonitorTask) => (t.overdue ? 0 : t.issue ? 1 : t.quiet ? 2 : 3);
-  rows.sort((a, b) => rank(a) - rank(b) || (a.dueDate?.getTime() ?? Infinity) - (b.dueDate?.getTime() ?? Infinity));
+  const rank = (t: (typeof flags)[number]) => (t.overdue ? 0 : t.issue ? 1 : t.quiet ? 2 : 3);
+  flags.sort((a, b) => rank(a) - rank(b) || (a.dueDate?.getTime() ?? Infinity) - (b.dueDate?.getTime() ?? Infinity));
 
-  const statesOf = new Map<string, string[]>();
-  for (const t of tasks) statesOf.set(t.projectId, [...(statesOf.get(t.projectId) ?? []), t.state]);
+  // Titles and names only for the rows shown.
+  const shown = flags.slice(0, SHOWN);
+  const details = shown.length ? await prisma.task.findMany({
+    where: { organizationId: org, id: { in: shown.map((t) => t.id) } },
+    select: { id: true, code: true, title: true, priority: true, assignee: { select: { id: true, fullName: true } } },
+    take: SHOWN,
+  }) : [];
+  const detailOf = new Map(details.map((d) => [d.id, d]));
+  const projectOf = new Map(projects.map((p) => [p.id, p]));
+  const rows: MonitorTask[] = shown.flatMap((t) => {
+    const d = detailOf.get(t.id);
+    const p = projectOf.get(t.projectId);
+    if (!d || !p) return [];
+    const r = t.request;
+    return [{
+      id: t.id, code: d.code, title: d.title, state: t.state, priority: d.priority, dueDate: t.dueDate,
+      project: { id: p.id, code: p.code, name: p.name }, assignee: d.assignee,
+      overdue: t.overdue, issue: t.issue, waitingReview: t.waitingReview, quiet: t.quiet, lastActivityAt: t.lastActivityAt,
+      request: r ? { id: r.id, at: r.createdAt, by: r.requestedBy.fullName, message: r.message } : null,
+    }];
+  });
+
+  const openOf = new Map<string, typeof flags>();
+  for (const t of flags) {
+    const list = openOf.get(t.projectId);
+    if (list) list.push(t); else openOf.set(t.projectId, [t]);
+  }
   const projectRows = projects.map((p) => {
-    const mine = rows.filter((t) => t.project.id === p.id);
-    const progress: Progress = progressFrom(statesOf.get(p.id) ?? []);
+    const mine = openOf.get(p.id) ?? [];
     const lastAt = mine.reduce<Date | null>((m, t) => (!m || t.lastActivityAt > m ? t.lastActivityAt : m), null);
     return {
-      id: p.id, code: p.code, name: p.name, state: p.state, plannedEnd: p.plannedEnd, owner: p.accountOwner, progress,
+      id: p.id, code: p.code, name: p.name, state: p.state, plannedEnd: p.plannedEnd, owner: p.accountOwner,
+      progress: progress.get(p.id) ?? { done: 0, total: 0, percent: null },
       open: mine.length, overdue: mine.filter((t) => t.overdue).length, issues: mine.filter((t) => t.issue).length,
       late: !!p.plannedEnd && p.plannedEnd < now, lastActivityAt: lastAt,
     };
   }).filter((p) => !opts.userId || p.open > 0);
 
-  const people = new Map<string, { id: string; fullName: string; open: number; overdue: number; issues: number; quiet: number; waiting: number }>();
-  for (const t of rows) {
-    if (!t.assignee) continue;
-    const e = people.get(t.assignee.id) ?? { ...t.assignee, open: 0, overdue: 0, issues: 0, quiet: 0, waiting: 0 };
+  const tally = new Map<string, { id: string; open: number; overdue: number; issues: number; quiet: number; waiting: number }>();
+  for (const t of flags) {
+    if (!t.assigneeId) continue;
+    const e = tally.get(t.assigneeId) ?? { id: t.assigneeId, open: 0, overdue: 0, issues: 0, quiet: 0, waiting: 0 };
     e.open += 1; if (t.overdue) e.overdue += 1; if (t.issue) e.issues += 1; if (t.quiet) e.quiet += 1; if (t.request) e.waiting += 1;
-    people.set(t.assignee.id, e);
+    tally.set(t.assigneeId, e);
   }
+  const names = tally.size ? await prisma.user.findMany({ where: { organizationId: org, id: { in: [...tally.keys()] } }, select: { id: true, fullName: true }, take: tally.size }) : [];
+  const nameOf = new Map(names.map((u) => [u.id, u.fullName]));
 
   return {
     at: now,
     totals: {
-      projects: projectRows.length, open: rows.length, overdue: rows.filter((t) => t.overdue).length,
-      issues: rows.filter((t) => t.issue).length, waitingReview: rows.filter((t) => t.waitingReview).length,
-      quiet: rows.filter((t) => t.quiet).length, unanswered: rows.filter((t) => t.request).length,
-      unassigned: rows.filter((t) => !t.assignee).length,
+      projects: projectRows.length, open: flags.length, overdue: flags.filter((t) => t.overdue).length,
+      issues: flags.filter((t) => t.issue).length, waitingReview: flags.filter((t) => t.waitingReview).length,
+      quiet: flags.filter((t) => t.quiet).length, unanswered: flags.filter((t) => t.request).length,
+      unassigned: flags.filter((t) => !t.assigneeId).length,
     },
+    /** True only past the ceilings above: the counts then cover the most recently touched projects. */
+    limited: projects.length === PROJECT_CAP || slim.length === OPEN_TASK_CAP,
     projects: projectRows,
-    tasks: rows.slice(0, 300),
-    people: [...people.values()].sort((a, b) => b.overdue - a.overdue || b.issues - a.issues || b.open - a.open),
+    tasks: rows,
+    people: [...tally.values()].map((e) => ({ ...e, fullName: nameOf.get(e.id) ?? '' }))
+      .sort((a, b) => b.overdue - a.overdue || b.issues - a.issues || b.open - a.open),
   };
 }
 

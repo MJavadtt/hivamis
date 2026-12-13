@@ -28,6 +28,11 @@ const TARGETS = {
   forms: { path: '/api/v1/forms/definitions', as: 'account.manager@hiva.local' },
   units: { path: '/api/v1/reports/units', as: 'pmo@hiva.local' },
   dataQuality: { path: '/api/v1/reports/data-quality', as: 'pmo@hiva.local' },
+  // Master brief (ADR-144, 146, 147, 149): the pages it added, read by the one who sees everything.
+  accountMonitor: { path: '/api/v1/account-monitor', as: 'ceo@hiva.local' },
+  projectUpdates: { path: '/api/v1/project-updates?days=30', as: 'ceo@hiva.local' },
+  projectsList: { path: '/api/v1/projects?page=1', as: 'ceo@hiva.local' },
+  tasksFiltered: { path: `/api/v1/tasks?f.state=IN_PROGRESS,BLOCKED,ASSIGNED&f.dueDate.to=2027-12-31&f.title=${encodeURIComponent('طراحی')}&sort=dueDate&page=1`, as: 'ceo@hiva.local' },
   // The most expensive write-side operation: Chromium, landscape, multi-page.
   pdfExecutive: { path: '/api/v1/pdf/executive-report/all', as: 'ceo@hiva.local' },
 };

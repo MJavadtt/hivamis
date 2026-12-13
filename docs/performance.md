@@ -138,6 +138,43 @@ The growth was faster than linear before (×4.7 for ×4 projects) and is about l
 exact money. Past several thousand projects, the next step would be computing month boundaries
 incrementally per project.
 
+## The master brief's pages (2026-12-13)
+
+The pages the master brief added, on the test dataset above (20,003 tasks in 403 projects, 402 of them
+open), read by the chief executive, who sees everything. Production build, `node bench/run.mjs
+--targets=accountMonitor,projectUpdates,projectsList,tasksFiltered,executive --duration=8`, on the
+development laptop:
+
+| Endpoint | conn | p50 | p97.5 | p99 | req/s |
+|---|---:|---:|---:|---:|---:|
+| `/account-monitor` (ADR-149) | 1 | 198ms | 276ms | 276ms | 5 |
+| | 10 | 747ms | 790ms | 822ms | 13 |
+| | 50 | 3,281ms | 3,495ms | 3,495ms | 13 |
+| `/project-updates?days=30` (ADR-147) | 1 | 3ms | 6ms | 9ms | 255 |
+| | 10 | 13ms | 18ms | 20ms | 734 |
+| | 50 | 61ms | 73ms | 78ms | 811 |
+| `/projects?page=1`, with progress (ADR-144) | 1 | 10ms | 16ms | 17ms | 97 |
+| | 10 | 14ms | 18ms | 19ms | 681 |
+| | 50 | 53ms | 106ms | 154ms | 896 |
+| `/tasks` with four filters and a sort (ADR-146) | 1 | 25ms | 29ms | 32ms | 39 |
+| | 10 | 37ms | 59ms | 64ms | 259 |
+| | 50 | 193ms | 237ms | 245ms | 256 |
+| `/reports/executive`, for comparison | 1 | 15ms | 22ms | 24ms | 59 |
+| | 10 | 64ms | 81ms | 93ms | 152 |
+| | 50 | 304ms | 381ms | 401ms | 160 |
+
+Zero non-2xx at every level. The test dataset has no audit trail, so `/project-updates` reads an empty
+window here; its cost on a real trail is the audit index range scan it is built on.
+
+The account monitor is the heaviest by design: it counts every open task the reader can see — 16,002
+here — so its numbers are exact rather than a first batch. The first version read at most 3,000 tasks
+and 300 projects. On this dataset it showed 2,383 open tasks of 16,002, so it was rewritten before this
+measurement: progress is grouped in the database, the open work is read without titles, and titles are
+read only for the 300 rows shown. Of the ~200 ms, about 140 ms is reading those 16,002 slim rows, and
+everything else is under 45 ms. That is a load ten times the organisation's own (28 projects and 4 tasks
+in production on that day). Throughput is 13 a second: with the live refresh limited to one re-read per
+screen every 2 s, about 25 people could keep the page open through a burst of moves.
+
 ## Bottleneck, and what is next
 
 The remaining ceiling on the read endpoints is JSON serialisation, not the database:

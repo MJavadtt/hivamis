@@ -222,6 +222,35 @@ The script demands you type `RESTORE` — it overwrites the target database.
 **Test your restore.** A backup you have never restored is a hypothesis, not a backup. Restore
 into a scratch database quarterly and check `/health/ready` plus a project 360 view.
 
+Between those restores, a backup can be checked without touching anything: that the dump reads, and
+the files archive lists, on the server (read only; nothing is restored):
+
+```bash
+docker compose exec -T db pg_restore --list < backups/hiva-db-….dump | grep -c "TABLE DATA"
+tar -tzf backups/hiva-storage-….tar.gz | wc -l
+```
+
+On 2026-12-13 the backup taken before the ADR-149 upgrade read back 195 tables of data (5.4 MB) and
+208 stored files.
+
+### Records pointing at nothing (master brief Phase 18)
+
+Real foreign keys (306) are kept by the database itself. Notes, clocks, waivers, notices, step-back
+requests, memory and import links name their record by kind and id instead, and a fresh start or an
+old bug could leave one naming a record that is gone. To count them, read only, against any copy,
+production included:
+
+```bash
+pnpm --filter @hiva/api exec tsx scripts/integrity-sql.ts > integrity.sql      # on a development machine
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' < integrity.sql   # on the server
+```
+
+It prints one line per table and kind with orphans (`table|kind|count`), and nothing when there are
+none. A kind the schema does not know is printed as `table|kind|unknown-kind|count`; on a notice that is
+expected, since some notices name a step (e.g. `verify`) rather than a record. On 2026-12-13 production
+printed nothing: 153 notes, 284 notices, 260 clocks, 28 waivers and 1 step-back request, all pointing at
+records that exist.
+
 ## Upgrading
 
 ```bash
