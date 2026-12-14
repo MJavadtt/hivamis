@@ -8,6 +8,7 @@ import { formatDate, localDigits } from '../../lib/format';
 import { PageBody, PageHeader } from '../../components/Shell';
 import { JalaliDateInput } from '../../components/JalaliDateInput';
 import { Button, Card, EmptyState, ErrorBlock, Field, Input, LoadingBlock, Modal, Select, Table, Td, Textarea, Th, Tr, useToast } from '../../components/ui';
+import { AdvancedFilters, useListFilters } from '../../components/ListFilters';
 import { EntitySelect } from '../Forms';
 import { Money } from '../sites/shared';
 import { tr } from '../../i18n';
@@ -28,8 +29,10 @@ function BookingList() {
   const state = params.get('state') ?? '';
   const lineId = params.get('lineId') ?? '';
   const lines = useQuery<Line[]>({ queryKey: ['/metro/lines'], queryFn: () => apiGet('/metro/lines') });
+  // ADR-151: every field of a booking can be filtered on, on the server, beside the quick filters above.
+  const [advanced, setAdvanced] = useListFilters('/metro/bookings');
   const { data, isLoading, error, refetch } = useQuery<{ items: Row[]; total: number }>({
-    queryKey: ['/metro/bookings', state, lineId, q], queryFn: () => apiGet('/metro/bookings', { state: state || undefined, lineId: lineId || undefined, q: q.trim() || undefined, pageSize: 200 }),
+    queryKey: ['/metro/bookings', state, lineId, q, advanced], queryFn: () => apiGet('/metro/bookings', { state: state || undefined, lineId: lineId || undefined, q: q.trim() || undefined, pageSize: 200, ...advanced }),
   });
   const creating = params.get('new') === '1';
   const set = (k: string, v: string) => { const n = new URLSearchParams(params); if (v) n.set(k, v); else n.delete(k); setParams(n, { replace: true }); };
@@ -49,6 +52,7 @@ function BookingList() {
             <option value="">{tr('همهٔ خطوط')}</option>
             {(lines.data ?? []).map((l) => <option key={l.id} value={l.id}>{l.nameFa}</option>)}
           </Select>
+          <AdvancedFilters path="/metro/bookings" values={advanced} onChange={setAdvanced} />
         </div>
         <Card>
           {isLoading ? <LoadingBlock /> : error ? <ErrorBlock error={error} onRetry={() => void refetch()} /> : !data?.items.length ? <EmptyState title={tr('رزروی نیست')} /> : (

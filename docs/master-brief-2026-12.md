@@ -355,9 +355,9 @@ Deploys of this brief, each with its own backup (`backups/hiva-db-<stamp>.dump` 
   - a marketer is added inline only by `admin.settings` holders (ADR-143), by the owner's earlier rule.
 - **Not yet tried on production with a real account**: the PDF and Excel case report (the PDF engine runs
   there; it was tested locally).
-- **Filters (ADR-146)**:
-  - the invoices list, the bookings list and the «کارهای من» queue keep their earlier filters;
-  - there are no custom fields in the system to filter on.
+- **Filters (ADR-146, ADR-151)**: every list now filters on the server, the invoices, meeting-bookings and
+  metro-bookings lists included (ADR-151, 2026-12-14). The «کارهای من» queue gathers several kinds of record,
+  so it keeps its own tabs and search. There are no custom fields in the system to filter on.
 - **A brief can still be sent while incomplete**. Account's approval refuses it until complete. Blocking the
   send is a one-line guard if the owner wants it.
 - **Phase 17 (UX consistency)** was applied to everything built here (shared controls, the same dialogs, no

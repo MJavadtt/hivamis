@@ -4,6 +4,7 @@ import { apiDelete, apiGet, apiPost } from '../lib/api';
 import { useMaybeAuth } from '../lib/auth';
 import { fieldLabel, hasFieldLabel, isMoneyField, isTechnicalField } from '../lib/field-labels';
 import { tr } from '../i18n';
+import { localDigits } from '../lib/format';
 import { AmountInput } from './AmountInput';
 import { JalaliDateInput } from './JalaliDateInput';
 import { choiceLabel } from './QuickCreate';
@@ -292,6 +293,23 @@ function SavedFilters({ path, values, onApply }: { path: string; values: FilterV
       )}
       {mine && <Button size="sm" variant="ghost" onClick={() => void remove()}>{tr('حذف این فیلتر ذخیره‌شده')}</Button>}
       {query && <Button size="sm" variant="secondary" onClick={() => setNaming(true)}>{tr('ذخیرهٔ این فیلتر')}</Button>}
+    </div>
+  );
+}
+
+/**
+ * ADR-151 — the advanced filters for a list with its own page (invoices, metro bookings): the same button
+ * and panel the standard lists have. The caller passes `values` with its list query; the server filters.
+ */
+export function AdvancedFilters({ path, values, onChange }: { path: string; values: FilterValues; onChange: (v: FilterValues) => void }) {
+  const count = activeFilterCount(values);
+  const [open, setOpen] = useState(count > 0);
+  return (
+    <div className="w-full">
+      <Button variant={count ? 'primary' : 'ghost'} size="sm" data-testid="filters-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        {count ? tr('فیلتر پیشرفته ({0})', localDigits(count)) : tr('فیلتر پیشرفته')}
+      </Button>
+      {open && <div className="mt-2 rounded-lg ring-1 ring-edge"><ListFilters path={path} values={values} onChange={onChange} /></div>}
     </div>
   );
 }

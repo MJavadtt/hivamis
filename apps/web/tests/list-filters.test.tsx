@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '../src/components/ui';
-import { ListFilters, activeFilterCount, useListFilters, type FilterValues } from '../src/components/ListFilters';
+import { AdvancedFilters, ListFilters, activeFilterCount, useListFilters, type FilterValues } from '../src/components/ListFilters';
 
 /** Phase 12 (ADR-146): a list's advanced filters — picked here, filtered on the server, kept and saved. */
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -86,5 +86,25 @@ describe('Advanced list filters (ADR-146)', () => {
     fireEvent.click(screen.getByLabelText('برای همهٔ همکاران'));
     fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }));
     await waitFor(() => expect(sent.find((s) => s.method === 'POST')?.body).toEqual({ list: '/leads', name: 'لیدهای تازه', query: 'f.state=NEW', shared: true }));
+  });
+
+  it('gives a list with its own page the same button and panel, opened by itself when filters are set (ADR-151)', async () => {
+    function Own() {
+      const [values, setValues] = useListFilters('/leads');
+      return <AdvancedFilters path="/leads" values={values} onChange={setValues} />;
+    }
+    const wrap = (el: JSX.Element) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ToastProvider>{el}</ToastProvider></QueryClientProvider>);
+    const first = wrap(<Own />);
+    const toggle = screen.getByTestId('filters-toggle');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent).toBe('فیلتر پیشرفته');
+    fireEvent.click(toggle);
+    expect(await screen.findByLabelText('افزودن فیلتر')).toBeTruthy();
+    first.unmount();
+    sessionStorage.setItem('hiva.filters:/leads', JSON.stringify({ 'f.state': 'NEW' }));
+    wrap(<Own />);
+    expect(screen.getByTestId('filters-toggle').getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByTestId('filters-toggle').textContent).toContain('فیلتر پیشرفته (');
+    expect(await screen.findByTestId('filter-state')).toBeTruthy();
   });
 });

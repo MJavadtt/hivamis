@@ -8,6 +8,8 @@ import { prisma } from '../db.js';
 import { narrowed, reachFor } from '../auth/visibility.js';
 import { registerCrud } from '../lib/crud.js';
 import { actorFrom, page, parse } from '../lib/http.js';
+import { filterWhere } from '../lib/filters.js';
+import { registerListFilters } from '../lib/list-filters.js';
 import { AppError, badRequest, notFound } from '../lib/errors.js';
 import { audit } from '../lib/audit.js';
 import { nextCode } from '../lib/codes.js';
@@ -119,14 +121,21 @@ const commercialRoutes: FastifyPluginAsync = async (app) => {
   });
 
   /* ── Invoices ────────────────────────────────────────────────────────── */
+  // ADR-151: the invoices list filters on its own fields, like every other list (ADR-146).
+  const invoiceFilters = registerListFilters(app, {
+    path: 'invoices', model: 'invoice', read: 'finance.read', sortable: ['issueDate', 'dueDate', 'total', 'number', 'createdAt'],
+    base: async (req) => narrowed('invoice', await reachFor(req, actorFrom(req)), { organizationId: actorFrom(req).organizationId }),
+  });
   app.get('/invoices', {
     preHandler: [app.authenticate, app.requirePermissions('finance.read')],
   }, async (req) => {
     const actor = actorFrom(req);
     const q = parse(paginationSchema, req.query);
     const { state, kind, companyId, projectId, sellerId } = req.query as Record<string, string | undefined>;
+    const filters = filterWhere(invoiceFilters.fields, req.query);
     const where = narrowed('invoice', await reachFor(req, actor), {
       organizationId: actor.organizationId,
+      ...(filters.length ? { AND: filters } : {}),
       ...(state ? { state } : {}), ...(kind ? { kind } : {}),
       ...(companyId ? { companyId } : {}), ...(projectId ? { projectId } : {}), ...(sellerId ? { sellerId } : {}),
     });

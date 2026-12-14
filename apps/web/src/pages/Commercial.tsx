@@ -11,6 +11,7 @@ import { ESignCard } from '../components/ESign';
 import { AttachButton, onRecord } from '../components/RecordFiles';
 import { PageBody, PageHeader } from '../components/Shell';
 import { Code, EntityList, WorkflowActions } from '../components/common';
+import { AdvancedFilters, useListFilters } from '../components/ListFilters';
 import { RecordHistory } from '../components/RecordHistory';
 import { StageProgress } from '../components/StageProgress';
 import { PdfButton } from '../components/PdfButton';
@@ -159,8 +160,10 @@ export function Finance() {
   const [editing, setEditing] = useState<string | null>(null);
   const systemAdmin = useSystemAdmin();
   const mayEdit = (i: { state: string }) => systemAdmin || (can('finance.invoice') && i.state === 'DRAFT');
+  // ADR-151: the invoices list filters on its own fields, on the server.
+  const [advanced, setAdvanced] = useListFilters('/invoices');
   const { data: invoices, isLoading, error, refetch } = useQuery<any>({
-    queryKey: ['/invoices'], queryFn: () => apiGet('/invoices', { pageSize: 50 }),
+    queryKey: ['/invoices', advanced], queryFn: () => apiGet('/invoices', { pageSize: 50, ...advanced }),
   });
   const { data: payments } = useQuery<any>({
     queryKey: ['/payments'], queryFn: () => apiGet('/payments', { pageSize: 30 }),
@@ -206,6 +209,7 @@ export function Finance() {
             </div>
 
             <Card title={tr('اسناد مالی')}>
+              <div className="border-b border-ink-100 p-3"><AdvancedFilters path="/invoices" values={advanced} onChange={setAdvanced} /></div>
               {!invoices?.items.length ? <EmptyState title={tr('سندی صادر نشده')} /> : (
                 <Table>
                   <thead className="bg-ink-50/60">

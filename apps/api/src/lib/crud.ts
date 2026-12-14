@@ -6,7 +6,8 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../db.js';
 import { audit } from '../lib/audit.js';
 import { badRequest, notFound } from '../lib/errors.js';
-import { filterFieldsOf, filterWhere, sortableOf, type FilterField } from './filters.js';
+import { filterWhere } from './filters.js';
+import { registerListFilters } from './list-filters.js';
 import { nameIds } from '../audit/names.js';
 import { actorFrom, orderBy, page, parse } from './http.js';
 import { allowedFor } from '../workflow/engine.js';
@@ -62,8 +63,7 @@ export interface CrudOptions<C extends ZodTypeAny, U extends ZodTypeAny> {
   deletePermission?: Permission;
 }
 
-/** ADR-146: every registered list's filters and read permission, by path ("/projects") — for saved filters. */
-export const LIST_FILTERS = new Map<string, { fields: FilterField[]; read: Permission }>();
+export { LIST_FILTERS } from './list-filters.js';
 
 /**
  * Registers the standard list/detail/create/update(/delete) endpoints for a domain entity,
@@ -77,10 +77,6 @@ export function registerCrud<C extends ZodTypeAny, U extends ZodTypeAny>(
   const model = () => (prisma as any)[opts.model];
   // The system administrator edits every part of a record (the owner, 2026-10-30), past what the ordinary edit locks.
   const adminEdit = adminEditSchema(`/${opts.path}`, opts.createSchema);
-  // ADR-146: what this list filters and sorts on, read off its model once.
-  const filterFields = filterFieldsOf(opts.model, opts.filterDeny);
-  const sortable = sortableOf(filterFields, opts.sortable ?? ['createdAt', 'updatedAt']);
-  LIST_FILTERS.set(`/${opts.path}`, { fields: filterFields, read: opts.permissions.read });
   // Every read and write below goes through this. Audit SEC-1: contacts had no organisation column,
   // so nothing scoped them and every organisation saw every other's.
   const tenant: (organizationId: string) => Record<string, unknown> = hasOrganizationColumn(opts.model)
@@ -93,48 +89,11 @@ export function registerCrud<C extends ZodTypeAny, U extends ZodTypeAny>(
   const inReach = async (req: FastifyRequest, where: Record<string, unknown>) =>
     (visible ? narrowed(visible, await reachFor(req, actorFrom(req)), where) : where);
 
-  /** ADR-146: the filters and sort orders this list offers. */
-  app.get(`/${opts.path}/filter-fields`, { preHandler: [app.authenticate, app.requirePermissions(opts.permissions.read)] },
-    async () => ({
-      fields: filterFields.map(({ via, ...f }) => ({ ...f, ...(via ? { via: via.column } : {}) })),
-      sortable,
-    }));
-
-  /**
-   * ADR-146: the choices for a pick-from-list filter — only values the reader's own rows of this list hold,
-   * named as people read them. A filter never shows a client, person or project the list would not.
-   */
-  app.get(`/${opts.path}/filter-options`, { preHandler: [app.authenticate, app.requirePermissions(opts.permissions.read)] },
-    async (req) => {
-      const actor = actorFrom(req);
-      const { field: key, q, ids } = req.query as { field?: string; q?: string; ids?: string };
-      const field = filterFields.find((f) => f.key === key && (f.kind === 'ref' || f.kind === 'enum'));
-      if (!field) throw badRequest('FILTER_UNKNOWN', 'این فهرست با این فیلتر جستجو نمی‌شود.', { field: key });
-      const where = await inReach(req, { ...(opts.softDelete ? { deletedAt: null } : {}), ...tenant(actor.organizationId) });
-      const column = field.via?.column ?? field.key;
-      const groups: Record<string, unknown>[] = await model().groupBy({
-        by: [column], where: field.nullable || field.via ? { AND: [where, { NOT: { [column]: null } }] } : where,
-        orderBy: { [column]: 'asc' }, take: 2000,
-      });
-      let values = groups.map((g) => g[column]).filter((v) => v != null).map(String);
-      if (field.via) {
-        const people = await prisma.user.findMany({
-          where: { id: { in: values }, organizationId: actor.organizationId, departmentId: { not: null } },
-          select: { departmentId: true }, distinct: ['departmentId'], take: 2000,
-        });
-        values = people.map((p) => p.departmentId!);
-      }
-      if (field.kind === 'enum') return { field: key, options: values.map((value) => ({ value })) };
-      const names = await nameIds(actor.organizationId, values);
-      const needle = q?.trim().toLowerCase();
-      const wanted = new Set((ids ?? '').split(',').filter(Boolean));
-      const options = values.filter((v) => names[v])
-        .map((value) => ({ value, label: names[value]! }))
-        .filter((o) => !needle || wanted.has(o.value) || o.label.toLowerCase().includes(needle))
-        .sort((a, b) => a.label.localeCompare(b.label, 'fa'))
-        .slice(0, 200);
-      return { field: key, options };
-    });
+  // ADR-146: what this list filters and sorts on, read off its model once, and its two filter endpoints.
+  const { fields: filterFields, sortable } = registerListFilters(app, {
+    path: opts.path, model: opts.model, read: opts.permissions.read, deny: opts.filterDeny, sortable: opts.sortable,
+    base: (req) => inReach(req, { ...(opts.softDelete ? { deletedAt: null } : {}), ...tenant(actorFrom(req).organizationId) }),
+  });
 
   app.get(`/${opts.path}`, { preHandler: [app.authenticate, app.requirePermissions(opts.permissions.read)] },
     async (req) => {

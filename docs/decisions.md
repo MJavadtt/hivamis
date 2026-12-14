@@ -4778,3 +4778,32 @@ Tests:
   - the steps show from and to states;
   - another person's history is refused, and an unknown section is a 400.
 - the web test `my-history`: the counts, the masked row, the steps filter.
+
+## ADR-151 — The invoices, meeting-bookings and metro-bookings lists filter like every other list
+
+**Context.** ADR-146 gave every list registered through `registerCrud` server-side filters on its own fields,
+saved filters included. Three lists have routes of their own and kept only their earlier filters: invoices
+(`/invoices`), meeting bookings (`/bookings`) and metro bookings (`/metro/bookings`). The master brief's report
+named this as remaining work.
+
+**Decision.**
+- The two filter endpoints move out of `registerCrud` into `registerListFilters` (`src/lib/list-filters.ts`),
+  with `LIST_FILTERS`. `registerCrud` uses it unchanged; a list with its own route calls it with its model, its
+  read permission and the rows the reader may see (`base`), and adds `filterWhere(fields, req.query)` to its own
+  `where`.
+- The rows a filter choice is drawn from are the list's own:
+  - **invoices**: the organisation's, narrowed to the reader's reach (ADR-127), under `finance.read`;
+  - **meeting bookings**: what the reader may see (`visibleWhere`), under `meeting.book`;
+  - **metro bookings**: the organisation's, under `metro.read`.
+- Every earlier quick filter (state, kind, client, line, dates) stays, and the new filters are added to it
+  with AND. A filter narrows what a reader sees; it never widens it. Saved filters work on all three, because
+  the lists are in `LIST_FILTERS`.
+- **On screen.** The meeting bookings page uses the shared list, so its «فیلتر پیشرفته» button appears by
+  itself. The finance page's invoices card and the metro bookings page get `AdvancedFilters`: the same button
+  and panel as every other list.
+- **Field names.** Invoice and metro fields were given names (number, issue date, subtotal, tax, total, paid,
+  client name, start and end dates, amount). A field without a name is not offered. Total, subtotal and amount
+  are shown grouped as money.
+
+**Consequences.** Every list in the system now filters on the server. The «کارهای من» queue gathers several
+kinds of record in one list, so it has no single model to filter by; its own tabs and search stay as they are.

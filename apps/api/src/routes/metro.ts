@@ -8,6 +8,8 @@ import {
   type MetroBookingState, type MetroSpaceKind,
 } from '@hiva/contracts';
 import { prisma, type Tx } from '../db.js';
+import { filterWhere } from '../lib/filters.js';
+import { registerListFilters } from '../lib/list-filters.js';
 import { actorFrom, parse } from '../lib/http.js';
 import { audit } from '../lib/audit.js';
 import { AppError, badRequest, conflict, notFound } from '../lib/errors.js';
@@ -348,11 +350,18 @@ const metroRoutes: FastifyPluginAsync = async (app) => {
     };
   }
 
+  // ADR-151: metro bookings filter on their own fields, like every other list (ADR-146).
+  const metroFilters = registerListFilters(app, {
+    path: 'metro/bookings', model: 'metroBooking', read: 'metro.read',
+    base: (req) => ({ organizationId: actorFrom(req).organizationId }),
+  });
   app.get('/metro/bookings', read, async (req) => {
     const actor = actorFrom(req);
     const q = parse(listQuery, req.query);
+    const filters = filterWhere(metroFilters.fields, req.query);
     const where = {
       organizationId: actor.organizationId,
+      ...(filters.length ? { AND: filters } : {}),
       ...(q.state ? { state: q.state } : {}),
       ...(q.lineId ? { items: { some: { space: { wagon: { train: { lineId: q.lineId } } } } } } : {}),
       ...(q.from ? { endDate: { gte: day(q.from) } } : {}), ...(q.to ? { startDate: { lte: day(q.to) } } : {}),

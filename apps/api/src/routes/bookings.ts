@@ -6,6 +6,8 @@ import {
 } from '@hiva/contracts';
 import { prisma } from '../db.js';
 import { isSystemAdmin } from '../auth/grants.js';
+import { filterWhere } from '../lib/filters.js';
+import { registerListFilters } from '../lib/list-filters.js';
 import { actorFrom, page, parse } from '../lib/http.js';
 import { AppError, badRequest, notFound } from '../lib/errors.js';
 import { audit } from '../lib/audit.js';
@@ -198,6 +200,11 @@ const bookingRoutes: FastifyPluginAsync = async (app) => {
 
   /* ── bookings ────────────────────────────────────────────────────────── */
 
+  // ADR-151: the bookings list filters on its own fields, inside what the reader may see (ADR-146).
+  const bookingFilters = registerListFilters(app, {
+    path: 'bookings', model: 'booking', read: 'meeting.book', deny: ['meetingId'],
+    base: (req) => visibleWhere(viewer(actorFrom(req))) as Record<string, unknown>,
+  });
   app.get('/bookings', book, async (req) => {
     const actor = actorFrom(req);
     const q = parse(listSchema, req.query);
@@ -210,7 +217,7 @@ const bookingRoutes: FastifyPluginAsync = async (app) => {
         ? { approverId: { in: [actor.id, ...(standInFor ? [standInFor] : [])] }, state: 'PENDING_APPROVAL' }
         : {};
     const where = {
-      AND: [visibleWhere(v), scope],
+      AND: [visibleWhere(v), scope, ...filterWhere(bookingFilters.fields, req.query)],
       ...(q.state ? { state: q.state } : {}),
       ...(q.from || q.to ? { startsAt: { ...(q.from ? { gte: q.from } : {}), ...(q.to ? { lt: q.to } : {}) } } : {}),
       ...(q.q ? { OR: [{ title: { contains: q.q, mode: 'insensitive' as const } }, { code: { contains: q.q, mode: 'insensitive' as const } }] } : {}),

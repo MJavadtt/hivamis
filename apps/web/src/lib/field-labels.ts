@@ -91,6 +91,11 @@ const L: Record<string, readonly [string, string]> = {
   withheld: ['بخش‌های حذف‌شده', 'Withheld parts'], records: ['رکوردها', 'Records'], counts: ['شمارش', 'Counts'], fields: ['فیلدها', 'Fields'],
   failures: ['خطاها', 'Failures'], cleared: ['پاک‌شده', 'Cleared'], kept: ['نگه‌داشته', 'Kept'], removed: ['برداشته', 'Removed'],
   bound: ['متصل', 'Bound'], policy: ['سیاست', 'Policy'], rules: ['قواعد', 'Rules'],
+  // Invoices and metro bookings (ADR-151: their lists filter on these)
+  number: ['شماره', 'Number'], contractId: ['قرارداد', 'Contract'], sellerId: ['فروشنده', 'Seller'], issueDate: ['تاریخ صدور', 'Issue date'],
+  subtotal: ['جمع پیش از مالیات', 'Subtotal'], taxPercent: ['درصد مالیات', 'Tax percent'], taxAmount: ['مالیات', 'Tax'], total: ['مبلغ کل', 'Total'],
+  paidAmount: ['دریافتی', 'Paid'], clientName: ['نام مشتری', 'Client name'], startDate: ['تاریخ شروع', 'Start date'], endDate: ['تاریخ پایان', 'End date'],
+  amount: ['مبلغ', 'Amount'],
 };
 
 /** Plumbing, not information: never shown to an ordinary reader. */
@@ -109,4 +114,4 @@ export function fieldLabel(key: string): string {
 
 /** Amounts, shown grouped. */
 export const isMoneyField = (key: string) =>
-  /(Value|Amount|Price|Cost|Budget|Revenue)$/.test(key) || ['budget', 'salePrice', 'totalCost', 'hourlyCost'].includes(key);
+  /(Value|Amount|Price|Cost|Budget|Revenue)$/.test(key) || ['budget', 'salePrice', 'totalCost', 'hourlyCost', 'total', 'subtotal', 'amount'].includes(key);
