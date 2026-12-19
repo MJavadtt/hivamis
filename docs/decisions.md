@@ -4993,3 +4993,31 @@ Tested for real against a local database copy, with a stand-in for `docker`:
 - nothing was left behind in any case.
 
 Test: `036-tenancy` (dry run).
+
+## ADR-159 — The API's own database role, not a superuser
+
+**Context.** The API connected to Postgres as the image's bootstrap role, which is a superuser (audit V12). No
+injection path is known, but a superuser can, among other things, run programs on the database server
+(`COPY … TO PROGRAM`).
+
+**Decision.** `infrastructure/hivamis db-role --yes` makes the change:
+- **Order.** A backup first.
+- **The role.** It makes `hiva_app`: LOGIN, but NOSUPERUSER, NOCREATEDB, NOCREATEROLE, NOREPLICATION and
+  NOBYPASSRLS. The password is 24 random bytes in hex, written to `.env`.
+- **Ownership.** It makes `hiva_app` the owner of the database, the `public` schema and every table, view,
+  sequence, enum and function in it. Objects belonging to extensions stay where they are.
+- **Restart.** It restarts the API. The compose file now uses `POSTGRES_APP_USER` when set, and falls back to the
+  bootstrap role otherwise.
+- **After a restore.** `restore` gives the restored objects back to the API's role.
+- **Backups.** These still connect as the bootstrap role, unchanged.
+- **Rollback.** Empty `POSTGRES_APP_USER` in `.env`, then `docker compose up -d api`. The bootstrap superuser can
+  still reach everything, so going back needs no ownership change.
+
+Tested on a local copy of the test database:
+- all 177 tables moved to `hiva_app`;
+- two pending migrations then ran **as** `hiva_app`, creating tables it owns;
+- the API started as `hiva_app`, and sign-in, reads and a write all worked;
+- `COPY … TO PROGRAM` was refused ("permission denied");
+- the test database and role were removed afterwards.
+
+Test: `036-tenancy` (dry run). On the server it runs only with the owner's go-ahead, as part of a deployment.

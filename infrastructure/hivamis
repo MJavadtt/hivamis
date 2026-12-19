@@ -18,6 +18,8 @@
 #   infrastructure/hivamis reset --keep-people --admin EMAIL [--yes]   a fresh start that keeps every colleague: clients,
 #                                  projects and all they made deleted, people, suppliers, referrers and history kept
 #   infrastructure/hivamis restore --db FILE.dump [--storage FILE.tar.gz] --yes
+#   infrastructure/hivamis db-role [--yes]      the API's own database role, not a superuser, made owner of every table;
+#                                  a backup first (ADR-159). Back: empty POSTGRES_APP_USER, docker compose up -d api
 #   infrastructure/hivamis upgrade [--pull] [--no-backup]
 #   infrastructure/hivamis tenant list | create … | update …     (the API's own commands)
 #   infrastructure/hivamis import-mizito --mizito FILE [--sheet FILE] [--extra FILE] --as EMAIL [--commit]
@@ -648,6 +650,63 @@ cmd_backup_verify() {
   say "✓ $(basename "$file") restores: ${took}s for the database (the restore time to plan on)"
 }
 
+# Every object of the application's schema owned by the API's own role (ADR-159). Run by db-role, and after a
+# restore, whose objects come back owned by the role that restored them.
+db_role_own() {
+  local user="$1" db="$2" app="$3" pass="$4" sql
+  case "$app" in *[!a-z0-9_]*|[0-9]*|'') die "POSTGRES_APP_USER must be lower-case letters, digits and _" ;; esac
+  case "$pass" in *[!a-zA-Z0-9]*|'') die "POSTGRES_APP_PASSWORD must be letters and digits only" ;; esac
+  [ "$app" != "$user" ] || die "POSTGRES_APP_USER must differ from POSTGRES_USER"
+  sql="$(mktemp "${TMPDIR:-/tmp}/hivamis-role.XXXXXX")"
+  # The file names the password: readable by its owner only, and gone however this ends.
+  chmod 600 "$sql"; trap 'rm -f "'"$sql"'"' EXIT
+  cat > "$sql" <<SQL
+\set ON_ERROR_STOP on
+SELECT CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$app')
+  THEN 'ALTER ROLE $app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD ''$pass'''
+  ELSE 'CREATE ROLE $app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD ''$pass''' END \gexec
+ALTER DATABASE "$db" OWNER TO $app;
+ALTER SCHEMA public OWNER TO $app;
+SELECT format('ALTER TABLE public.%I OWNER TO $app', c.relname) FROM pg_class c
+  WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r','p') \gexec
+SELECT format('ALTER %s public.%I OWNER TO $app', CASE c.relkind WHEN 'v' THEN 'VIEW' WHEN 'm' THEN 'MATERIALIZED VIEW' ELSE 'SEQUENCE' END, c.relname)
+  FROM pg_class c
+  WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v','m','S')
+    AND pg_get_userbyid(c.relowner) <> '$app'
+    AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = c.oid AND d.deptype IN ('a','i','e')) \gexec
+SELECT format('ALTER TYPE public.%I OWNER TO $app', t.typname) FROM pg_type t
+  WHERE t.typnamespace = 'public'::regnamespace AND t.typtype IN ('e','d')
+    AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = t.oid AND d.deptype = 'e') \gexec
+SELECT format('ALTER FUNCTION %s OWNER TO $app', p.oid::regprocedure) FROM pg_proc p
+  WHERE p.pronamespace = 'public'::regnamespace
+    AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e') \gexec
+SELECT count(*) AS "tables not yet the API's" FROM pg_tables WHERE schemaname = 'public' AND tableowner <> '$app';
+SQL
+  compose_from "$sql" exec -T db psql -q -U "$user" -d "$db"
+  rm -f "$sql"; trap - EXIT
+}
+
+cmd_db_role() {
+  local yes=0 user db app pass
+  [ "${1:-}" = --yes ] && yes=1
+  user="$(env_get POSTGRES_USER)"; user="${user:-hiva}"
+  db="$(env_get POSTGRES_DB)"; db="${db:-hiva_os}"
+  app="$(env_get POSTGRES_APP_USER)"; app="${app:-hiva_app}"
+  [ "$yes" = 1 ] || die "db-role gives every table to the role $app and restarts the API, a backup first — add --yes to go ahead"
+  say "→ a backup first"
+  cmd_backup
+  pass="$(env_get POSTGRES_APP_PASSWORD)"
+  [ -n "$pass" ] || pass="$(openssl rand -hex 24)"
+  say "→ the role $app: no superuser, owner of the application's tables"
+  db_role_own "$user" "$db" "$app" "$pass"
+  env_set POSTGRES_APP_USER "$app"
+  env_set POSTGRES_APP_PASSWORD "$pass"
+  say "→ the API reconnects as $app"
+  compose up -d api
+  wait_healthy
+  say "✓ the API runs as $app. Back: empty POSTGRES_APP_USER in $ENV_FILE, then docker compose up -d api"
+}
+
 cmd_restore() {
   local dump="" storage="" yes=0 user db
   while [ $# -gt 0 ]; do
@@ -681,6 +740,10 @@ cmd_restore() {
   if [ -n "$storage" ]; then
     say "→ restoring uploaded files"
     compose_from "$storage" run --rm --no-deps -T api sh -c 'rm -rf /app/storage/* && tar -xzf - -C /app'
+  fi
+  if [ -n "$(env_get POSTGRES_APP_USER)" ]; then
+    say "→ the restored tables back to $(env_get POSTGRES_APP_USER)"
+    db_role_own "$user" "$db" "$(env_get POSTGRES_APP_USER)" "$(env_get POSTGRES_APP_PASSWORD)"
   fi
   say "→ starting the application"
   compose up -d
@@ -823,10 +886,11 @@ case "${1:-help}" in
   reset) shift; cmd_reset "$@" ;;
   backup) shift; cmd_backup ;;
   backup-verify) shift; cmd_backup_verify "$@" ;;
+  db-role) shift; cmd_db_role "$@" ;;
   restore) shift; cmd_restore "$@" ;;
   upgrade) shift; cmd_upgrade "$@" ;;
   tenant) shift; cmd_tenant "$@" ;;
   import-mizito) shift; cmd_import_mizito "$@" ;;
   passwords) shift; cmd_passwords "$@" ;;
-  *) sed -n '2,37p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '2,39p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
 esac

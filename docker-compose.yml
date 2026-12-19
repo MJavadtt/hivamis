@@ -92,7 +92,9 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-hiva}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-hiva_os}?schema=public
+      # The API's own role once `infrastructure/hivamis db-role` has made it (ADR-159): owner of the tables, not a
+      # superuser. Until then, and when emptied to go back, the database's bootstrap role as before.
+      DATABASE_URL: postgresql://${POSTGRES_APP_USER:-${POSTGRES_USER:-hiva}}:${POSTGRES_APP_PASSWORD:-${POSTGRES_PASSWORD}}@db:5432/${POSTGRES_DB:-hiva_os}?schema=public
       NODE_ENV: production
       PORT: '4000'
       LOG_LEVEL: ${LOG_LEVEL:-info}

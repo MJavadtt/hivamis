@@ -248,4 +248,22 @@ describe('The operator’s tools', () => {
     expect(plain.stdout).not.toContain('gpg');
     expect(plain.stderr).toContain('not sealed');
   }, 60_000);
+
+  it('moves the API to a database role of its own, not a superuser, only when told to and after a backup (ADR-159)', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'hivamis-'));
+    writeFileSync(path.join(dir, '.env'), 'POSTGRES_USER=hiva\nPOSTGRES_DB=hiva_os\nPOSTGRES_PASSWORD=x\n');
+    const env = { ...process.env, HIVAMIS_DRY_RUN: '1', HIVAMIS_ENV_FILE: path.join(dir, '.env'), HIVAMIS_BACKUP_DIR: path.join(dir, 'b') };
+    const script = path.join(ROOT, 'infrastructure/hivamis');
+    const unconfirmed = await run('bash', [script, 'db-role'], { env }).catch((e) => e);
+    expect(unconfirmed.code).toBe(1);
+    expect(unconfirmed.stderr).toContain('--yes');
+    const out = (await run('bash', [script, 'db-role', '--yes'], { env })).stdout;
+    // A way back before anything changes, then the role, then the API reconnects.
+    expect(out.indexOf('pg_dump')).toBeLessThan(out.indexOf('psql -q -U hiva -d hiva_os'));
+    expect(out.indexOf('psql -q -U hiva -d hiva_os')).toBeLessThan(out.indexOf('up -d api'));
+    expect(out).toMatch(/sed -i\.bak -e s\|\^POSTGRES_APP_USER=|echo POSTGRES_APP_USER|POSTGRES_APP_USER=hiva_app/);
+    // The compose file falls back to the bootstrap role while no API role is set: going back is emptying it.
+    const compose = readFileSync(path.join(ROOT, 'docker-compose.yml'), 'utf8');
+    expect(compose).toContain('postgresql://${POSTGRES_APP_USER:-${POSTGRES_USER:-hiva}}:${POSTGRES_APP_PASSWORD:-${POSTGRES_PASSWORD}}@db:5432/');
+  }, 60_000);
 });

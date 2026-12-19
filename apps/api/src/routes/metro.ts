@@ -411,7 +411,7 @@ const metroRoutes: FastifyPluginAsync = async (app) => {
     const start = day(input.startDate), end = day(input.endDate);
     const booking = await prisma.$transaction(async (tx) => {
       // Two bookings of one space, made at the same moment, wait for each other here.
-      await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext('metro:${actor.organizationId}'))`);
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'metro:' + actor.organizationId}))`;
       const spaces = await assertFree(tx, actor.organizationId, input.items, start, end);
       const price = new Map(spaces.map((s) => [s.id, num(s.monthlyPrice)]));
       const suggested = metroSuggestedAmount(input.items.map((i) => ({ quantity: i.quantity, monthlyPrice: price.get(i.spaceId)! })), input.startDate, input.endDate);
@@ -441,7 +441,7 @@ const metroRoutes: FastifyPluginAsync = async (app) => {
     if (endS < startS) throw badRequest('BAD_PERIOD', 'پایان رزرو پیش از آغاز آن است.');
     const items = input.items ?? before.items.map((i) => ({ spaceId: i.spaceId, quantity: i.quantity }));
     await prisma.$transaction(async (tx) => {
-      await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext('metro:${actor.organizationId}'))`);
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'metro:' + actor.organizationId}))`;
       const holding = METRO_HOLDING_STATES.includes(before.state as MetroBookingState);
       const spaces = holding ? await assertFree(tx, actor.organizationId, items, day(startS), day(endS), id) : null;
       if (input.items) {
@@ -474,7 +474,7 @@ const metroRoutes: FastifyPluginAsync = async (app) => {
     await prisma.$transaction(async (tx) => {
       // Coming back to holding the spaces, they must still be free.
       if (!METRO_HOLDING_STATES.includes(from) && METRO_HOLDING_STATES.includes(to)) {
-        await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext('metro:${actor.organizationId}'))`);
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'metro:' + actor.organizationId}))`;
         await assertFree(tx, actor.organizationId, b.items.map((i) => ({ spaceId: i.spaceId, quantity: i.quantity })), b.startDate, b.endDate, id);
       }
       await tx.metroBooking.update({ where: { id }, data: { state: to } });
