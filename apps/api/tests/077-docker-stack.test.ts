@@ -91,4 +91,12 @@ describe('The stack as the server builds it (owner’s server report, 2026-10-28
     expect(runtime).toMatch(/apt-get install[\s\S]*\bopenssl\b/);
     expect(read('.env.docker.example')).toMatch(/^NPM_REGISTRY=https:\/\/registry\.npmjs\.org\/$/m);
   });
+
+  // 2026-12-19: the French guide was read by the web app but not copied into its image, so the build failed on the server.
+  it('copies into the web image every document the web app reads at build time', () => {
+    const wanted = [...read('apps/web/src/lib/help.ts').matchAll(/docs\/([\w.-]+\.md)\?raw/g)].map((m) => m[1]);
+    expect(wanted.length).toBeGreaterThan(2);
+    const copy = read('infrastructure/docker/Dockerfile.web').match(/^COPY (docs\/.*) docs\/$/m)?.[1] ?? '';
+    for (const f of wanted) expect(copy.split(/\s+/), f).toContain(`docs/${f}`);
+  });
 });

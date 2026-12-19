@@ -18,7 +18,7 @@ RUN pnpm install --frozen-lockfile
 COPY packages/contracts packages/contracts
 COPY apps/web apps/web
 # The in-app help is the user guide itself, read at build time (src/lib/help.ts).
-COPY docs/user-guide.md docs/user-guide.fa.md docs/
+COPY docs/user-guide.md docs/user-guide.fa.md docs/user-guide.fr.md docs/
 RUN pnpm --filter @hiva/contracts build && pnpm --filter @hiva/web build
 
 FROM nginx:1.27-alpine AS runtime
