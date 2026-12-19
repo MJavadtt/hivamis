@@ -260,7 +260,7 @@ describe('The operator’s tools', () => {
     const out = (await run('bash', [script, 'db-role', '--yes'], { env })).stdout;
     // A way back before anything changes, then the role, then the API reconnects.
     expect(out.indexOf('pg_dump')).toBeLessThan(out.indexOf('psql -q -U hiva -d hiva_os'));
-    expect(out.indexOf('psql -q -U hiva -d hiva_os')).toBeLessThan(out.indexOf('up -d api'));
+    expect(out.indexOf('psql -q -U hiva -d hiva_os')).toBeLessThan(out.indexOf('up -d --force-recreate api'));
     expect(out).toMatch(/sed -i\.bak -e s\|\^POSTGRES_APP_USER=|echo POSTGRES_APP_USER|POSTGRES_APP_USER=hiva_app/);
     // The compose file falls back to the bootstrap role while no API role is set: going back is emptying it.
     const compose = readFileSync(path.join(ROOT, 'docker-compose.yml'), 'utf8');

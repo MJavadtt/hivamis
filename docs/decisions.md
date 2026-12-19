@@ -5021,3 +5021,13 @@ Tested on a local copy of the test database:
 - the test database and role were removed afterwards.
 
 Test: `036-tenancy` (dry run). On the server it runs only with the owner's go-ahead, as part of a deployment.
+
+**Run on the server 2026-12-19, at the owner's yes.** The first run covered only `public`. The job queue keeps its
+tables in its own schema, `pgboss`, so pg-boss had no rights there and background jobs stopped from 10:48 to
+10:58 UTC.
+- **Fix.** Every application schema is now covered. The script was tested on a copy of the server's data with
+  jobs on: 6 jobs created, no errors.
+- **A second problem.** The second run did not recreate the API, because its settings were unchanged, so the
+  queue stayed down until a restart. `db-role` now uses `--force-recreate`.
+- **After the restart.** No permission errors; 12 jobs in the first two minutes (normal is about 7 a minute).
+  Every object in both schemas belongs to `hiva_app`. The administrator's fingerprint is unchanged.

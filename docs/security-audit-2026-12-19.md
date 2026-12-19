@@ -21,7 +21,10 @@ report's commit.
 - the API sees each visitor's real address (`TRUST_PROXY=1`), so the shield judges visitors one by one;
 - nginx no longer names its version; the containers run with `no-new-privileges` and process limits.
 
-`db-role` (ADR-159) has **not** been run on the server: it waits for the owner's go-ahead.
+`db-role` (ADR-159) was then run on the server at the owner's yes (backups `hiva-db-20261219-104809.dump`
+and `…-105312.dump` taken first). The API now connects as `hiva_app`: not a superuser, owner of every object.
+The first run missed the job queue's own schema, which stopped background jobs for about ten minutes
+(10:48–10:58 UTC). This was found, fixed and verified the same hour; see ADR-159.
 
 ---
 
@@ -60,7 +63,7 @@ report's commit.
 | V9 | DAST: email addresses in staff-directory responses | LOW | By design; triaged as false positive with the reason (§5) |
 | V10 | The HawkScan API key was pasted into a chat | MEDIUM | Owner: revoke and replace it in StackHawk |
 | V11 | The old server still runs the older code and dependencies | MEDIUM | Owner: stop it after the switch-over (it is kept running by the owner's decision) |
-| V12 | The API connects to Postgres as the image's bootstrap role, which is a superuser: an injection, were one found, would have the database server's full power | MEDIUM | Fixed in code (ADR-159): `hivamis db-role` — tested on a copy; runs on the server with the owner's go-ahead |
+| V12 | The API connects to Postgres as the image's bootstrap role, which is a superuser: an injection, were one found, would have the database server's full power | MEDIUM | Fixed and deployed (ADR-159): the API runs as `hiva_app` on the server |
 
 No CRITICAL finding: no way was found to read or change data without signing in, or across organisations.
 
@@ -264,7 +267,6 @@ There is no automatic account lock-out, so an attacker cannot lock a colleague o
 | The old server runs older code and dependencies | MEDIUM | stop it after the switch-over |
 | The HawkScan key was exposed in a chat | MEDIUM | revoke it in StackHawk and issue a new one |
 | zod 3 advisory | LOW (bounded) | move to zod 4 as its own project |
-| The API's database role is a superuser (V12) until `db-role` runs on the server | MEDIUM | the owner's go-ahead to run it at the next deployment (a backup comes first; undo: one setting) |
 | No volumetric DDoS protection | LOW now (not on the internet); HIGH once published | ISP or scrubbing service in front of the public address |
 | Chromium for PDFs runs with `--no-sandbox` inside the unprivileged container | LOW | it renders only the system's own pages; a separate sandboxed renderer is possible later |
 | The shield remembers scores per API process | INFORMATIONAL | correct for the single API instance; with several, share the state |

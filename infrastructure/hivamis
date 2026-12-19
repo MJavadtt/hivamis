@@ -707,7 +707,8 @@ cmd_db_role() {
   env_set POSTGRES_APP_USER "$app"
   env_set POSTGRES_APP_PASSWORD "$pass"
   say "→ the API reconnects as $app"
-  compose up -d api
+  # Recreated even when its settings did not change (a second run): its job queue reads its rights at start-up.
+  compose up -d --force-recreate api
   wait_healthy
   say "✓ the API runs as $app. Back: empty POSTGRES_APP_USER in $ENV_FILE, then docker compose up -d api"
 }
