@@ -217,4 +217,35 @@ describe('The operator’s tools', () => {
     expect(upgrade.indexOf('pg_dump')).toBeLessThan(upgrade.indexOf('build'));
     expect(upgrade).toContain('node dist/cli.js status');
   }, 60_000);
+
+  it('seals backups when a key file is set, lists their SHA-256, and checks a backup by restoring it beside the live database (security mission 2026-12-19)', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'hivamis-'));
+    writeFileSync(path.join(dir, 'key'), 'not-a-real-passphrase\n', { mode: 0o600 });
+    writeFileSync(path.join(dir, '.env'), `POSTGRES_USER=hiva\nPOSTGRES_DB=hiva_os\nBACKUP_KEY_FILE=${path.join(dir, 'key')}\n`);
+    const env = { ...process.env, HIVAMIS_DRY_RUN: '1', HIVAMIS_ENV_FILE: path.join(dir, '.env'), HIVAMIS_BACKUP_DIR: path.join(dir, 'b') };
+    const script = path.join(ROOT, 'infrastructure/hivamis');
+    const backup = await run('bash', [script, 'backup'], { env });
+    expect(backup.stdout).toMatch(/gpg .*--passphrase-file .*key --symmetric --cipher-algo AES256 -o .*hiva-db-\d{8}-\d{6}\.dump\.gpg .*\.dump/);
+    // No plain copy stays once sealed.
+    expect(backup.stdout).toMatch(/rm -f .*hiva-db-\d{8}-\d{6}\.dump\n/);
+    expect(backup.stdout).toMatch(/sha256sum hiva-db-\S+\.dump\.gpg hiva-storage-\S+\.tar\.gz\.gpg > .*hiva-sums-/);
+    expect(backup.stderr).not.toContain('not sealed');
+
+    const verify = await run('bash', [script, 'backup-verify', path.join(dir, 'b', 'hiva-db-20261219-120000.dump.gpg')], { env });
+    const out = verify.stdout;
+    // Opening runs inside $(…), whose output is the opened file's name: what it does is told on stderr.
+    expect(verify.stderr).toMatch(/gpg .*--decrypt .*hiva-db-20261219-120000\.dump\.gpg/);
+    expect(out).toContain('CREATE DATABASE hiva_verify');
+    expect(out).toMatch(/pg_restore --no-owner --no-acl --exit-on-error -U hiva -d hiva_verify </);
+    // The live database is never the target, and the scratch one is dropped.
+    expect(out).not.toMatch(/pg_restore[^\n]*-d hiva_os/);
+    expect(out).toContain('DROP DATABASE IF EXISTS hiva_verify');
+    expect(verify.stderr).toContain('restores:');
+
+    // Without a key: as before, and said.
+    writeFileSync(path.join(dir, '.env'), 'POSTGRES_USER=hiva\nPOSTGRES_DB=hiva_os\n');
+    const plain = await run('bash', [script, 'backup'], { env });
+    expect(plain.stdout).not.toContain('gpg');
+    expect(plain.stderr).toContain('not sealed');
+  }, 60_000);
 });

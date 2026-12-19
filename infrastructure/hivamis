@@ -9,7 +9,10 @@
 #                                  choose again for this machine (GPU or not, its memory) and switch to it
 #   infrastructure/hivamis remote [HOST | off]       the way in from outside the office: HTTPS for HOST on
 #                                  ports 80 and 443, a certificate fetched and renewed by itself (ADR-129)
-#   infrastructure/hivamis backup
+#   infrastructure/hivamis backup              the database and the uploaded files; sealed with AES-256 (gpg) when
+#                                  BACKUP_KEY_FILE is set, with a SHA-256 list beside them (security mission 2026-12-19)
+#   infrastructure/hivamis backup-verify [FILE] the newest backup (or FILE) restored into a scratch database beside the
+#                                  live one, compared with it, and dropped — a backup known to restore, and how long it took
 #   infrastructure/hivamis reset --admin EMAIL [--slug SLUG] [--yes]   a clean start: every person and record but
 #                                  that system administrator, the history kept; a backup first, a new password asked
 #   infrastructure/hivamis reset --keep-people --admin EMAIL [--yes]   a fresh start that keeps every colleague: clients,
@@ -27,6 +30,8 @@
 #
 # HIVAMIS_ENV_FILE    the settings file (default: .env beside docker-compose.yml)
 # HIVAMIS_BACKUP_DIR  where backups go (default: ./backups); RETENTION_DAYS (default 30)
+# BACKUP_KEY_FILE     (in the settings file, or the environment) a file holding the backup passphrase, readable by
+#                     its owner only; kept a copy of somewhere other than this machine, or the backups cannot be opened
 # HIVAMIS_DRY_RUN=1   print every command instead of running it
 # HIVAMIS_MEMORY_GB, HIVAMIS_GPU=0|1   what the model is chosen for, when detection should not decide
 # HIVAMIS_OS_RELEASE  the os-release file prereqs reads (default /etc/os-release)
@@ -532,19 +537,115 @@ cmd_remote() {
   say "  3. then the certificate arrives by itself; to watch: docker compose logs -f proxy"
 }
 
+backup_key() { local k; k="${BACKUP_KEY_FILE:-$(env_get BACKUP_KEY_FILE)}"; printf '%s' "$k"; }
+
+# Sealed with the passphrase in the key file: AES-256, with gpg's integrity check, so a changed file fails to open.
+seal_file() {
+  local f="$1" key="$2"
+  run gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-file "$key" --symmetric --cipher-algo AES256 -o "$f.gpg" "$f"
+  run rm -f "$f"
+}
+# Writes the plain file a sealed one holds (an unsealed one is used as it is) and prints its name.
+open_file() {
+  local f="$1" key out
+  case "$f" in
+    *.gpg)
+      key="$(backup_key)"
+      [ -n "$key" ] || die "$f is sealed: set BACKUP_KEY_FILE to the file with its passphrase"
+      out="${f%.gpg}.open-$$"
+      # Its own output to stderr: what this prints is the file's name, taken by the caller.
+      # `set -e` does not reach inside $(…), where this runs: a failure is said and ends the command itself.
+      if ! run gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-file "$key" -o "$out" --decrypt "$f" >&2; then
+        rm -f "$out"; die "$f does not open: a wrong passphrase, or the file was changed — do not rely on it"
+      fi
+      printf '%s' "$out" ;;
+    *) printf '%s' "$f" ;;
+  esac
+}
+
 cmd_backup() {
-  local stamp user db
+  local stamp user db key f
   stamp="$(date +%Y%m%d-%H%M%S)"
   user="$(env_get POSTGRES_USER)"; user="${user:-hiva}"
   db="$(env_get POSTGRES_DB)"; db="${db:-hiva_os}"
+  key="$(backup_key)"
+  if [ -n "$key" ] && [ "$DRY" != 1 ]; then
+    [ -r "$key" ] || die "BACKUP_KEY_FILE $key cannot be read"
+    command -v gpg >/dev/null || die "gpg is needed to seal backups (apt-get install gnupg)"
+  fi
+  umask 077
   run mkdir -p "$BACKUP_DIR"
   say "→ dumping the database"
   compose_to "$BACKUP_DIR/hiva-db-$stamp.dump" exec -T db pg_dump --format=custom --no-owner --no-acl -U "$user" "$db"
   say "→ archiving uploaded files"
   compose_to "$BACKUP_DIR/hiva-storage-$stamp.tar.gz" exec -T api tar -czf - -C /app storage
+  local files=("hiva-db-$stamp.dump" "hiva-storage-$stamp.tar.gz")
+  if [ -n "$key" ]; then
+    say "→ sealing them (AES-256)"
+    for f in "${files[@]}"; do seal_file "$BACKUP_DIR/$f" "$key"; done
+    files=("${files[@]/%/.gpg}")
+  fi
+  if [ "$DRY" = 1 ]; then printf '+ sha256sum %s > %s\n' "${files[*]}" "$BACKUP_DIR/hiva-sums-$stamp.sha256"
+  else (cd "$BACKUP_DIR" && sha256sum "${files[@]}" > "hiva-sums-$stamp.sha256"); fi
   say "→ pruning backups older than $RETENTION_DAYS days"
   run find "$BACKUP_DIR" -name 'hiva-*' -type f -mtime "+$RETENTION_DAYS" -delete
-  say "✓ backup: $BACKUP_DIR/hiva-db-$stamp.dump and hiva-storage-$stamp.tar.gz"
+  say "✓ backup: $BACKUP_DIR/${files[0]} and ${files[1]}$([ -z "$key" ] && echo ' — not sealed: set BACKUP_KEY_FILE')"
+}
+
+verify_cleanup() {
+  case "${VERIFY_PLAIN:-}" in *.open-*) rm -f "$VERIFY_PLAIN" ;; esac
+  VERIFY_PLAIN=""
+  if [ -n "${VERIFY_DB:-}" ]; then
+    set -- $VERIFY_DB; VERIFY_DB=""
+    compose exec -T db psql -q -U "$1" -d "$2" -c 'DROP DATABASE IF EXISTS hiva_verify' || true
+  fi
+}
+
+# A backup is only known good once it has been restored: into a scratch database beside the live one, which
+# is never touched; counted against it; dropped. The time it took is the restore time to plan on.
+cmd_backup_verify() {
+  local file="${1:-}" user db plain storage started took sums
+  user="$(env_get POSTGRES_USER)"; user="${user:-hiva}"
+  db="$(env_get POSTGRES_DB)"; db="${db:-hiva_os}"
+  if [ -z "$file" ]; then
+    file="$(ls -1t "$BACKUP_DIR"/hiva-db-*.dump "$BACKUP_DIR"/hiva-db-*.dump.gpg 2>/dev/null | head -1 || true)"
+    [ -n "$file" ] || { [ "$DRY" = 1 ] && file="$BACKUP_DIR/hiva-db-LATEST.dump"; } || die "no backup in $BACKUP_DIR"
+  fi
+  [ "$DRY" = 1 ] || [ -f "$file" ] || die "no such file: $file"
+  sums="$(dirname "$file")/hiva-sums-$(basename "$file" | sed -E 's/^hiva-db-([0-9]{8}-[0-9]{6}).*/\1/').sha256"
+  if [ -f "$sums" ]; then
+    say "→ checking the SHA-256 list"
+    (cd "$(dirname "$file")" && sha256sum --quiet -c "$(basename "$sums")") || die "a file does not match its SHA-256: do not rely on this backup"
+  fi
+  umask 077
+  started="$(date +%s)"
+  VERIFY_PLAIN=""; VERIFY_DB=""
+  # However it ends — done, refused or failed — no opened copy and no scratch database is left behind.
+  trap verify_cleanup EXIT
+  plain="$(open_file "$file")"; VERIFY_PLAIN="$plain"
+  VERIFY_DB="$user $db"
+  say "→ restoring $(basename "$file") into a scratch database (hiva_verify); $db is not touched"
+  compose exec -T db psql -q -v ON_ERROR_STOP=1 -U "$user" -d "$db" -c 'DROP DATABASE IF EXISTS hiva_verify' -c 'CREATE DATABASE hiva_verify'
+  compose_from "$plain" exec -T db pg_restore --no-owner --no-acl --exit-on-error -U "$user" -d hiva_verify
+  took=$(( $(date +%s) - started ))
+  if [ "$DRY" != 1 ]; then
+    local q="select (select count(*) from information_schema.tables where table_schema='public'), (select count(*) from users), (select count(*) from audit_events)"
+    local got live
+    got="$(docker compose --project-directory "$ROOT" --env-file "$ENV_FILE" exec -T db psql -tAq -U "$user" -d hiva_verify -c "$q")"
+    live="$(docker compose --project-directory "$ROOT" --env-file "$ENV_FILE" exec -T db psql -tAq -U "$user" -d "$db" -c "$q")"
+    say "  restored: tables|people|audit rows = $got   (live now: $live)"
+    [ "${got%%|*}" = "${live%%|*}" ] || say "  ! the table count differs from the live database — a backup from before an upgrade, or a broken one"
+  fi
+  verify_cleanup; trap - EXIT
+  storage="$(printf '%s' "$file" | sed -E 's/hiva-db-/hiva-storage-/; s/\.dump(\.gpg)?$/.tar.gz\1/')"
+  if [ -f "$storage" ] || [ "$DRY" = 1 ]; then
+    say "→ reading the files archive through"
+    local sp; sp="$(open_file "$storage")"
+    VERIFY_PLAIN="$sp"; trap verify_cleanup EXIT
+    run tar -tzf "$sp" > /dev/null || die "the files archive does not read through"
+    verify_cleanup; trap - EXIT
+  fi
+  say "✓ $(basename "$file") restores: ${took}s for the database (the restore time to plan on)"
 }
 
 cmd_restore() {
@@ -563,6 +664,16 @@ cmd_restore() {
   [ "$yes" = 1 ] || die "restore replaces the database$([ -n "$storage" ] && echo ' and the uploaded files') — add --yes to go ahead"
   user="$(env_get POSTGRES_USER)"; user="${user:-hiva}"
   db="$(env_get POSTGRES_DB)"; db="${db:-hiva_os}"
+  umask 077
+  # Both opened before anything stops, so a wrong passphrase refuses here with the application still running.
+  # The opened copies are named in globals: an EXIT trap runs after this function's locals are gone.
+  local named="$dump"
+  RESTORE_OPENED=""
+  trap 'for f in $RESTORE_OPENED; do rm -f "$f"; done' EXIT
+  dump="$(open_file "$dump")"; case "$dump" in *.open-*) RESTORE_OPENED="$dump" ;; esac
+  if [ -n "$storage" ]; then
+    storage="$(open_file "$storage")"; case "$storage" in *.open-*) RESTORE_OPENED="$RESTORE_OPENED $storage" ;; esac
+  fi
   say "→ stopping the application (the database stays up)"
   compose stop web api
   say "→ restoring the database"
@@ -574,7 +685,7 @@ cmd_restore() {
   say "→ starting the application"
   compose up -d
   wait_healthy
-  say "✓ restored from $dump"
+  say "✓ restored from $named"
 }
 
 # Settings a newer version reads that this installation's file predates — added with the example's
@@ -711,10 +822,11 @@ case "${1:-help}" in
   remote) shift; cmd_remote "$@" ;;
   reset) shift; cmd_reset "$@" ;;
   backup) shift; cmd_backup ;;
+  backup-verify) shift; cmd_backup_verify "$@" ;;
   restore) shift; cmd_restore "$@" ;;
   upgrade) shift; cmd_upgrade "$@" ;;
   tenant) shift; cmd_tenant "$@" ;;
   import-mizito) shift; cmd_import_mizito "$@" ;;
   passwords) shift; cmd_passwords "$@" ;;
-  *) sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '2,37p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
 esac

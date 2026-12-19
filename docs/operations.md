@@ -1347,3 +1347,39 @@ Security mission 2026-12-19 (ADR-155 to ADR-157). Settings in `.env`:
   database is never needed.
 - **Two-step sign-in.** Each person turns it on from «صفحهٔ من». Someone who lost both their phone and their
   recovery codes asks an administrator: user editor → «ورود دومرحله‌ای» → turn off, with a reason.
+
+## Backups: sealed, checked, scheduled
+
+1. **A passphrase file**, once, on the server. Keep a copy of it somewhere else (a password manager): without it
+   no backup can be opened.
+   `openssl rand -base64 48 > ~/.hivamis-backup-key && chmod 600 ~/.hivamis-backup-key`
+   Then, in `.env`: `BACKUP_KEY_FILE=/home/<user>/.hivamis-backup-key`
+2. **Check one:** `infrastructure/hivamis backup && infrastructure/hivamis backup-verify`. The live database is
+   not touched; a scratch copy is made and dropped. It needs about the database's size in free disk while it runs.
+3. **Schedule.** `crontab -e` as the user that runs Docker:
+   `30 2 * * * cd ~/CRM_H && infrastructure/hivamis backup >> ~/hivamis-backup.log 2>&1`
+   `30 3 * * 0 cd ~/CRM_H && infrastructure/hivamis backup-verify >> ~/hivamis-backup.log 2>&1`
+   To undo: `crontab -e` and delete the two lines.
+4. **A copy off the machine.** Backups on the same disk do not survive the disk. Copy `backups/` regularly to
+   another machine, e.g. from the Mac:
+   `rsync -a darwin@192.168.11.2:CRM_H/backups/ ~/hivamis-backups/`
+   They are sealed, so the copy reveals nothing without the passphrase.
+
+With a nightly backup, up to a day of work can be lost (RPO 24 h). The restore time is what `backup-verify`
+reports, plus the application's start-up.
+
+## Server hardening (the owner's steps, with sudo)
+
+Each step keeps the way in by SSH key, which is checked first. Run them from a session that stays open until the
+check after the step succeeds.
+
+| Step | Commands | Check from the Mac | Undo |
+|---|---|---|---|
+| Firewall: SSH and the app from the office network only | `sudo ufw allow from 192.168.11.0/24 to any port 22 proto tcp`<br>`sudo ufw allow from 192.168.11.0/24 to any port 8080 proto tcp`<br>`sudo ufw enable` | `ssh darwin@192.168.11.2 true` and the app in a browser | `sudo ufw disable` |
+| SSH by key only (a key already works) | `echo 'PasswordAuthentication no' \| sudo tee /etc/ssh/sshd_config.d/60-hivamis.conf && sudo sshd -t && sudo systemctl reload ssh` | a **new** `ssh darwin@192.168.11.2 true` | `sudo rm /etc/ssh/sshd_config.d/60-hivamis.conf && sudo systemctl reload ssh` |
+| fail2ban for SSH | `sudo apt-get install -y fail2ban && sudo systemctl enable --now fail2ban` | `sudo fail2ban-client status sshd` | `sudo systemctl disable --now fail2ban` |
+
+- **Docker and ufw.** Ports Docker publishes bypass ufw's rules. Only 8080 is published, and the shield and
+  nginx limits apply to it. To listen on the office address only, set `WEB_PORT=192.168.11.2:8080` in `.env`
+  and run `docker compose up -d web`. To undo, set `WEB_PORT=8080` and run the same command.
+- **Remote access over HTTPS (ports 80/443)** needs `sudo ufw allow 80,443/tcp` as well.

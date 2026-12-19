@@ -4963,3 +4963,33 @@ Telegram) ends in `issueSession`.
   a day without a phone. That is the owner's call, once their own account has it on.
 
 Tests: `112-mfa`; web `mfa`.
+
+## ADR-158 — Sealed backups, and a backup known to restore
+
+**Context.** On the server, backups existed only from upgrades: unencrypted, on the same disk, never restored to
+check them, and with no schedule.
+
+**Decision.**
+- **Sealing.** `infrastructure/hivamis backup` seals both files with AES-256 (gpg symmetric, with its integrity
+  check) when `BACKUP_KEY_FILE` names a passphrase file. The plain copy is removed. A `hiva-sums-*.sha256` list
+  sits beside the files, and backups are written with `umask 077`.
+- **`backup-verify [FILE]`.**
+  - Checks the SHA-256 list and opens the files.
+  - Restores the database into a scratch database, `hiva_verify`, beside the live one. The live one is never
+    the target.
+  - Compares tables, people and audit rows with the live database, reads the files archive through, and drops
+    the scratch database.
+  - Reports how long the restore took, which is the restore time to plan on.
+  - A wrong passphrase or a changed file refuses. Nothing opened, and no scratch database, is left behind.
+- **`restore`.** Takes sealed files too. It opens them before stopping anything, so a wrong passphrase leaves the
+  application running.
+- **The schedule.** Installing a schedule is the owner's step: a crontab line on the server, see
+  docs/operations.md. The same goes for an off-machine copy; nothing is sent anywhere by this code.
+
+Tested for real against a local database copy, with a stand-in for `docker`:
+- sealed backup → verify: 177 tables, 19 people and 1,539 audit rows matched; restore took 1 s;
+- a changed byte, and a wrong key, were both refused;
+- a sealed restore brought the 19 people back;
+- nothing was left behind in any case.
+
+Test: `036-tenancy` (dry run).
