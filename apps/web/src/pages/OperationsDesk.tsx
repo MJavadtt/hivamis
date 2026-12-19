@@ -8,7 +8,7 @@ import { PageBody, PageHeader } from '../components/Shell';
 import { WorkflowActions } from '../components/common';
 import { ReturnNote, StagePill } from '../components/WorkCard';
 import { EmptyState, LoadingBlock } from '../components/ui';
-import { isEnglish, tr } from '../i18n';
+import { tr, pair } from '../i18n';
 import { nextFor } from './AccountJourney';
 
 /**
@@ -27,7 +27,7 @@ interface ProposalRow { id: string; code: string; title: string; state: string; 
 
 const unitName = (code: string) => {
   const l = DEPARTMENT_LABELS[code as DepartmentCode];
-  return l ? (isEnglish() ? l.en : l.fa) : code;
+  return l ? pair(l) : code;
 };
 const ORDER_STATES = ['SUBMITTED', 'CLARIFICATION_REQUESTED', 'ISSUED', 'PENDING_ACCEPTANCE', 'ACCEPTED', 'IN_PROGRESS'] as const;
 const PROPOSAL_STATES = ['DRAFT', 'AWAITING_UNIT_OUTPUTS', 'INTEGRATION', 'PRICING', 'UNIT_APPROVAL', 'FINAL_QC', 'APPROVED'] as const;

@@ -12,6 +12,16 @@
 
 export type Catalogue = Readonly<Record<string, string>>;
 
+/** ADR-154 — the languages of the system. Persian is the source; each other one has a catalogue of its own. */
+export const LOCALES = ['fa', 'en', 'fr'] as const;
+export type Locale = (typeof LOCALES)[number];
+/** Each language in its own words: how it is offered to someone who reads only that one. */
+export const LOCALE_NAMES: Record<Locale, string> = { fa: 'فارسی', en: 'English', fr: 'Français' };
+/** How dates, numbers and amounts are written in it. */
+export const LOCALE_TAGS: Record<Locale, string> = { fa: 'fa-IR', en: 'en-GB', fr: 'fr-FR' };
+export const isLocale = (v: unknown): v is Locale => typeof v === 'string' && (LOCALES as readonly string[]).includes(v);
+export const localeDir = (l: Locale): 'rtl' | 'ltr' => (l === 'fa' ? 'rtl' : 'ltr');
+
 const PERSIAN = /[؀-ۿ]/;
 const PERSIAN_DIGITS = /[۰-۹٠-٩]/g;
 const HAS_PERSIAN_DIGIT = /[۰-۹٠-٩]/;
@@ -33,11 +43,32 @@ export function latinDigits(s: string): string {
     .replace(/−/g, '-');
 }
 
+/**
+ * A number as French writes it: «۱۲٬۵۰۰٫۷۵» → «12 500,75», thousands apart by a narrow no-break space. A point
+ * between Latin digits stays: it may be a version or an address, not a decimal.
+ */
+export function frenchDigits(s: string): string {
+  return latinDigits(s.replace(/٫/g, '\u0001')).replace(/(?<=\d),(?=\d{3}(?!\d))/g, '\u202f').replace(/\u0001/g, ',').replace(/(?<=\d)\s?%/g, '\u202f%');
+}
+const digitsFor = (locale: Locale) => (locale === 'fr' ? frenchDigits : latinDigits);
+
 /** How composed labels are joined, and how the English joins them. */
 const SEPARATORS: [string, string][] = [[' — ', ' — '], [' · ', ' · '], ['، ', ', '], [' / ', ' / '], [' ← ', ' → ']];
 
-const fill = (template: string, args: readonly string[]) =>
-  template.replace(/\{(\d+)\}/g, (m, i: string) => (Number(i) < args.length ? args[Number(i)]! : m));
+/** Whether this many takes the singular: one in English; none, one and a fraction under two in French. */
+function singular(value: string, locale: Locale): boolean {
+  const n = Math.abs(Number(latinDigits(value).replace(/[\s\u202f\u00a0]/g, '').replace(/,(?=\d{3}(?!\d))/g, '').replace(',', '.')));
+  return Number.isFinite(n) && value.trim() !== '' && (locale === 'fr' ? n < 2 : n === 1);
+}
+
+/**
+ * Puts the values in. «{0} {0|tâche|tâches}» chooses the word by the number: the first form for a singular,
+ * the second for the rest.
+ */
+const fillFor = (locale: Locale) => (template: string, args: readonly string[]) =>
+  template
+    .replace(/\{(\d+)\|([^|}]*)\|([^}]*)\}/g, (_m, i: string, one: string, many: string) => (singular(args[Number(i)] ?? '', locale) ? one : many))
+    .replace(/\{(\d+)\}/g, (m, i: string) => (Number(i) < args.length ? args[Number(i)]! : m));
 
 interface Pattern {
   re: RegExp; english: string; order: number[]; weight: number;
@@ -75,9 +106,16 @@ export interface Translator {
   translate(text: string): string;
   /** One value going into a sentence: translated if Persian, Latin digits if a number. */
   value(v: unknown): string;
+  /** A template with its values put in, by this language's rules. */
+  fill(template: string, args: readonly string[]): string;
 }
 
-export function createTranslator(...catalogues: Catalogue[]): Translator {
+/** A translator into English from these catalogues, the first that knows a text winning. */
+export const createTranslator = (...catalogues: Catalogue[]): Translator => createTranslatorFor('en', ...catalogues);
+
+export function createTranslatorFor(locale: Locale, ...catalogues: Catalogue[]): Translator {
+  const digits = digitsFor(locale);
+  const fill = fillFor(locale);
   const table = new Map<string, string>();
   for (const c of catalogues) for (const [k, v] of Object.entries(c)) if (!table.has(k)) table.set(k, v);
   let patterns: Pattern[] | null = null;
@@ -105,7 +143,7 @@ export function createTranslator(...catalogues: Catalogue[]): Translator {
       const inner = translate(trimmed, depth);
       if (inner !== trimmed) return text.replace(trimmed, inner);
     }
-    if (NUMERIC.test(text)) return latinDigits(text);
+    if (NUMERIC.test(text)) return digits(text);
     if (depth > 3) return text;
     const cached = cache.get(text);
     if (cached !== undefined) return cached;
@@ -147,11 +185,11 @@ export function createTranslator(...catalogues: Catalogue[]): Translator {
     if (out === text && /\s/.test(text.trim())) {
       const words = text.trim().split(/\s+/);
       if (words.length <= 4 && words.some((w) => NUMERIC.test(w)) && words.every((w) => table.has(w) || NUMERIC.test(w))) {
-        out = text.replace(text.trim(), words.map((w) => table.get(w) ?? latinDigits(w)).join(' '));
+        out = text.replace(text.trim(), words.map((w) => table.get(w) ?? digits(w)).join(' '));
       }
     }
     // Unmatched, but its only Persian is digits (a code, a date): the digits at least.
-    if (out === text && !PERSIAN.test(text.replace(PERSIAN_DIGITS, ''))) out = latinDigits(text);
+    if (out === text && !PERSIAN.test(text.replace(PERSIAN_DIGITS, ''))) out = digits(text);
     if (cache.size > 5000) cache.clear();
     cache.set(text, out);
     return out;
@@ -161,6 +199,7 @@ export function createTranslator(...catalogues: Catalogue[]): Translator {
     exact: (fa) => table.get(fa),
     translate: (text) => translate(text),
     value: (v) => (v === null || v === undefined ? '' : translate(String(v))),
+    fill,
   };
 }
 
@@ -168,5 +207,5 @@ export function createTranslator(...catalogues: Catalogue[]): Translator {
 export function translateTemplate(t: Translator, fa: string, args: readonly unknown[]): string {
   const english = t.exact(fa);
   const values = args.map((a) => t.value(a));
-  return fill(english ?? fa, values);
+  return t.fill(english ?? fa, values);
 }

@@ -1,5 +1,5 @@
 import { GUIDE, type GuideSection, type GuideText, type Permission } from '@hiva/contracts';
-import { isEnglish } from '../i18n';
+import { locale, pair, type Locale } from '../i18n';
 
 /**
  * The guide on the page (Hivamis task 8): which sections a person may open, the words in their
@@ -7,8 +7,8 @@ import { isEnglish } from '../i18n';
  * bar), play a section's tour — and asks the assistant a question for it.
  */
 
-export const gt = (text: GuideText): string => text[isEnglish() ? 'en' : 'fa'];
-export const guideLocale = (): 'fa' | 'en' => (isEnglish() ? 'en' : 'fa');
+export const gt = (text: GuideText): string => pair(text);
+export const guideLocale = (): Locale => locale();
 
 export function sectionsFor(can: (p: Permission) => boolean, canAny: (...p: Permission[]) => boolean): GuideSection[] {
   return GUIDE.filter((s) => (!s.permission || can(s.permission)) && (!s.anyOf || canAny(...s.anyOf)));

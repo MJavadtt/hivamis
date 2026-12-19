@@ -2,7 +2,8 @@ import type { FastifyPluginAsync } from 'fastify';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { mkdir, unlink } from 'node:fs/promises';
 import path from 'node:path';
-import { GUIDE } from '@hiva/contracts';
+import { GUIDE, isLocale } from '@hiva/contracts';
+import { translate } from '../lib/i18n.js';
 import { prisma } from '../db.js';
 import { env } from '../env.js';
 import { actorFrom } from '../lib/http.js';
@@ -65,9 +66,9 @@ const guideRoutes: FastifyPluginAsync = async (app) => {
     const sectionId = q.sectionId ?? '';
     const locale = q.locale ?? '';
     if (!SECTIONS.has(sectionId)) throw badRequest('UNKNOWN_SECTION', 'این بخش در راهنما نیست.');
-    if (locale !== 'fa' && locale !== 'en') throw badRequest('BAD_LOCALE', 'زبان ویدیو باید فارسی یا انگلیسی باشد.');
+    if (!isLocale(locale)) throw badRequest('BAD_LOCALE', 'زبان ویدیو باید فارسی، انگلیسی یا فرانسوی باشد.');
     const section = GUIDE.find((s) => s.id === sectionId)!;
-    const title = (q.title ?? '').trim().slice(0, 120) || section.title[locale];
+    const title = (q.title ?? '').trim().slice(0, 120) || translate(section.title.fa, locale);
 
     await assertDiskFor(Number(req.headers['content-length']) || 0);
     const file = await (req as any).file({ limits: { fileSize: Infinity } });

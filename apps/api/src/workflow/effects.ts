@@ -134,6 +134,7 @@ export const EFFECTS: Record<string, (c: EffectContext) => Promise<Record<string
   },
   // The question and its answer are the moves' reasons, kept in the task's history with who and when.
   'task.request_clarification': async () => ({}),
+  'task.decline': async () => ({}),
   'task.clarify': async () => ({}),
   'task.accept': async () => ({ acceptedAt: new Date() }),
   'task.block': async ({ reason }) => ({ blockReason: reason ?? null }),

@@ -117,7 +117,7 @@ function WorkOrderSheet({ item, onDone, onClose }: { item: WorkItem; onDone: (me
   };
 
   return (
-    <Sheet title={item.title} onClose={onClose} footer={
+    <Sheet title={trx(item.title)} onClose={onClose} footer={
       asking ? (
         <div className="space-y-2">
           <Field label={tr('چه چیزی مبهم است؟')} required hint={tr('مهلت پذیرش تا پاسخ اکانت متوقف می‌شود.')}>
@@ -193,7 +193,7 @@ function FormSheet({ item, onDone, onClose }: { item: WorkItem; onDone: (message
   const entries = Object.entries(data?.data ?? {}).filter(([, v]) => v !== null && v !== '' && !(Array.isArray(v) && v.length === 0));
 
   return (
-    <Sheet title={item.title} onClose={onClose} footer={
+    <Sheet title={trx(item.title)} onClose={onClose} footer={
       <div className="space-y-2">
         <Textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={tr('توضیح تصمیم — برای رد یا بازگشت الزامی')} aria-label={tr('توضیح تصمیم')} />
         <div className="grid grid-cols-3 gap-2">
@@ -292,7 +292,7 @@ function QcSheet({ item, onDone, onClose }: { item: WorkItem; onDone: (message: 
   const unchecked = CHECKS.filter((c) => !checks[c.key]).length;
 
   return (
-    <Sheet title={item.title} onClose={onClose} footer={
+    <Sheet title={trx(item.title)} onClose={onClose} footer={
       recorded ? (
         <div className="grid grid-cols-2 gap-2">
           <Button variant="ghost" onClick={() => onDone(tr('QC واحد {0} ثبت شد؛ عکس‌ها نرسیدند.', item.code))}>{tr('بستن بدون عکس')}</Button>
@@ -576,7 +576,7 @@ export default function Mobile() {
                   className={cx('w-full rounded-xl bg-surface p-3 text-start ring-1 ring-ink-200 active:bg-ink-50', i.sla?.state === 'BREACHED' && 'ring-rose-300')}>
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-ink-800">{i.title}</p>
+                      <p className="truncate text-sm font-medium text-ink-800">{trx(i.title)}</p>
                       <p className="mt-0.5 truncate text-xs text-ink-500"><span dir="ltr">{i.code}</span>{i.projectName ? ` · ${i.projectName}` : ''}</p>
                     </div>
                     <SlaPill sla={i.sla} />

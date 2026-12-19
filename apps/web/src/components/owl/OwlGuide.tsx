@@ -9,7 +9,7 @@ import { useDismissable } from '../../hooks/useDismissable';
 import { Button, cx, Modal, useToast } from '../ui';
 import { HelpDrawer } from '../HelpDrawer';
 import { formatNumber, localDigits } from '../../lib/format';
-import { tr } from '../../i18n';
+import { LOCALES, LOCALE_NAMES, tr, trx, type Locale } from '../../i18n';
 import { Owl, OwlSvg } from './Owl';
 import type { OwlMood } from './mood';
 import { drawnAt, flightPath, hover, type Flight, type Point } from './flight';
@@ -34,7 +34,7 @@ const memory: { at: Point | null; entranceAt?: number } = { at: null };
 const arrived = () => { try { return sessionStorage.getItem(ARRIVED_KEY) === '1'; } catch { return true; } };
 const stillPreferred = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-interface Video { id: string; sectionId: string; locale: 'fa' | 'en'; title: string; sizeBytes: number; createdAt: string }
+interface Video { id: string; sectionId: string; locale: Locale; title: string; sizeBytes: number; createdAt: string }
 interface Tour { section: GuideSection; index: number; playing: boolean; done: boolean }
 interface Rect { top: number; left: number; width: number; height: number }
 
@@ -424,7 +424,7 @@ function GuidePanel({ section, bottom, hidden, onHide, onClose, onTour, onManual
   useEffect(() => { onLayer(!!video); return () => onLayer(false); }, [video, onLayer]);
   const allowed = useMemo(() => sectionsFor(can as never, canAny as never), [can, canAny]);
   const allowedIds = useMemo(() => new Set(allowed.map((s) => s.id)), [allowed]);
-  const answers = useMemo(() => (q.trim().length < 2 ? [] : searchGuide(q, guideLocale(), 8).filter((m) => allowedIds.has(m.section.id)).slice(0, 5)), [q, allowedIds]);
+  const answers = useMemo(() => (q.trim().length < 2 ? [] : searchGuide(q, guideLocale(), 8, trx).filter((m) => allowedIds.has(m.section.id)).slice(0, 5)), [q, allowedIds]);
   const { data: videos } = useQuery<Video[]>({ queryKey: ['/guide/videos'], queryFn: () => apiGet('/guide/videos'), staleTime: 300_000 });
   const mine = section && videos?.filter((v) => v.sectionId === section.id).sort((a) => (a.locale === guideLocale() ? -1 : 1))[0];
   const seconds = section ? Math.round(section.steps.reduce((n, st) => n + stepDuration(gt(st.body)), 0) / 1000) : 0;
@@ -450,7 +450,7 @@ function GuidePanel({ section, bottom, hidden, onHide, onClose, onTour, onManual
                 ▶ {tr('نمایش گام‌به‌گام')}
                 <span className="ms-1 text-[12.5px] opacity-80">{tr('{0} گام · حدود {1} ثانیه', localDigits(section.steps.length), localDigits(seconds))}</span>
               </Button>
-              {mine && <Button size="sm" variant="secondary" onClick={() => setVideo(mine)}>{tr('ویدیوی این بخش')}{mine.locale !== guideLocale() && <span className="ms-1 text-[12.5px] opacity-70">({mine.locale === 'fa' ? 'فارسی' : 'English'})</span>}</Button>}
+              {mine && <Button size="sm" variant="secondary" onClick={() => setVideo(mine)}>{tr('ویدیوی این بخش')}{mine.locale !== guideLocale() && <span className="ms-1 text-[12.5px] opacity-70">({LOCALE_NAMES[mine.locale]})</span>}</Button>}
             </div>
             <ol className="space-y-1">
               {section.steps.map((st, i) => (
@@ -539,12 +539,12 @@ function VideoAdmin({ section, videos }: { section: GuideSection; videos: Video[
   const qc = useQueryClient();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
-  const upload = async (locale: 'fa' | 'en', file: File) => {
+  const upload = async (locale: Locale, file: File) => {
     setBusy(locale);
     try {
       const form = new FormData();
       form.append('file', file);
-      await apiUpload(`/guide/videos?sectionId=${section.id}&locale=${locale}&title=${encodeURIComponent(section.title[locale])}`, form);
+      await apiUpload(`/guide/videos?sectionId=${section.id}&locale=${locale}&title=${encodeURIComponent(locale === guideLocale() ? gt(section.title) : section.title[locale === 'fa' ? 'fa' : 'en'])}`, form);
       await qc.invalidateQueries({ queryKey: ['/guide/videos'] });
       toast(tr('ویدیو گذاشته شد.'));
     } catch (e) {
@@ -557,18 +557,18 @@ function VideoAdmin({ section, videos }: { section: GuideSection; videos: Video[
     <div className="rounded-lg bg-ink-50 p-3 ring-1 ring-inset ring-ink-200" data-testid="video-admin">
       <p className="text-xs font-medium text-ink-700">{tr('ویدیوی این بخش (مدیر سیستم)')}</p>
       <p className="mt-0.5 text-[12.5px] leading-5 text-ink-500">{tr('یک فیلم ضبط‌شده از صفحه برای هر زبان — MP4 یا WebM.')}</p>
-      {(['fa', 'en'] as const).map((locale) => {
+      {LOCALES.map((locale) => {
         const v = videos.find((x) => x.locale === locale);
         return (
           <div key={locale} className="mt-2 flex items-center gap-2 text-xs">
-            <span className="w-14 shrink-0 text-ink-600">{locale === 'fa' ? 'فارسی' : 'English'}</span>
+            <span className="w-14 shrink-0 text-ink-600">{LOCALE_NAMES[locale]}</span>
             <span className={cx('min-w-0 flex-1 truncate', v ? 'text-ink-700' : 'text-ink-400')}>
               {v ? tr('{0} مگابایت', formatNumber(v.sizeBytes / 1_048_576, 1)) : tr('ندارد')}
             </span>
             <label className="cursor-pointer rounded-md bg-surface px-2 py-1 text-brand-700 ring-1 ring-inset ring-ink-200 hover:bg-brand-50">
               {busy === locale ? tr('در حال بارگذاری…') : v ? tr('جایگزینی') : tr('افزودن')}
               <input type="file" accept="video/mp4,video/webm" className="sr-only" disabled={!!busy}
-                aria-label={tr('ویدیوی {0}', locale === 'fa' ? 'فارسی' : 'English')}
+                aria-label={tr('ویدیوی {0}', LOCALE_NAMES[locale])}
                 onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(locale, f); }} />
             </label>
             {v && (

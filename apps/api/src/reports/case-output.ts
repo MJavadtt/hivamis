@@ -4,14 +4,17 @@ import { redactionFor } from '../pdf/access.js';
 import { date, dateTime, esc, money, num, table } from '../pdf/fmt.js';
 import { docHeader, routingBand, section } from '../pdf/sections.js';
 import type { BuiltDocument } from '../pdf/templates.js';
+import { translate, type Locale } from '../lib/i18n.js';
 import { safeText } from '../sites/excel.js';
 import { loadCase, type CaseReport, type CaseRow } from './case.js';
 
 /** ADR-140: the complete case report on paper and in a workbook — one snapshot, two forms. */
 
-const WHEN = new Set(['at']);
+const WHEN = new Set(['at', 'assignedAt', 'viewedAt', 'acceptedAt', 'startedAt', 'submittedAt', 'finishedAt']);
 const DAY = new Set(['due', 'done']);
 const AMOUNT = new Set(['amount']);
+/** Columns whose words are the system's own, read into the reader's language; what people wrote stays as written. */
+const OURS = new Set(['kind', 'state', 'item', 'event', 'action', 'from', 'to', 'stage', 'type', 'status', 'decision', 'waited', 'worked', 'reviewed', 'delay', 'what', 'record', 'on', 'who', 'confidential']);
 const ORIGIN_DATES = new Set(['ثبت سرنخ']);
 
 function cell(key: string, v: CaseRow[string], row: CaseRow): string {
@@ -46,21 +49,23 @@ export async function buildCaseReport(id: string, _orgId: string, user: AccessTo
   return { html: caseHtml(r), code: r.code, titleFa: 'گزارش کامل پرونده', redaction: redactionFor(user) };
 }
 
-/** One sheet per part, right to left, dates as dates and amounts as numbers. */
-export async function caseWorkbook(r: CaseReport): Promise<Buffer> {
+/** One sheet per part, in the reader's language, dates as dates and amounts as numbers. */
+export async function caseWorkbook(r: CaseReport, locale: Locale = 'fa'): Promise<Buffer> {
+  const w = (x: string) => translate(x, locale);
+  const rightToLeft = locale === 'fa';
   const wb = new ExcelJS.Workbook();
   wb.created = r.generatedAt;
-  const cover = wb.addWorksheet('پرونده', { views: [{ rightToLeft: true }] });
-  cover.columns = [{ header: 'مورد', key: 'k', width: 28 }, { header: 'مقدار', key: 'v', width: 60 }];
+  const cover = wb.addWorksheet(w('پرونده'), { views: [{ rightToLeft }] });
+  cover.columns = [{ header: w('مورد'), key: 'k', width: 28 }, { header: w('مقدار'), key: 'v', width: 60 }];
   cover.getRow(1).font = { bold: true };
-  cover.addRow({ k: 'پروژه', v: safeText(`${r.code} — ${r.name}`) });
-  cover.addRow({ k: 'مشتری', v: safeText(r.company) });
-  cover.addRow({ k: 'وضعیت', v: r.state });
-  cover.addRow({ k: 'زمان تهیه', v: r.generatedAt });
-  cover.addRow({ k: 'بخش‌های حذف‌شده', v: r.withheld.length ? r.withheld.map(withheldFa).join('، ') : 'هیچ — گزارش کامل' });
+  cover.addRow({ k: w('پروژه'), v: safeText(`${r.code} — ${r.name}`) });
+  cover.addRow({ k: w('مشتری'), v: safeText(r.company) });
+  cover.addRow({ k: w('وضعیت'), v: w(r.state) });
+  cover.addRow({ k: w('زمان تهیه'), v: r.generatedAt });
+  cover.addRow({ k: w('بخش‌های حذف‌شده'), v: r.withheld.length ? w(r.withheld.map(withheldFa).join('، ')) : w('هیچ — گزارش کامل') });
   for (const s of r.sections) {
-    const sheet = wb.addWorksheet(s.titleFa.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31), { views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }] });
-    sheet.columns = s.columns.map((c) => ({ header: c.titleFa, key: c.key, width: ['body', 'summary', 'detail', 'value', 'reason', 'title'].includes(c.key) ? 48 : 18, style: AMOUNT.has(c.key) ? { numFmt: '#,##0.##' } : {} }));
+    const sheet = wb.addWorksheet(w(s.titleFa).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31), { views: [{ rightToLeft, state: 'frozen', ySplit: 1 }] });
+    sheet.columns = s.columns.map((c) => ({ header: w(c.titleFa), key: c.key, width: ['body', 'summary', 'detail', 'value', 'reason', 'title'].includes(c.key) ? 48 : 18, style: AMOUNT.has(c.key) ? { numFmt: '#,##0.##' } : {} }));
     sheet.getRow(1).font = { bold: true };
     for (const row of s.rows) {
       const values: Record<string, unknown> = {};
@@ -68,7 +73,7 @@ export async function caseWorkbook(r: CaseReport): Promise<Buffer> {
         const v = row[c.key];
         values[c.key] = v == null ? null
           : (WHEN.has(c.key) || DAY.has(c.key)) && typeof v === 'string' ? new Date(v)
-          : typeof v === 'string' ? safeText(v) : v;
+          : typeof v === 'string' ? safeText(OURS.has(c.key) ? w(v) : v) : v;
       }
       sheet.addRow(values);
     }

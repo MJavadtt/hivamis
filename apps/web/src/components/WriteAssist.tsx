@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useMaybeAuth } from '../lib/auth';
 import { streamEvents } from '../lib/chat';
-import { locale as uiLocale, tr } from '../i18n';
+import { LOCALES, LOCALE_NAMES, localeDir, locale as uiLocale, tr, type Locale } from '../i18n';
 import { Button, Checkbox, Field, Input, Modal, Select, Textarea } from './ui';
 
 /**
@@ -29,7 +29,7 @@ export function WriteAssist({ value, onUse, kind = 'other' }: { value: string; o
 function WritePanel({ value, kind: initialKind, onUse, onClose }: { value: string; kind: WriteKind; onUse: (text: string) => void; onClose: () => void }) {
   const [instruction, setInstruction] = useState('');
   const [kind, setKind] = useState<WriteKind>(initialKind);
-  const [lang, setLang] = useState<'fa' | 'en'>(uiLocale() === 'en' ? 'en' : 'fa');
+  const [lang, setLang] = useState<Locale>(uiLocale());
   const [rewrite, setRewrite] = useState(Boolean(value.trim()));
   const [draft, setDraft] = useState('');
   const [state, setState] = useState<'idle' | 'writing' | 'done'>('idle');
@@ -73,9 +73,8 @@ function WritePanel({ value, kind: initialKind, onUse, onClose }: { value: strin
             </Select>
           </Field>
           <Field label={tr('زبان')}>
-            <Select value={lang} onChange={(e) => setLang(e.target.value as 'fa' | 'en')}>
-              <option value="fa">{tr('فارسی')}</option>
-              <option value="en">English</option>
+            <Select value={lang} onChange={(e) => setLang(e.target.value as Locale)}>
+              {LOCALES.map((l) => <option key={l} value={l}>{LOCALE_NAMES[l]}</option>)}
             </Select>
           </Field>
           {value.trim() && <Checkbox label={tr('بازنویسی متن فعلی فرم')} checked={rewrite} onChange={(e) => setRewrite(e.target.checked)} />}
@@ -87,7 +86,7 @@ function WritePanel({ value, kind: initialKind, onUse, onClose }: { value: strin
         {error && <p className="text-xs text-rose-700" role="alert">{error}</p>}
         {(draft || state === 'writing') && (
           <Field label={tr('پیش‌نویس — پیش از گذاشتن در فرم می‌توانید ویرایشش کنید')}>
-            <Textarea draft={false} rows={10} value={draft} onChange={(e) => setDraft(e.target.value)} dir={lang === 'en' ? 'ltr' : 'rtl'} data-testid="write-draft" />
+            <Textarea draft={false} rows={10} value={draft} onChange={(e) => setDraft(e.target.value)} dir={localeDir(lang)} data-testid="write-draft" />
           </Field>
         )}
         <div className="flex justify-end gap-2">

@@ -6,7 +6,7 @@
  *   - requests that failed, or that the server answered 5xx (4xx is the visibility sweep's);
  *   - a page wider than the window (a sideways scroll on a phone);
  *   - visible controls cut off at the window's edge;
- *   - in English, chrome — buttons, headings, labels, tabs, column heads — still in Persian.
+ *   - in English and French, chrome — buttons, headings, labels, tabs, column heads — still in Persian.
  *
  * One screenshot per page and size goes to docs/screens/ (the dashboard, My Work and the phone app
  * once per role, since they differ by role); the findings to a JSON report.
@@ -29,7 +29,7 @@ const args = process.argv.slice(2);
 const flag = (name: string) => { const at = args.indexOf(name); return at >= 0 ? args.splice(at, 2)[1]! : null; };
 const OUT = flag('--out');
 const SHOTS = flag('--shots') ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../docs/screens');
-const LOCALE = (flag('--locale') ?? 'fa') as 'fa' | 'en';
+const LOCALE = (flag('--locale') ?? 'fa') as 'fa' | 'en' | 'fr';
 /** One account for each role the seed has. */
 const USERS = args.length ? args : ['admin', 'ceo', 'deputy', 'sales.manager', 'sales', 'account.manager', 'account', 'creative', 'designer', 'pmo', 'finance', 'legal'].map((u) => `${u}@hiva.local`);
 const SIZES = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } } as const;
@@ -113,7 +113,7 @@ async function sweep(browser: Browser, email: string, size: keyof typeof SIZES, 
   const phone = size === 'phone';
   const context = await browser.newContext({
     ...(session ? { storageState: session } : {}),
-    viewport: SIZES[size], isMobile: phone, hasTouch: phone, locale: LOCALE === 'en' ? 'en-US' : 'fa-IR',
+    viewport: SIZES[size], isMobile: phone, hasTouch: phone, locale: { fa: 'fa-IR', en: 'en-US', fr: 'fr-FR' }[LOCALE],
     userAgent: SCRIPT_AGENT, reducedMotion: 'reduce',
   });
   // tsx names the functions declared inside page.evaluate with a helper the page does not have.
@@ -121,7 +121,7 @@ async function sweep(browser: Browser, email: string, size: keyof typeof SIZES, 
   // The owl's first-visit greeting covers a third of a phone's screen until dismissed: dismissed here,
   // as a person does once, so the shots show the page. Its own screen is the guide test's.
   await context.addInitScript({ content: "try { localStorage.setItem('hiva.owl.greeted', '1'); } catch {}" });
-  if (LOCALE === 'en') await context.addInitScript(() => { try { localStorage.setItem('hiva.locale', 'en'); } catch { /* none */ } });
+  if (LOCALE !== 'fa') await context.addInitScript((l) => { try { localStorage.setItem('hiva.locale', l); } catch { /* none */ } }, LOCALE);
   const page = await context.newPage();
   let since: { kind: Finding['kind']; detail: string }[] = [];
   page.on('console', (m) => { if (m.type() === 'error') since.push({ kind: 'console', detail: m.text().slice(0, 300) }); });
@@ -138,17 +138,27 @@ async function sweep(browser: Browser, email: string, size: keyof typeof SIZES, 
       const signed = await signIn(context, WEB, email);
       if (!signed.ok) throw new Error(`${email}: sign-in answered ${signed.status}`);
     }
+    // The day's window of the system's news (ADR-152) opens once over the first page: shot, then closed as a person does.
+    await page.goto(WEB, { waitUntil: 'networkidle' }).catch(() => undefined);
+    const notice = page.getByRole('dialog').first();
+    if (await notice.waitFor({ timeout: 4000 }).then(() => true, () => false)) {
+      const dir = path.join(SHOTS, LOCALE === 'fa' ? size : `${size}-${LOCALE}`);
+      mkdirSync(dir, { recursive: true });
+      await page.screenshot({ path: path.join(dir, 'system-notice.jpg'), type: 'jpeg', quality: 70 });
+      await page.keyboard.press('Escape');
+      await notice.waitFor({ state: 'hidden', timeout: 4000 });
+    }
     const screens = await walk(page, WEB, {
       extra: ['/me', '/delegations', '/m'],
       visit: async (where) => {
-        for (const f of [...since, ...await inspect(page, LOCALE === 'en')]) findings.push({ email, size, where, ...f });
+        for (const f of [...since, ...await inspect(page, LOCALE !== 'fa')]) findings.push({ email, size, where, ...f });
         since = [];
         const route = where.split(' › ')[0]!;
         // The page as it opens — its first visit, whichever tab that shows.
         const key = PER_ROLE.has(route) ? `${email}|${route}` : route;
         if (!shot.has(`${size}|${key}`)) {
           shot.add(`${size}|${key}`);
-          const dir = path.join(SHOTS, LOCALE === 'en' ? `${size}-en` : size);
+          const dir = path.join(SHOTS, LOCALE === 'fa' ? size : `${size}-${LOCALE}`);
           mkdirSync(dir, { recursive: true });
           const name = PER_ROLE.has(route) ? `${slug(route)}--${email.split('@')[0]}` : slug(route);
           await page.screenshot({ path: path.join(dir, `${name}.jpg`), type: 'jpeg', quality: 70, fullPage: false });

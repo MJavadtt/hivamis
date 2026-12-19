@@ -3,9 +3,9 @@
 Hivamis (هیوامیس) follows the agency's own process. If you know your role in Doc_H, the system will feel
 familiar — and it will stop you when a step is skipped.
 
-A Persian edition, [user-guide.fa.md](user-guide.fa.md), stands section for section with this one; the
-in-app guide shows each reader the edition in their language. A change here is made there too, in the
-same place.
+The Persian edition, [user-guide.fa.md](user-guide.fa.md), and the French one,
+[user-guide.fr.md](user-guide.fr.md), stand section for section with this one; the in-app guide shows each
+reader the edition in their language. A change here is made there too, in the same place.
 
 ## Signing in
 
@@ -74,7 +74,8 @@ the server is back.
 
 **The screen.** The menu on the side can fold to a column of icons with the button beside the
 logo; hover over an icon to see its name. Each person's choice is remembered on their device. On a
-phone, search is the magnifier at the top. The language is set on your own page, and the light or
+phone, search is the magnifier at the top. The language is set at the top of
+every page or on your own page, and the light or
 dark theme follows the phone's.
 
 **Going back.** Every page has **بازگشت** at its top: it returns to where you came from, or, if you
@@ -105,12 +106,20 @@ proposals, contracts by title or number, and colleagues by name, job or email �
 status in plain words. Ask it a question («چطور ساعت کارم را ثبت کنم») and it also shows the guide's
 answer: click it and the guide takes you to the page and walks you through that step.
 
-**Language.** The **EN** / **فا** button at the top switches the whole interface between Persian and
-English; the page reloads in the other language and remembers the choice, here and on your next
-device. In English, numbers use Latin digits, amounts read "Rials", dates are Gregorian and date
-fields use the browser's calendar; the stored dates are the same either way. Names of people,
-clients and projects stay as they were written, and documents — PDFs, emails, certificates — keep the
-language they were issued in.
+**Language.** The language list at the top of the page turns the whole interface to Persian, English or
+French; the page reloads in the chosen language and remembers the choice, here and on your next device.
+What you had typed in a form and the filters of a list stay where they were. In English and French,
+numbers use Latin digits, dates are Gregorian and date fields use the browser's calendar; amounts read
+"Rials" in English and «12 500,5 rials» in French. The stored dates are the same either way. Names of
+people, clients and projects stay as they were written. PDFs and Excel files come out in the language of
+the person who asks for them; the organisation's own papers — invoices on its form, emails, certificates —
+keep the language they were issued in.
+
+**What is new in the system.** The first time you sign in each day, a window shows the three latest
+installed versions of Hivamis: their number, when they were installed and, kept apart, what was added,
+improved and fixed. Close it and it does not come back until tomorrow; its button opens the **System
+updates** page, where each version has its full notes, and your own page can turn the window off. Both are
+for account managers and people with full access. News of your projects is on **Latest updates**, as before.
 
 ---
 
@@ -156,6 +165,12 @@ five groups: **برگشت برای اصلاح**, **فوری** (past or near its 
 first in each. Each card carries its main button — accept, start, hand in; for a form or a review,
 **بررسی و تصمیم** — and **جزئیات** opens the record with everything else that can be done. Click a
 group's name to see only it.
+
+**Taking a task.** A task given to you waits for your answer. Opening it is not accepting it: the system
+only notes when you first saw it. **Accept** takes it on; if something is missing or it is not yours,
+decline it or ask a question with a reason, and whoever gave it hears of it. The task's page shows its
+timeline: when it was assigned, seen, accepted, started, handed in and reviewed, and how long each step
+took.
 
 **Notifications.** Each notification, under the bell or on the workspace, opens its record and is
 marked read as it opens.
@@ -512,6 +527,14 @@ handed in and that wait to be accepted or sent back; the questions units asked b
 order, with who asked and the answer's button; the orders not yet taken, oldest first; each unit's
 load (not taken, in hand, handed in); and the proposals being put together from the units' work, each
 with its next step. The buttons appear only for the decisions you are allowed to take.
+
+**Task accountability («پاسخگویی وظایف»).** For every task within your reach: who it was given to and when;
+when it was seen, accepted, started, handed in and approved; how long each wait took, and how late it is.
+Filter by colleague, unit, client, project, status, period, deadline or acceptance; sort, search, and
+download as Excel or PDF. **Colleagues' performance** sums up each person's waits, delays and returns.
+Nothing in this history can be changed, even after a task is handed on, and each person sees only what
+their access allows. Under Admin, the system administrator sets how long a task may stay unseen,
+unaccepted or unstarted before a reminder, and who hears of it.
 
 - **Traffic** — capacity versus committed hours per person, with over-allocation flagged. Each
   person is measured on their own working calendar and leave, and capacity is the smaller of

@@ -86,7 +86,7 @@ describe('The complete case report', () => {
     const claims = (u: string, perms: string[], roles: string[]) => ({ sub: u, organizationId: orgId, departmentCode: null, roles, permissions: perms } as never);
     const owner = await loadCase(projectId, claims(ids.accountManager, [...ROLE_PERMISSIONS.ACCOUNT_MANAGER], ['ACCOUNT_MANAGER']));
     const keys = owner.sections.map((s) => s.key);
-    expect(keys).toEqual(['origin', 'forms', 'transitions', 'tasks', 'assignments', 'schedule', 'notes', 'communications', 'files', 'finance', 'updates', 'log']);
+    expect(keys).toEqual(['origin', 'forms', 'transitions', 'tasks', 'assignments', 'schedule', 'notes', 'communications', 'files', 'finance', 'updates', 'log', 'accountability', 'timeline']);
     const part = (r: typeof owner, k: string) => r.sections.find((s) => s.key === k)!;
     const tasks = await prisma.task.findMany({ where: { projectId }, select: { code: true } });
     expect(part(owner, 'tasks').rows.map((r) => r.code).sort()).toEqual(tasks.map((t) => t.code).sort());
@@ -119,7 +119,7 @@ describe('The complete case report', () => {
     expect(res.statusCode).toBe(200);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(res.rawPayload as unknown as ArrayBuffer);
-    expect(wb.worksheets.length).toBe(13);
+    expect(wb.worksheets.length).toBe(15);
     expect(wb.worksheets[0]!.name).toBe('پرونده');
     expect(wb.getWorksheet(4)!.getRow(1).getCell(1).value).toBeTruthy();
 

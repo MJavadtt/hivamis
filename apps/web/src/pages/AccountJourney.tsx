@@ -14,7 +14,7 @@ import { UnitOrderForm } from '../components/UnitOrderForm';
 import { WorkflowActions } from '../components/common';
 import { ReturnNote, StagePill } from '../components/WorkCard';
 import { Button, EmptyState, ErrorBlock, Field, Input, LoadingBlock, Select, Textarea, useToast } from '../components/ui';
-import { isEnglish, tr } from '../i18n';
+import { tr, pair } from '../i18n';
 import { AmountInput } from '../components/AmountInput';
 import { briefCompleteness } from '@hiva/contracts';
 import { briefFieldName } from '../components/BriefForm';
@@ -51,7 +51,7 @@ interface Order {
 
 const unitName = (code: string) => {
   const l = DEPARTMENT_LABELS[code as DepartmentCode];
-  return l ? (isEnglish() ? l.en : l.fa) : code;
+  return l ? pair(l) : code;
 };
 /** The units that make things — the ones a brief orders work from. */
 const MAKERS = DEPARTMENT_CODES.filter((d) => !['M', 'OP', 'FI', 'LG', 'A', 'S'].includes(d));

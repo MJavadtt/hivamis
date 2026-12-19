@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { apiPatch } from './api';
-import { LOCALE_KEY, loc, locale as loadedLocale, tr, type Locale } from '../i18n';
+import { isLocale } from '@hiva/contracts';
+import { LOCALE_KEY, loc, locale as loadedLocale, localeDir, pair as pairOf, tr, type Locale } from '../i18n';
+import { carryScreen } from './carry';
 
 export type { Locale };
 
@@ -21,7 +23,7 @@ const LocaleContext = createContext<LocaleState | null>(null);
 
 function read(): Locale {
   const v = localStorage.getItem(LOCALE_KEY);
-  return v === 'en' ? 'en' : 'fa';
+  return isLocale(v) ? v : 'fa';
 }
 
 /** The page reload, behind a seam a test can replace (jsdom cannot reload). */
@@ -40,21 +42,24 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute('lang', locale);
-    root.setAttribute('dir', locale === 'fa' ? 'rtl' : 'ltr');
+    root.setAttribute('dir', localeDir(locale));
     // index.html carries the Persian title; the tab reads it in the page's language.
     document.title = tr('هیوامیس — سیستم‌عامل سازمانی');
   }, [locale]);
 
   const setLocale = useCallback(async (l: Locale) => {
+    if (l === locale) return;
+    // What is on the screen — filters, tabs, half-typed fields — is put back in the new language (ADR-154).
+    const kept = carryScreen();
     try { localStorage.setItem(LOCALE_KEY, l); } catch { /* private mode */ }
     // Persisted so the choice follows the person; never allowed to hold the switch up for long.
-    await Promise.race([apiPatch('/auth/me/locale', { locale: l }).catch(() => undefined), new Promise((r) => setTimeout(r, 1500))]);
-    if (l !== locale) page.reload();
+    await Promise.race([Promise.all([kept, apiPatch('/auth/me/locale', { locale: l }).catch(() => undefined)]), new Promise((r) => setTimeout(r, 1500))]);
+    page.reload();
   }, [locale]);
 
   const value = useMemo<LocaleState>(() => ({
     locale,
-    dir: locale === 'fa' ? 'rtl' : 'ltr',
+    dir: localeDir(locale),
     setLocale,
     t: (source, base) => loc(source, base),
   }), [locale, setLocale]);
@@ -73,7 +78,7 @@ export function applyStoredLocaleEarly(): void {
   try {
     const l = read();
     document.documentElement.setAttribute('lang', l);
-    document.documentElement.setAttribute('dir', l === 'fa' ? 'rtl' : 'ltr');
+    document.documentElement.setAttribute('dir', localeDir(l));
   } catch { /* storage unavailable */ }
 }
 
@@ -82,7 +87,7 @@ export function applyStoredLocaleEarly(): void {
  * A device that has chosen keeps its choice — the person made it there.
  */
 export function adoptAccountLocale(account: string | null | undefined): void {
-  if (account !== 'fa' && account !== 'en') return;
+  if (!isLocale(account)) return;
   let chosen: string | null = null;
   try { chosen = localStorage.getItem(LOCALE_KEY); } catch { return; }
   if (chosen || account === loadedLocale()) return;
@@ -93,5 +98,5 @@ export function adoptAccountLocale(account: string | null | undefined): void {
 /** Pick from a `{ fa, en }` pair — the shape DEPARTMENT_LABELS, ROLE_LABELS and MODULE_LABELS use. */
 export function pick(pair: { fa: string; en: string } | undefined, locale: Locale): string {
   if (!pair) return '';
-  return locale === 'en' ? pair.en : pair.fa;
+  return locale === 'fa' ? pair.fa : locale === loadedLocale() ? pairOf(pair) : pair.en;
 }

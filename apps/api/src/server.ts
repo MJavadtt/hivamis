@@ -6,6 +6,7 @@ import { startPolling } from './messenger/polling.js';
 import { demoAccountGate } from './lib/demo-accounts.js';
 import { shutdownPdfEngine } from './pdf/renderer.js';
 import { syncReference } from './setup/reference.js';
+import { beginRelease, confirmRelease } from './setup/releases.js';
 import { APP_VERSION } from './version.js';
 import { warmUp } from './ai/ollama.js';
 
@@ -32,6 +33,8 @@ if (env.REFERENCE_SYNC === 'on') {
     }, 'reference data in step with the code'))
     .catch((err) => app.log.error({ err }, 'reference sync failed — serving on the reference data already present'));
 }
+// ADR-152: the release being started, on record; it counts as deployed only once it answers (below).
+await beginRelease().catch((err) => app.log.error({ err }, 'the release being started could not be recorded'));
 const boss = await startJobs(app.log).catch((err) => {
   app.log.error({ err }, 'failed to start background jobs — continuing without them');
   return null;
@@ -57,6 +60,7 @@ process.on('SIGINT', () => void shutdown('SIGINT'));
 try {
   await app.listen({ port: env.PORT, host: env.HOST });
   app.log.info(`Hivamis API listening on http://${env.HOST}:${env.PORT}`);
+  await confirmRelease().catch((err) => app.log.error({ err }, 'the deployed release could not be recorded'));
   if (env.CHAT_MODE === 'ollama' && env.NODE_ENV !== 'test') void warmUp(app.log);
 } catch (err) {
   app.log.error({ err }, 'failed to start server');

@@ -12,7 +12,7 @@ import {
   Badge, Button, EmptyState, ErrorBlock, Field, IconArrow, IconClose, IconFile, IconPlus, IconSearch, IconSettings, IconUsers,
   Input, LoadingBlock, Modal, Select, Spinner, Tabs, Textarea, cx, useToast,
 } from '../components/ui';
-import { isEnglish, tr } from '../i18n';
+import { tr, pair } from '../i18n';
 import { Avatar } from '../components/Avatar';
 
 /**
@@ -25,7 +25,7 @@ const KIND_LABEL = { DIRECT: () => tr('دونفره'), GROUP: () => tr('گروه
 const NOTIFY_LABEL: Record<ChatNotify, () => string> = {
   ALL: () => tr('همهٔ پیام‌ها'), MENTIONS: () => tr('فقط وقتی نامم برده شود'), NONE: () => tr('هیچ‌کدام'),
 };
-const notice = () => (isEnglish() ? OVERSIGHT_NOTICE.en : OVERSIGHT_NOTICE.fa);
+const notice = () => pair(OVERSIGHT_NOTICE);
 
 /** A person's photo (audit F-6), or a conversation's first letter. */
 function Mark({ name, src, className }: { name: string; src?: string | null; className?: string }) {

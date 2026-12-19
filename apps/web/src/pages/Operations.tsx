@@ -21,6 +21,7 @@ import {
 } from '../components/ui';
 import { daysFromNow, formatCurrency, formatDate, formatRelative, localDigits } from '../lib/format';
 import { TaskTime } from '../components/TaskTime';
+import { TaskTimeline } from '../components/TaskTimeline';
 import { TaskComments } from '../components/TaskComments';
 import { TaskMembers } from '../components/TaskMembers';
 import { Freshness } from '../components/Freshness';
@@ -154,6 +155,7 @@ export function TaskDetail() {
           <Freshness path={`/tasks/${id}`} />
           <TaskTime taskId={data.id} taskCode={data.code} assigneeId={data.assigneeId ?? null} />
           <TaskComments taskId={data.id} taskCode={data.code} />
+          <TaskTimeline task={data} />
           <Card title={tr('سند مبنا')} subtitle={tr('Doc_H §۶ — هیچ Task شفاهی معتبر نیست')}>
             <dl className="px-4 py-1">
               <DescRow label={tr('نوع سند')}>{trx(SOURCE_LABELS[data.sourceType] ?? data.sourceType)}</DescRow>
@@ -241,7 +243,7 @@ export function TaskDetail() {
   );
 }
 
-const SOURCE_LABELS: Record<string, string> = {
+export const SOURCE_LABELS: Record<string, string> = {
   BRIEF: tr('بریف'),
   ORDER_FORM: tr('فرم سفارش'),
   TASK: tr('وظیفه'),

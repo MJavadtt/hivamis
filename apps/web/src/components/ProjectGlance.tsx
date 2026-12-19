@@ -3,7 +3,7 @@ import { DEPARTMENT_LABELS, type DepartmentCode } from '@hiva/contracts';
 import { formatDate, localDigits } from '../lib/format';
 import { STAGE, stageOf } from '../lib/plain';
 import { StagePill } from './WorkCard';
-import { isEnglish, loc, tr } from '../i18n';
+import { loc, tr, pair } from '../i18n';
 
 /**
  * A project answered in six questions (the owner's brief, 2026-11-02): where it stands, what is done,
@@ -30,7 +30,7 @@ const DONE_TASK = new Set(['APPROVED', 'CLOSED']);
 const DONE_DELIVERABLE = new Set(['APPROVED', 'DELIVERED', 'ACCEPTED']);
 const unitName = (code: string) => {
   const l = DEPARTMENT_LABELS[code as DepartmentCode];
-  return l ? (isEnglish() ? l.en : l.fa) : code;
+  return l ? pair(l) : code;
 };
 
 /** The six answers, as lists a person can read. */

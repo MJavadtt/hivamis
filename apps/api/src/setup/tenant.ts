@@ -160,8 +160,10 @@ export async function systemStatus(db: PrismaClient = defaultPrisma) {
         SELECT count(*) AS applied, max(migration_name) AS latest FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL`
     : [{ applied: 0n, latest: null }];
   const last = await db.systemUpgrade.findFirst({ orderBy: { startedAt: 'desc' }, select: { appVersion: true, trigger: true, startedAt: true, finishedAt: true } });
+  const release = await db.releaseDeployment.findFirst({ where: { status: 'SUCCEEDED' }, orderBy: { deployedAt: 'desc' }, select: { releaseVersion: true, build: true, deployedAt: true } });
   return {
     version: APP_VERSION,
+    release,
     migrations: { applied: Number(migrations?.applied ?? 0), latest: migrations?.latest ?? null },
     lastReferenceSync: last,
     organizations: await listOrganizations(db),

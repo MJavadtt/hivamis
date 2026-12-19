@@ -1,3 +1,4 @@
+import { recordDelivered } from '../tasks/reminders.js';
 import type { FastifyPluginAsync } from 'fastify';
 import { draftMinutesSchema, recordMinutesSchema } from '@hiva/contracts';
 import { prisma } from '../db.js';
@@ -154,7 +155,9 @@ const meetingRoutes: FastifyPluginAsync = async (app) => {
     // After the commit: an owner who was not in the room learns of the task before its
     // acceptance clock runs out, not from a breach. Not emailed; the queue is where it lives.
     for (const t of result.tasks) {
-      if (!t.assigneeId || t.assigneeId === actor.id) continue;
+      if (!t.assigneeId) continue;
+      await recordDelivered({ id: t.id, organizationId: actor.organizationId, assigneeId: t.assigneeId });
+      if (t.assigneeId === actor.id) continue;
       await notify({
         userId: t.assigneeId, kind: 'MEETING_ACTION_ASSIGNED',
         title: `وظیفه از صورتجلسهٔ ${meeting.code} — ${t.code}`,

@@ -69,6 +69,8 @@ export const PERMISSIONS = {
   'task.write': 'ایجاد/ویرایش وظیفه',
   'task.assign': 'تخصیص وظیفه',
   'task.execute': 'اجرای وظیفه',
+  /** ADR-153: who viewed, accepted, started and finished each task and how long it took — within the records one sees. */
+  'task.monitor': 'پایش پاسخگویی وظایف و گزارش عملکرد همکاران',
   'deliverable.read': 'مشاهده خروجی',
   'deliverable.write': 'ایجاد/ویرایش خروجی',
   'deliverable.deliver': 'تحویل خروجی به مشتری',
@@ -146,6 +148,9 @@ export const PERMISSIONS = {
   'rental.read': 'مشاهدهٔ اجاره‌داری و مالی مکان‌ها',
   'rental.manage': 'ثبت تعهد، پرداخت و ودیعهٔ مکان‌ها',
   'rental.approve': 'تأیید کسر از ودیعه',
+
+  // ADR-152: what each version of the system brought, and the daily window that tells of it.
+  'system.updates': 'دیدن به‌روزرسانی‌های سامانه',
 
   // Documents, forms, reporting
   'document.read': 'مشاهده اسناد',
@@ -364,7 +369,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, Permission[]> = {
   ACCOUNT_MANAGER: fullAccessFor('ACCOUNT_MANAGER'),
   // Every account colleague may edit anything (ADR-134): every field of every record it sees — and it sees
   // them all. Creating, approving and signing stay each role's own (Doc_H's separation of duties).
-  ACCOUNT_EXEC: [...ACCOUNT_CORE.filter((p) => p !== 'project.close'), 'crm.lead.read', 'record.edit_all', 'record.see_all', ...EVERYONE],
+  ACCOUNT_EXEC: [...ACCOUNT_CORE.filter((p) => p !== 'project.close'), 'crm.lead.read', 'record.edit_all', 'record.see_all', 'system.updates', ...EVERYONE],
   UNIT_MANAGER: [...UNIT_CORE, 'record.delete', 'form.approve', 'proposal.unit_approve', 'supplier.write', 'supplier.evaluate', 'task.assign', 'brand.manage', 'chat.channel.create', 'meeting.approve', 'record.see_unit', ...EVERYONE],
   UNIT_MEMBER: [...UNIT_CORE, ...EVERYONE],
   PMO_MANAGER: [...PMO_CORE, 'record.delete', 'report.executive', 'form.approve', 'project.close', 'rules.manage', 'chat.channel.create', 'meeting.approve', 'venue.manage', 'venue.sms', 'site.close', 'site.configure', 'record.see_all', ...EVERYONE],
@@ -385,6 +390,8 @@ export const ROLE_PERMISSIONS: Record<RoleCode, Permission[]> = {
 for (const role of Object.keys(ROLE_PERMISSIONS) as RoleCode[]) {
   const ps = ROLE_PERMISSIONS[role];
   if (role !== 'VIEWER' && ps.includes('report.read') && !ps.includes('report.export')) ps.push('report.export');
+  // ADR-153: watching the work goes with handing it out, until the administrator withdraws it.
+  if (ps.includes('task.assign') && !ps.includes('task.monitor')) ps.push('task.monitor');
 }
 
 /**
@@ -395,6 +402,10 @@ for (const role of Object.keys(ROLE_PERMISSIONS) as RoleCode[]) {
  */
 export const SPLIT_PERMISSIONS: readonly { permission: Permission; from: Permission }[] = [
   { permission: 'report.export', from: 'report.read' },
+  // ADR-153: whoever hands out tasks could already watch them (ADR-149).
+  { permission: 'task.monitor', from: 'task.assign' },
+  // ADR-152: the account team hears of the system's own updates.
+  { permission: 'system.updates', from: 'record.edit_all' },
 ];
 
 /** `arrived`: when each split reached this server, by permission (absent: not yet, so every grant predates it). */
@@ -467,6 +478,7 @@ export const PERMISSION_GROUPS: readonly { key: string; fa: string; en: string }
   { key: 'ai', fa: 'دستیار هوشمند', en: 'AI assistant' },
   { key: 'chat', fa: 'گفت‌وگو با همکاران', en: 'Team chat' },
   { key: 'admin', fa: 'مدیریت سیستم', en: 'Administration' },
+  { key: 'system', fa: 'به‌روزرسانی سامانه', en: 'System updates' },
   { key: 'rules', fa: 'قوانین سازمان', en: "Organisation's rules" },
   { key: 'portal', fa: 'پورتال مشتری', en: 'Client portal' },
   { key: 'brand', fa: 'کتابخانهٔ برند', en: 'Brand library' },

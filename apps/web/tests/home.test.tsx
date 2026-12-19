@@ -16,7 +16,7 @@ const ME = { id: 'u1', email: 'x@hiva.local', fullName: 'نگار حیدری', j
 const WORK = {
   items: [
     { kind: 'task', entityType: 'task', entityId: 't-back', code: 'TSK-1', title: 'لوگوی کمپین', state: 'REVISION_REQUIRED', projectCode: null, projectName: 'کمپین پاییز', dueAt: null, href: '/tasks/t-back', sla: null, availableTransitions: [] },
-    { kind: 'task', entityType: 'task', entityId: 't-next', code: 'TSK-2', title: 'پست اینستاگرام', state: 'IN_PROGRESS', projectCode: null, projectName: null, dueAt: '2026-12-20T00:00:00.000Z', href: '/tasks/t-next', sla: null,
+    { kind: 'task', entityType: 'task', entityId: 't-next', code: 'TSK-2', title: 'پست اینستاگرام', state: 'IN_PROGRESS', projectCode: null, projectName: null, dueAt: new Date(Date.now() + 10 * 86_400_000).toISOString(), href: '/tasks/t-next', sla: null,
       availableTransitions: [{ action: 'submit', labelFa: 'تحویل خروجی', labelEn: 'Submit output', requiresReason: false, to: 'SUBMITTED' }] },
   ],
 };

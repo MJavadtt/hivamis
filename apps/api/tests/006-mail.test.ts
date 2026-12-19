@@ -28,7 +28,7 @@ describe('Notifications', () => {
     await notify({
       userId, kind: 'SLA_BREACH', title: 'نقض آزمایشی',
       entityType: 'task', entityId: 'probe', severity: 'CRITICAL',
-      mail: slaBreachMail({ policyFa: 'QC اکانت', entityFa: 'وظیفه', code: 'TSK-1', url: 'http://x/1' }),
+      mail: (locale) => slaBreachMail({ policyFa: 'QC اکانت', entityFa: 'وظیفه', code: 'TSK-1', url: 'http://x/1' }, locale),
     });
 
     expect(await prisma.notification.count({ where: { userId } })).toBe(before + 1);
@@ -92,5 +92,15 @@ describe('Mail templates', () => {
     });
     expect(m.html).not.toContain('<script>');
     expect(m.html).toContain('&lt;script&gt;');
+  });
+
+  it('writes to each person in the language of their account, its direction with it (ADR-154)', () => {
+    const p = { policyFa: 'QC اکانت', entityFa: 'workOrder', code: 'WO-1', url: 'http://x/1' };
+    const fr = slaBreachMail(p, 'fr');
+    expect(fr.html).toContain('<html lang="fr" dir="ltr">');
+    expect(fr.text).toContain('Échéance manquée');
+    expect(`${fr.subject}${fr.text}${fr.html}`).not.toMatch(/[ء-ي]/);
+    expect(`${slaBreachMail(p, 'en').text}`).toContain('work order');
+    expect(slaBreachMail(p).html).toContain('dir="rtl"');
   });
 });

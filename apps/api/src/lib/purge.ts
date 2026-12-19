@@ -32,9 +32,9 @@ export type Deletable = (typeof DELETABLE)[number];
 export const isDeletable = (k: string): k is Deletable => (DELETABLE as readonly string[]).includes(k);
 
 /** Never taken along, whatever points at the record. */
-const PROTECTED = new Set(['User', 'Organization', 'Department', 'Role', 'Position', 'Team', 'AuditEvent', 'StateTransition', 'SecurityAlert', 'Counter']);
+const PROTECTED = new Set(['User', 'Organization', 'Department', 'Role', 'Position', 'Team', 'AuditEvent', 'StateTransition', 'SecurityAlert', 'TaskEvent', 'Counter']);
 /** History and logs that name a record by kind and id, and keep doing so after it is gone. */
-const KEEPS_NAMING = new Set(['AuditEvent', 'StateTransition', 'SecurityAlert', 'AiInteraction']);
+const KEEPS_NAMING = new Set(['AuditEvent', 'StateTransition', 'SecurityAlert', 'AiInteraction', 'TaskEvent']);
 
 const models = Prisma.dmmf.datamodel.models;
 const modelOf = (name: string) => models.find((m) => m.name === name)!;

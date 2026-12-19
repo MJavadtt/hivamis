@@ -1,20 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { stateLabelFa } from '@hiva/contracts';
-import { apiGet, apiPost, apiPut } from '../lib/api';
-import { useMaybeAuth } from '../lib/auth';
+import { apiGet } from '../lib/api';
 import { ACTION_LABELS } from '../lib/audit-labels';
 import { fieldLabel } from '../lib/field-labels';
 import { formatDate, formatDateLong, formatRelative, localDigits } from '../lib/format';
 import { flow, tr, trx } from '../i18n';
 import { PageBody, PageHeader } from '../components/Shell';
-import { Badge, Button, Card, Checkbox, EmptyState, ErrorBlock, LoadingBlock, Modal, Select, cx, useToast } from '../components/ui';
+import { Badge, Card, Checkbox, EmptyState, ErrorBlock, LoadingBlock, Select, cx } from '../components/ui';
 
 /**
- * ADR-147 (master brief Phase 15) — the latest updates in the reader's projects, the day's summary shown once
- * after signing in, and the person's own choice of what it tells. All of it is the server's: what is shown,
- * to whom, and whether today's summary has been shown already.
+ * ADR-147 (master brief Phase 15) — the latest updates in the reader's projects. What is new in the system
+ * itself, and the notice of it after signing in, are in SystemUpdates (ADR-152).
  */
 export type UpdateKind = 'NEW_PROJECT' | 'PROJECT_UPDATED' | 'WORKFLOW' | 'TASK_ASSIGNED' | 'DOCUMENT' | 'VERSION' | 'COMMENT' | 'DEADLINE' | 'OTHER';
 export interface ProjectUpdate {
@@ -95,8 +93,7 @@ export default function ProjectUpdates() {
   }
   return (
     <>
-      <PageHeader title={tr('آخرین به‌روزرسانی‌های پروژه‌ها')} subtitle={tr('آنچه در پروژه‌هایی که می‌بینید تازه رخ داده است')}
-        actions={<Link to="/me#daily-summary" className="text-sm text-brand-700 underline">{tr('تنظیم خلاصهٔ روزانه')}</Link>} />
+      <PageHeader title={tr('آخرین به‌روزرسانی‌های پروژه‌ها')} subtitle={tr('آنچه در پروژه‌هایی که می‌بینید تازه رخ داده است')} />
       <PageBody>
         <Card>
           <div data-tour="updates-kinds" className="flex flex-wrap items-center gap-2 border-b border-ink-100 p-3">
@@ -130,94 +127,5 @@ export default function ProjectUpdates() {
         </Card>
       </PageBody>
     </>
-  );
-}
-
-interface Summary extends UpdatesPage { day: string; due: boolean; enabled: boolean; since?: string }
-
-/** The day's summary, once, right after signing in; that it was shown is recorded on the server. */
-export function DailySummary() {
-  const auth = useMaybeAuth();
-  const may = !!auth?.user && auth.can('project.read');
-  const navigate = useNavigate();
-  const { data } = useQuery<Summary>({
-    queryKey: ['/me/daily-summary'], queryFn: () => apiGet('/me/daily-summary'), enabled: may,
-    staleTime: Infinity, refetchOnWindowFocus: false, retry: false,
-  });
-  const [open, setOpen] = useState(false);
-  const recorded = useRef(false);
-  useEffect(() => {
-    if (!data?.due || recorded.current) return;
-    recorded.current = true;
-    setOpen(true);
-    // Recorded as soon as it is on the screen: a refresh, another tab or another device does not show it again today.
-    void apiPost('/me/daily-summary/seen', { total: data.total }).catch(() => undefined);
-  }, [data]);
-  if (!open || !data) return null;
-  const counted = KINDS.filter((k) => data.counts[k] > 0);
-  return (
-    <Modal open title={tr('خلاصهٔ امروز پروژه‌ها')} onClose={() => setOpen(false)}
-      footer={<>
-        <Button variant="ghost" onClick={() => setOpen(false)}>{tr('بستن')}</Button>
-        <Button variant="primary" onClick={() => { setOpen(false); navigate('/project-updates'); }}>{tr('دیدن همهٔ به‌روزرسانی‌ها')}</Button>
-      </>}>
-      <div data-testid="daily-summary" className="space-y-3">
-        <p className="text-sm text-ink-700">
-          {tr('از {0} تا امروز {1} به‌روزرسانی در پروژه‌های شما:', data.since ? formatDate(data.since) : tr('دیروز'), localDigits(String(data.total)))}
-        </p>
-        <div className="flex flex-wrap gap-1.5">
-          {counted.map((k) => <Badge key={k} tone={KIND_TONE[k] ?? 'neutral'}>{KIND_LABELS[k]}: {localDigits(String(data.counts[k]))}</Badge>)}
-        </div>
-        <ul className="divide-y divide-ink-50">{data.items.map((u) => <UpdateRow key={u.id} u={u} compact />)}</ul>
-        <p className="text-xs text-ink-500">
-          {tr('این خلاصه روزی یک بار نشان داده می‌شود.')} <Link to="/me#daily-summary" onClick={() => setOpen(false)} className="text-brand-700 underline">{tr('تنظیم خلاصهٔ روزانه')}</Link>
-        </p>
-      </div>
-    </Modal>
-  );
-}
-
-/** The person's choice: a summary or none, and which kinds of update it tells of. */
-export function DailySummarySettings() {
-  const qc = useQueryClient();
-  const toast = useToast();
-  const q = useQuery<{ dailySummary: boolean; summaryKinds: UpdateKind[] }>({
-    queryKey: ['/me/preferences/daily-summary'], queryFn: () => apiGet('/me/preferences/daily-summary'),
-  });
-  const save = async (next: { dailySummary: boolean; summaryKinds: UpdateKind[] }) => {
-    try {
-      await apiPut('/me/preferences/daily-summary', next);
-      await qc.invalidateQueries({ queryKey: ['/me/preferences/daily-summary'] });
-      await qc.invalidateQueries({ queryKey: ['/me/daily-summary'] });
-      toast(tr('تنظیم خلاصهٔ روزانه ذخیره شد.'));
-    } catch (e: any) { toast(e?.message ?? tr('ذخیره نشد.'), 'danger'); }
-  };
-  // Read defensively: a missing answer is the default — on, every kind.
-  const p = q.data ? { dailySummary: q.data.dailySummary ?? true, summaryKinds: Array.isArray(q.data.summaryKinds) ? q.data.summaryKinds : [] } : undefined;
-  const all = !p?.summaryKinds.length;
-  const has = (k: UpdateKind) => all || p!.summaryKinds.includes(k);
-  return (
-    <Card title={tr('خلاصهٔ روزانهٔ پروژه‌ها')} subtitle={tr('پس از ورود، روزی یک بار')}>
-      <div id="daily-summary" data-testid="daily-summary-settings" className="space-y-3 p-5">
-        {!p ? <LoadingBlock /> : (
-          <>
-            <Checkbox label={tr('خلاصهٔ روزانه پس از ورود نشان داده شود')} checked={p.dailySummary}
-              onChange={(e) => void save({ ...p, dailySummary: e.target.checked })} />
-            {p.dailySummary && (
-              <div className="flex flex-wrap gap-x-4 gap-y-1.5">
-                {KINDS.map((k) => (
-                  <Checkbox key={k} label={KIND_LABELS[k]} checked={has(k)} onChange={() => {
-                    const now = all ? KINDS : p.summaryKinds;
-                    const next = now.includes(k) ? now.filter((x) => x !== k) : [...now, k];
-                    if (!next.length) { toast(tr('دست‌کم یک نوع را نگه دارید، یا خلاصهٔ روزانه را خاموش کنید.'), 'danger'); return; }
-                    void save({ ...p, summaryKinds: next.length === KINDS.length ? [] : next });
-                  }} />
-                ))}
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </Card>
   );
 }

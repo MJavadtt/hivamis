@@ -4,11 +4,11 @@ import { prisma } from '../db.js';
 import { env } from '../env.js';
 import { actorFrom, parse } from '../lib/http.js';
 import { AppError, notFound } from '../lib/errors.js';
-import { requestLocale } from '../lib/i18n.js';
+import { requestLocale, say } from '../lib/i18n.js';
 import { modelStatus, ollama, turns, type ChatMessage } from '../ai/ollama.js';
 import { openEventStream } from '../lib/sse.js';
 import { runTurn, type ChatAction } from '../ai/agent.js';
-import { agrees, executePlan, PLAN_TTL_MS, readySteps } from '../ai/plans.js';
+import { agrees, executePlan, PLAN_TTL_MS, readySteps, summaryOf } from '../ai/plans.js';
 
 /**
  * The chat assistant (Hivamis task 5): a local model, free and without a quota, for everyone the
@@ -105,14 +105,14 @@ const chatRoutes: FastifyPluginAsync = async (app) => {
       : null;
     const ready = waiting ? readySteps(waiting.steps) : [];
     if (waiting && ready.length) {
-      const en = requestLocale(req.headers['accept-language']) === 'en';
-      const steps = waiting.steps as { summaryFa: string; summaryEn: string }[];
-      const r = await executePlan(app, waiting, ready, req.headers.authorization ?? '', en ? 'en' : 'fa');
+      const locale = requestLocale(req.headers['accept-language']);
+      const steps = waiting.steps as { summaryFa: string; summaryEn: string; summaryFr?: string }[];
+      const r = await executePlan(app, waiting, ready, req.headers.authorization ?? '', locale);
       const lines = r.outcome.filter((o) => o.status !== 'DECLINED').map((o) => {
-        const what = en ? steps[o.index]!.summaryEn : steps[o.index]!.summaryFa;
+        const what = summaryOf(steps[o.index]!, locale);
         return o.status === 'DONE' ? `- ✓ ${what}` : `- ✗ ${what}${o.message ? ` — ${o.message}` : ''}`;
       });
-      const answer = [r.status === 'EXECUTED' ? (en ? 'Done:' : 'انجام شد:') : (en ? 'Not all of it went through:' : 'همه‌اش انجام نشد:'), ...lines].join('\n');
+      const answer = [r.status === 'EXECUTED' ? say(locale, 'انجام شد:', 'Done:', 'C’est fait :') : say(locale, 'همه‌اش انجام نشد:', 'Not all of it went through:', 'Tout n’a pas abouti :'), ...lines].join('\n');
       send('delta', { text: answer });
       const saved = await prisma.aiMessage.create({ data: { conversationId: conversation.id, role: 'assistant', content: answer } });
       await prisma.aiConversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
@@ -157,9 +157,10 @@ const chatRoutes: FastifyPluginAsync = async (app) => {
         await prisma.aiInteraction.create({
           data: { organizationId: actor.organizationId, userId: actor.id, capability: 'CHAT', model: ollama.model, promptSummary: 'chat', latencyMs: Date.now() - started, succeeded: false, errorMessage: (e as Error).message.slice(0, 500) },
         }).catch(() => undefined);
-        send('error', { code: 'CHAT_FAILED', message: requestLocale(req.headers['accept-language']) === 'en'
-          ? 'The assistant could not answer right now. Is the local model running?'
-          : 'دستیار الان نتوانست پاسخ دهد. آیا مدل محلی در حال اجراست؟' });
+        send('error', { code: 'CHAT_FAILED', message: say(requestLocale(req.headers['accept-language']),
+          'دستیار الان نتوانست پاسخ دهد. آیا مدل محلی در حال اجراست؟',
+          'The assistant could not answer right now. Is the local model running?',
+          'L’assistant ne peut pas répondre pour le moment. Le modèle local est-il en service ?') });
       }
     } finally {
       release?.();

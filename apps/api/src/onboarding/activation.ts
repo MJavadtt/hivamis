@@ -6,6 +6,8 @@
  * is, #34). The link is good for seven days and for one use; a new one cancels the old. Only the
  * SHA-256 of the token is kept, so the table cannot be read back into working links.
  */
+import { localeOf } from '../lib/i18n.js';
+import { invitationMail } from '../mail/templates.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { prisma, type Tx } from '../db.js';
 import { mailEnabled } from '../env.js';
@@ -29,15 +31,10 @@ export async function createActivation(tx: Tx, userId: string, createdById: stri
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(now.getTime() + ACTIVATION_DAYS * 86_400_000);
   await tx.accountActivation.create({ data: { userId, tokenHash: sha(token), expiresAt, createdById } });
-  const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, fullName: true, organization: { select: { name: true } } } });
+  const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, fullName: true, locale: true, organization: { select: { name: true } } } });
   const url = appUrl(`/activate/${token}`);
-  const days = new Intl.NumberFormat('fa-IR').format(ACTIVATION_DAYS);
-  const mail: MailJob | null = mailEnabled ? {
-    to: user.email,
-    subject: `دعوت به هیوامیس — ${user.organization.name}`,
-    text: `${user.fullName} عزیز،\n\nحساب شما در هیوامیس ${user.organization.name} ساخته شد. برای گذاشتن رمز عبور و ورود، این پیوند را باز کنید:\n${url}\n\nپیوند تا ${days} روز و فقط یک بار کار می‌کند.`,
-    html: `<div dir="rtl" style="font-family:Tahoma,sans-serif"><p>${user.fullName} عزیز،</p><p>حساب شما در هیوامیس ${user.organization.name} ساخته شد. برای گذاشتن رمز عبور و ورود:</p><p><a href="${url}">گذاشتن رمز عبور</a></p><p style="color:#666">پیوند تا ${days} روز و فقط یک بار کار می‌کند.</p></div>`,
-  } : null;
+  const mail: MailJob | null = mailEnabled
+    ? invitationMail({ to: user.email, name: user.fullName, organization: user.organization.name, url, days: ACTIVATION_DAYS }, localeOf(user.locale)) : null;
   return { url, expiresAt, emailed: !!mail, mail };
 }
 

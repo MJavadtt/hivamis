@@ -7,7 +7,7 @@ import { formatDateTime, formatRelative, localDigits } from '../lib/format';
 import type { MessageView } from '../lib/teamChat';
 import { PageBody, PageHeader } from '../components/Shell';
 import { Badge, Button, Card, ErrorBlock, Field, IconFile, Input, LoadingBlock, Modal, Textarea, useToast } from '../components/ui';
-import { isEnglish, tr } from '../i18n';
+import { tr, pair } from '../i18n';
 
 /**
  * Reviewing conversations (audit F-5), for whoever the system administrator gave `chat.oversight`.
@@ -55,7 +55,7 @@ export default function ChatOversight() {
         actions={<Link to="/chat" className="text-sm text-brand-700 underline">{tr('بازگشت به گفت‌وگو')}</Link>} />
       <PageBody className="space-y-4">
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs leading-6 text-amber-900 ring-1 ring-inset ring-amber-200" data-testid="oversight-notice">
-          {tr('آنچه همه می‌دانند:')} {isEnglish() ? OVERSIGHT_NOTICE.en : OVERSIGHT_NOTICE.fa}
+          {tr('آنچه همه می‌دانند:')} {pair(OVERSIGHT_NOTICE)}
         </p>
         {view ? (
           <Transcript view={view} busy={busy} onBack={() => setView(null)} onOlder={() => void open(view.row, view.reason, view.data.items[0]?.createdAt)} />

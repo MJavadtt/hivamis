@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BRIEF_FIELDS, BRIEF_UNITS, DEPARTMENT_LABELS, briefCompleteness, type BriefFieldDef, type DepartmentCode } from '@hiva/contracts';
 import { apiPatch } from '../lib/api';
-import { isEnglish, tr, trx } from '../i18n';
+import { tr, pair } from '../i18n';
 import { AmountInput } from './AmountInput';
 import { JalaliDateInput } from './JalaliDateInput';
 import { Button, Checkbox, Field, Textarea, useToast } from './ui';
@@ -36,10 +36,10 @@ export function briefPayload(v: BriefValues, edit = false): Record<string, unkno
   return out;
 }
 
-const name = (f: BriefFieldDef) => (isEnglish() ? f.en : trx(f.fa));
+const name = (f: BriefFieldDef) => pair(f);
 /** A brief field's name, by its key. */
 export const briefFieldName = (key: string) => { const f = BRIEF_FIELDS.find((x) => x.key === key); return f ? name(f) : key; };
-const ask = (f: BriefFieldDef) => (isEnglish() ? f.askEn : trx(f.askFa));
+const ask = (f: BriefFieldDef) => pair({ fa: f.askFa, en: f.askEn });
 
 /** The fields, in the brief's own order; required ones carry the form's mark. */
 export function BriefFields({ v, onChange }: { v: BriefValues; onChange: (v: BriefValues) => void }) {
@@ -54,7 +54,7 @@ export function BriefFields({ v, onChange }: { v: BriefValues; onChange: (v: Bri
                 <legend className="mb-1 text-xs font-bold text-ink-700">{name(f)} <span className="font-normal text-ink-500">— {ask(f)}</span></legend>
                 <div className="flex flex-wrap gap-3">
                   {BRIEF_UNITS.map((d) => (
-                    <Checkbox key={d} label={isEnglish() ? DEPARTMENT_LABELS[d].en : DEPARTMENT_LABELS[d].fa} checked={v.unitsNeeded.includes(d)}
+                    <Checkbox key={d} label={pair(DEPARTMENT_LABELS[d])} checked={v.unitsNeeded.includes(d)}
                       onChange={(e) => set('unitsNeeded', e.target.checked ? [...v.unitsNeeded, d] : v.unitsNeeded.filter((x) => x !== d))} />
                   ))}
                 </div>

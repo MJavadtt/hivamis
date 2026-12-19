@@ -10,7 +10,7 @@ import { PageBody, PageHeader } from '../../components/Shell';
 import { Code } from '../../components/common';
 import { Button, Card, EmptyState, ErrorBlock, Input, LoadingBlock, Pagination, StatTile, Table, Tabs, Td, Th, Tr, cx } from '../../components/ui';
 import { JalaliDateInput } from '../../components/JalaliDateInput';
-import { isEnglish, tr } from '../../i18n';
+import { tr, isPersian, locale } from '../../i18n';
 import { Money, MoneyList, ObligationStatus, SitesNav, kindLabel } from './shared';
 import { FilterSelect, SavedViews } from './Venues';
 import { PeopleSelect } from './pickers';
@@ -182,7 +182,7 @@ function Calendar() {
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <Button size="sm" variant="ghost" onClick={() => move(-1)} aria-label={tr('ماه پیش')}>‹</Button>
-        <h3 className="min-w-32 text-center text-sm font-bold">{new Intl.DateTimeFormat(isEnglish() ? 'en-u-ca-persian' : 'fa-IR-u-ca-persian', { month: 'long', year: 'numeric' }).format(new Date(`${from}T12:00:00`))}</h3>
+        <h3 className="min-w-32 text-center text-sm font-bold">{new Intl.DateTimeFormat(isPersian() ? 'fa-IR-u-ca-persian' : `${locale()}-u-ca-persian`, { month: 'long', year: 'numeric' }).format(new Date(`${from}T12:00:00`))}</h3>
         <Button size="sm" variant="ghost" onClick={() => move(1)} aria-label={tr('ماه بعد')}>›</Button>
         <Button size="sm" variant="ghost" onClick={() => setYm({ jy: today.jy, jm: today.jm })}>{tr('امروز')}</Button>
       </div>

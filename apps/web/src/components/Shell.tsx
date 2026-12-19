@@ -21,7 +21,7 @@ import {
   IconClose, IconDashboard, IconFile, IconFold, IconLogout, IconMoney, IconSearch,
   IconSettings, IconShield, IconSpark, IconTraffic, IconUsers, IconLayers, IconChat, IconClock, IconPin,
 } from './ui';
-import { loc, tr, trx } from '../i18n';
+import { LOCALES, LOCALE_NAMES, loc, tr, trx } from '../i18n';
 import { Avatar } from './Avatar';
 import { QuickForms } from './QuickForms';
 import { AssistantButton } from './AssistantChat';
@@ -32,7 +32,7 @@ import { StagePill } from './WorkCard';
 import { BackButton } from './BackButton';
 import { PageAttachments, usePageTarget } from './RecordFiles';
 import { DraftNotice, useDraftTitle } from '../lib/drafts';
-import { DailySummary } from '../pages/ProjectUpdates';
+import { SystemNotice } from '../pages/SystemUpdates';
 
 interface NavItem {
   to: string;
@@ -100,7 +100,9 @@ const NAV: NavGroup[] = [
       { to: '/operations', label: tr('میز عملیات'), icon: IconCheckCircle, permission: 'workorder.read', anyOf: ['qc.account', 'proposal.integrate', 'workorder.issue', 'traffic.manage'] },
       { to: '/projects', label: tr('پروژه‌ها'), icon: IconLayers, permission: 'project.read' },
       { to: '/project-updates', label: tr('آخرین به‌روزرسانی‌ها'), icon: IconBell, permission: 'project.read' },
+      { to: '/system-updates', label: tr('به‌روزرسانی‌های سامانه'), icon: IconBell, more: true, permission: 'system.updates' },
       { to: '/account-monitor', label: tr('پایش اکانت'), icon: IconTraffic, permission: 'project.read', anyOf: ['task.assign'] },
+      { to: '/task-accountability', label: tr('پاسخگویی وظایف'), icon: IconClock, permission: 'task.monitor' },
       { to: '/work-orders', label: tr('سفارش‌های کار'), icon: IconClipboard, permission: 'workorder.read' },
       { to: '/qc', label: tr('کنترل کیفیت'), icon: IconShield, permission: 'qc.read' },
       { to: '/changes', label: tr('درخواست‌های تغییر'), icon: IconAlert, more: true, permission: 'change.read' },
@@ -355,8 +357,8 @@ export function Shell({ children }: { children: ReactNode }) {
             <BackButton className="mx-3 mt-2 sm:mx-5 lg:mx-0 lg:mt-0" />
             <DraftNotice className="mx-3 mt-2 sm:mx-5 lg:mx-0" />
             <div className="flex-1 pb-6">{children}</div>
-            {/* ADR-147: the day's summary, once, right after signing in. */}
-            <DailySummary />
+            {/* ADR-152: what is new in the system, once a day, right after signing in. */}
+            <SystemNotice />
             <PageFooter />
           </div>
         </main>
@@ -629,21 +631,20 @@ function HelpButton() {
   );
 }
 
-/** Persian ⇄ English: saves the choice and reloads the page in the other language. */
+/** The three languages, each under its own name; choosing one saves it and reloads the page in it (ADR-154). */
 function LocaleToggle() {
   const { locale, setLocale } = useLocale();
-  const other: Locale = locale === 'fa' ? 'en' : 'fa';
   return (
-    <button
-        data-tour="locale"
-      onClick={() => void setLocale(other)}
-      title={locale === 'fa' ? 'Switch to English' : tr('تغییر به فارسی')}
-      aria-label={locale === 'fa' ? 'Switch interface language to English' : tr('تغییر زبان رابط به فارسی')}
-      className="h-8 rounded-lg px-2 text-xs font-bold text-ink-600 hover:bg-ink-50 hover:text-ink-900
+    <select
+      data-tour="locale"
+      value={locale}
+      onChange={(e) => void setLocale(e.target.value as Locale)}
+      aria-label={tr('زبان رابط — Language — Langue')}
+      className="h-8 cursor-pointer rounded-lg border-0 bg-transparent px-1.5 text-xs font-bold text-ink-600 hover:bg-ink-50 hover:text-ink-900
                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500"
     >
-      {locale === 'fa' ? 'EN' : tr('فا')}
-    </button>
+      {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>)}
+    </select>
   );
 }
 

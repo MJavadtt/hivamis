@@ -6,7 +6,9 @@ import { AppError } from '../lib/errors.js';
 import { env } from '../env.js';
 import { esc } from './fmt.js';
 import { resolveExecutable } from './browser-path.js';
-import { hivaSvg } from '@hiva/contracts';
+import { documentLocale } from '../lib/locale-context.js';
+import { hivaSvg, LOCALE_TAGS, localeDir, type Locale } from '@hiva/contracts';
+import { translate } from '../lib/i18n.js';
 
 export { resolveExecutable };
 
@@ -66,6 +68,8 @@ export interface RenderOptions {
   footerNote?: string;
   /** A form printed as it is (an invoice on its company's own form, ADR-125): narrow margins, no running header or footer. */
   bare?: boolean;
+  /** The language it is printed in (ADR-154): our own words are read into it, its direction follows, and what people wrote stays as written. */
+  locale?: Locale;
 }
 
 /**
@@ -117,9 +121,10 @@ export async function renderPdf(bodyHtml: string, opts: RenderOptions = {}): Pro
 }
 
 async function renderPdfUnthrottled(bodyHtml: string, opts: RenderOptions = {}): Promise<Buffer> {
+  const locale: Locale = opts.bare ? 'fa' : opts.locale ?? documentLocale();
   const browser = await getBrowser();
   const context = await browser.newContext({
-    locale: 'fa-IR',
+    locale: LOCALE_TAGS[locale],
     timezoneId: 'Asia/Tehran',
     offline: true,
     javaScriptEnabled: false,
@@ -132,7 +137,7 @@ async function renderPdfUnthrottled(bodyHtml: string, opts: RenderOptions = {}):
     );
 
     const { regular, bold } = await fonts();
-    await page.setContent(shell(bodyHtml, regular, bold), { waitUntil: 'load', timeout: 15_000 });
+    await page.setContent(shell(localizeHtml(bodyHtml, locale), regular, bold, locale), { waitUntil: 'load', timeout: 15_000 });
 
     if (opts.bare) {
       return await page.pdf({
@@ -146,33 +151,43 @@ async function renderPdfUnthrottled(bodyHtml: string, opts: RenderOptions = {}):
       printBackground: true,
       margin: { top: '22mm', bottom: '20mm', left: '14mm', right: '14mm' },
       displayHeaderFooter: true,
-      headerTemplate: headerTemplate(opts.headerRight ?? ''),
-      footerTemplate: footerTemplate(opts.footerNote ?? ''),
+      headerTemplate: headerTemplate(opts.headerRight ?? '', locale),
+      footerTemplate: footerTemplate(translate(opts.footerNote ?? '', locale), locale),
     });
   } finally {
     await context.close().catch(() => undefined);
   }
 }
 
-const headerTemplate = (right: string) => `
+const headerTemplate = (right: string, locale: Locale) => `
 <div style="font-family:-apple-system,sans-serif;font-size:7pt;color:#94a3b8;width:100%;
-            padding:0 14mm;display:flex;justify-content:space-between;direction:rtl;">
-  <span>هیوامیس — سامانه عملیات سازمانی</span><span>${esc(right)}</span>
+            padding:0 14mm;display:flex;justify-content:space-between;direction:${localeDir(locale)};">
+  <span>${translate('هیوامیس — سامانه عملیات سازمانی', locale)}</span><span>${esc(right)}</span>
 </div>`;
 
 /** The mark, small, in the running footer: Chrome draws header and footer apart from the page. */
 const FOOT_MARK = hivaSvg('mark', { color: '#94a3b8', height: 10 });
 
-const footerTemplate = (note: string) => `
+const footerTemplate = (note: string, locale: Locale) => `
 <div style="font-family:-apple-system,sans-serif;font-size:7pt;color:#94a3b8;width:100%;
-            padding:0 14mm;display:flex;justify-content:space-between;align-items:center;direction:rtl;">
+            padding:0 14mm;display:flex;justify-content:space-between;align-items:center;direction:${localeDir(locale)};">
   <span style="display:flex;align-items:center;gap:4px;">${FOOT_MARK}${esc(note)}</span>
-  <span>صفحه <span class="pageNumber"></span> از <span class="totalPages"></span></span>
+  <span>${translate('صفحه', locale)} <span class="pageNumber"></span> / <span class="totalPages"></span></span>
 </div>`;
 
+/**
+ * The document's own words read into another language, text by text; markup and attributes are untouched. A
+ * name or a client's own words match nothing in the catalogue and stay as they were written.
+ */
+export function localizeHtml(html: string, locale: Locale): string {
+  if (locale === 'fa') return html;
+  const unescape = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  return html.split(/(<[^>]*>)/).map((part, i) => (i % 2 || !part.trim() ? part : esc(translate(unescape(part), locale)))).join('');
+}
+
 /** Document chrome: embedded fonts, RTL root, and the print stylesheet shared by every template. */
-function shell(body: string, regular: string, bold: string): string {
-  return `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
+function shell(body: string, regular: string, bold: string, locale: Locale): string {
+  return `<!doctype html><html lang="${locale}" dir="${localeDir(locale)}"><head><meta charset="utf-8">
 <style>
 @font-face{font-family:Vazirmatn;font-weight:400;font-style:normal;font-display:block;
   src:url(data:font/woff2;base64,${regular}) format('woff2');}
@@ -190,14 +205,14 @@ p{margin:0 0 2mm;}
   display:flex;justify-content:space-between;align-items:flex-start;gap:8mm;}
 .brand{font-size:8pt;color:#64748b;letter-spacing:.4px;display:flex;align-items:center;gap:3mm;margin-bottom:2mm;}
 .brand .logo svg{height:12mm;width:auto;display:block;}
-.code{font-family:ui-monospace,monospace;font-size:9pt;color:#475569;direction:ltr;text-align:left;}
+.code{font-family:ui-monospace,monospace;font-size:9pt;color:#475569;direction:ltr;text-align:end;}
 .chip{display:inline-block;padding:.6mm 2.4mm;border-radius:2.5mm;font-size:7.5pt;
   background:#f1f5f9;color:#334155;border:.4px solid #cbd5e1;}
 .chip-ok{background:#dcfce7;color:#166534;border-color:#86efac;}
 .chip-warn{background:#fef3c7;color:#92400e;border-color:#fcd34d;}
 .chip-bad{background:#fee2e2;color:#991b1b;border-color:#fca5a5;}
 table{width:100%;border-collapse:collapse;margin:2mm 0 4mm;font-size:8.5pt;page-break-inside:auto;}
-th,td{border:.4px solid #cbd5e1;padding:1.6mm 2.2mm;text-align:right;vertical-align:top;}
+th,td{border:.4px solid #cbd5e1;padding:1.6mm 2.2mm;text-align:start;vertical-align:top;}
 th{background:#f8fafc;font-weight:700;color:#334155;}
 tr{page-break-inside:avoid;}
 .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:2.5mm 5mm;margin:3mm 0 5mm;
@@ -211,7 +226,7 @@ tr{page-break-inside:avoid;}
 .redacted{color:#94a3b8;font-style:italic;font-size:8pt;}
 .num{font-variant-numeric:tabular-nums;direction:ltr;display:inline-block;}
 .muted{color:#64748b;}
-.rule{background:#fffbeb;border:.4px solid #fcd34d;border-right:2.5px solid #f59e0b;
+.rule{background:#fffbeb;border:.4px solid #fcd34d;border-inline-start:2.5px solid #f59e0b;
   padding:2.5mm 3mm;border-radius:1.5mm;margin:3mm 0;font-size:8pt;color:#78350f;}
 .sig{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;margin-top:10mm;page-break-inside:avoid;}
 .sig div{border-top:.6px solid #94a3b8;padding-top:2mm;font-size:8pt;color:#475569;min-height:16mm;}

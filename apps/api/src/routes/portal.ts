@@ -10,6 +10,8 @@ import { audit } from '../lib/audit.js';
 import { AppError, badRequest, forbidden, notFound } from '../lib/errors.js';
 import { notify } from '../mail/notify.js';
 import { renderPdf } from '../pdf/renderer.js';
+import { requestLocale } from '../lib/i18n.js';
+import { withLocale } from '../lib/locale-context.js';
 import { dateTime } from '../pdf/fmt.js';
 import { buildClientStatusReport } from '../reports/client-status.js';
 import { portalUser } from '../portal/auth.js';
@@ -70,8 +72,10 @@ const portalRoutes: FastifyPluginAsync = async (app) => {
     const r = await prisma.statusReport.findFirst({ where: { id, organizationId: p.organizationId }, select: { projectId: true } });
     if (!r) throw notFound('گزارش وضعیت');
     await visibleProject(p, r.projectId);
-    const built = await buildClientStatusReport(prisma, id);
-    const pdf = await renderPdf(built.html, { headerRight: built.code, footerNote: `گزارش وضعیت — ${built.companyName} — ${dateTime(new Date())}` });
+    const { built, pdf } = await withLocale(requestLocale(req.headers['accept-language']), async () => {
+      const built = await buildClientStatusReport(prisma, id);
+      return { built, pdf: await renderPdf(built.html, { headerRight: built.code, footerNote: `گزارش وضعیت — ${built.companyName} — ${dateTime(new Date())}` }) };
+    });
     await audit({ organizationId: p.organizationId, actorId: null, action: 'EXPORT', entityType: 'statusReport', entityId: id, after: { format: 'pdf', portalUserId: p.id, omitted: built.omitted }, ipAddress: req.ip });
     return reply.header('Content-Type', 'application/pdf').header('Content-Disposition', attachment(`${built.code}.pdf`)).send(pdf);
   });

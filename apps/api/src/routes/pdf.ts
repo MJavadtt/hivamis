@@ -1,5 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { prisma } from '../db.js';
+import { requestLocale, translate } from '../lib/i18n.js';
+import { withLocale } from '../lib/locale-context.js';
 import { actorFrom } from '../lib/http.js';
 import { audit } from '../lib/audit.js';
 import { badRequest } from '../lib/errors.js';
@@ -45,15 +47,19 @@ const pdfRoutes: FastifyPluginAsync = async (app) => {
     const policy = DOCUMENT_POLICIES[kind];
     await app.requirePermissions(...policy.permissions)(req);
 
-    const doc = await buildDocument(kind, id, actor.organizationId, req.user!);
+    // In the reader's language (ADR-154); an invoice on its company's own form stays as that form is.
+    const locale = requestLocale(req.headers['accept-language']);
+    const doc = await withLocale(locale, () => buildDocument(kind, id, actor.organizationId, req.user!));
 
     // The footer names the person who took the copy; the token carries no display name.
     const exporter = await prisma.user.findUnique({
       where: { id: actor.id },
       select: { fullName: true },
     });
-    const footer = `${doc.titleFa} — استخراج توسط ${exporter?.fullName ?? '—'} در ${dateTime(new Date())}`;
+    const title = translate(doc.titleFa, locale);
+    const footer = await withLocale(locale, async () => translate(`${doc.titleFa} — استخراج توسط ${exporter?.fullName ?? '—'} در ${dateTime(new Date())}`, locale));
     const pdf = await renderPdf(doc.html, {
+      locale,
       headerRight: doc.code,
       landscape: doc.bare || policy.landscape,
       footerNote: footer,
@@ -77,7 +83,7 @@ const pdfRoutes: FastifyPluginAsync = async (app) => {
 
     // ASCII fallback plus RFC 5987 form, so Persian document codes survive every browser.
     const safe = `${kind}-${doc.code}`.replace(/[^\w.-]+/g, '_').slice(0, 80);
-    const pretty = `${doc.titleFa}-${doc.code}.pdf`;
+    const pretty = `${title}-${doc.code}.pdf`;
 
     return reply
       .header('Content-Type', 'application/pdf')
@@ -99,7 +105,8 @@ const pdfRoutes: FastifyPluginAsync = async (app) => {
     const actor = actorFrom(req);
     const { id } = req.params as { id: string };
     const report = await loadCase(id, req.user!);
-    const file = await caseWorkbook(report);
+    const locale = requestLocale(req.headers['accept-language']);
+    const file = await caseWorkbook(report, locale);
     await audit({
       organizationId: actor.organizationId, actorId: actor.id, action: 'EXPORT', entityType: 'case-report', entityId: id,
       after: { format: 'xlsx', code: report.code, withheld: report.withheld },
@@ -110,7 +117,7 @@ const pdfRoutes: FastifyPluginAsync = async (app) => {
     return reply
       .header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
       .header('X-Content-Type-Options', 'nosniff').header('Cache-Control', 'no-store')
-      .header('Content-Disposition', `attachment; filename="${safe}.xlsx"; filename*=UTF-8''${encodeURIComponent(`گزارش کامل پرونده-${report.code}.xlsx`)}`)
+      .header('Content-Disposition', `attachment; filename="${safe}.xlsx"; filename*=UTF-8''${encodeURIComponent(`${translate('گزارش کامل پرونده', locale)}-${report.code}.xlsx`)}`)
       .send(file);
   });
 
@@ -145,9 +152,8 @@ const pdfRoutes: FastifyPluginAsync = async (app) => {
     const body = parse(bundleSchema, req.body);
 
     const items = body.items.filter((i) => isDocumentKind(i.kind)) as { kind: DocumentKind; id: string }[];
-    const result = await buildBundle(
-      kind, id, { items, fileIds: body.fileIds }, actor.organizationId, req.user!,
-    );
+    const locale = requestLocale(req.headers['accept-language']);
+    const result = await withLocale(locale, () => buildBundle(kind, id, { items, fileIds: body.fileIds }, actor.organizationId, req.user!));
 
     await audit({
       organizationId: actor.organizationId,
@@ -170,7 +176,7 @@ const pdfRoutes: FastifyPluginAsync = async (app) => {
     });
 
     const safe = `bundle-${kind}-${id}`.replace(/[^\w.-]+/g, '_').slice(0, 80);
-    const pretty = `بسته-اسناد-${result.included[0]?.title ?? kind}.pdf`;
+    const pretty = `${translate('بسته کامل اسناد', locale).replace(/\s+/g, '-')}-${result.included[0]?.title ?? kind}.pdf`;
 
     return reply
       .header('Content-Type', 'application/pdf')

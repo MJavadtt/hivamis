@@ -11,9 +11,9 @@ import { PageBody, PageHeader } from '../components/Shell';
 import { Avatar } from '../components/Avatar';
 import { UnitTag, useUnits } from '../components/UnitTag';
 import { goToGoogleLink } from './People';
-import { tr, trx } from '../i18n';
+import { LOCALES, LOCALE_NAMES, tr, trx } from '../i18n';
 import { roleName, useRoles } from '../lib/roles';
-import { DailySummarySettings } from './ProjectUpdates';
+import { SystemNoticeSettings } from './SystemUpdates';
 
 /**
  * One's own page (Hivamis task 4): who one is here, and the ways in — a password, a mobile proved by
@@ -73,7 +73,7 @@ export default function Me() {
             </div>
           </Card>
           <About />
-          <DailySummarySettings />
+          <SystemNoticeSettings />
           <div className="grid gap-5 lg:grid-cols-2">
             <WaysIn profile={data} />
             <Devices profile={data} />
@@ -337,8 +337,9 @@ function Preferences() {
   return (
     <Card title={tr('زبان')}>
       <div className="flex flex-wrap items-center gap-2 p-4">
-        <Button size="sm" variant={locale === 'fa' ? 'primary' : 'secondary'} onClick={() => void setLocale('fa')}>فارسی</Button>
-        <Button size="sm" variant={locale === 'en' ? 'primary' : 'secondary'} onClick={() => void setLocale('en')}>English</Button>
+        {LOCALES.map((l) => (
+          <Button key={l} size="sm" lang={l} aria-pressed={locale === l} variant={locale === l ? 'primary' : 'secondary'} onClick={() => void setLocale(l)}>{LOCALE_NAMES[l]}</Button>
+        ))}
       </div>
     </Card>
   );

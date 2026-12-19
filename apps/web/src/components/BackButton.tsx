@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { isEnglish, tr } from '../i18n';
+import { tr, isPersian } from '../i18n';
 
 /**
  * «بازگشت» on every page (the owner, 2026-11-06). It goes where the person came from; a page opened
@@ -28,7 +28,7 @@ export function BackButton({ className, root }: { className?: string; root?: str
     <div className={className}>
       <button type="button" onClick={back} data-testid="back-button"
         className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-ink-600 hover:bg-ink-100 hover:text-ink-900">
-        <span aria-hidden>{isEnglish() ? '←' : '→'}</span>{tr('بازگشت')}
+        <span aria-hidden>{isPersian() ? '→' : '←'}</span>{tr('بازگشت')}
       </button>
     </div>
   );

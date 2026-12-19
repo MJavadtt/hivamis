@@ -11,6 +11,8 @@ import { buildDocument } from './index.js';
 import { canSee, pdfKindModel, reachOf } from '../auth/visibility.js';
 import { mayReadFile } from '../documents/records.js';
 import { renderPdf } from './renderer.js';
+import { translate } from '../lib/i18n.js';
+import { documentLocale } from '../lib/locale-context.js';
 import { docHeader, section } from './sections.js';
 import { dateTime, esc, num, table } from './fmt.js';
 
@@ -195,17 +197,19 @@ function coverHtml(
   included: BundleResult['included'],
   notEmbedded: BundleResult['notEmbedded'],
 ): string {
+  // What each part is, in the document's language; a file keeps the name it was given.
+  const named = (it: { kind: string; title: string }) => (it.kind === 'file' ? it.title : it.title.split(' — ').map((x) => translate(x, documentLocale())).join(' — '));
   return [
     docHeader({
       title: 'بسته کامل اسناد',
       code,
-      subtitle: `${titleFa} — به همراه ${num(included.length - 1)} پیوست`,
+      subtitle: `${translate(titleFa, documentLocale())} — به همراه ${num(included.length - 1)} پیوست`,
     }),
     section('فهرست محتویات', table(
       ['#', 'سند', 'نوع'],
       included.map((it, i) => [
         `<span class="num">${num(i + 1)}</span>`,
-        esc(it.title),
+        esc(named(it)),
         it.kind === 'file' ? 'فایل پیوست' : 'سند سامانه',
       ]),
     )),

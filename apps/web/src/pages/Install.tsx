@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { PageBody, PageHeader } from '../components/Shell';
 import { Badge, Button, Card, Tabs, cx, useToast } from '../components/ui';
 import { platformOf, useInstall, type Platform } from '../lib/install';
-import { isEnglish, tr } from '../i18n';
+import { tr, isPersian } from '../i18n';
 
 /**
  * Installing Hivamis on a device (audit F-8). The app is a PWA: one installable app for Android,
@@ -98,7 +98,7 @@ export default function Install() {
 
         <Card title={tr('گام‌ها برای هر دستگاه')}>
           <div className="px-2"><Tabs active={platform} onChange={(k) => setPlatform(k as Platform)} tabs={PLATFORMS.map((p) => ({ key: p.key, label: p.label() }))} /></div>
-          <ol className={cx('space-y-2 px-10 py-4 text-sm leading-7 text-ink-800', isEnglish() ? 'list-decimal' : '[list-style-type:persian]')} data-testid="install-steps">
+          <ol className={cx('space-y-2 px-10 py-4 text-sm leading-7 text-ink-800', isPersian() ? '[list-style-type:persian]' : 'list-decimal')} data-testid="install-steps">
             {steps.map((s) => <li key={s}>{s}</li>)}
           </ol>
           <p className="border-t border-ink-100 px-5 py-3 text-xs leading-6 text-ink-600">{note}</p>

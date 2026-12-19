@@ -4,13 +4,15 @@ import {
   getDate as jalaliGetDate, getMonth as jalaliGetMonth, getYear as jalaliGetYear,
   newDate as jalaliNewDate, getDaysInMonth as jalaliGetDaysInMonth,
 } from 'date-fns-jalali';
-import { isEnglish } from '../i18n';
+import { frenchDigits } from '@hiva/contracts';
+import { isFrench, isPersian } from '../i18n';
 /**
  * Number and date formatting. All user-visible numbers and dates go through here.
  *
  * Persian: Persian digits, «ریال», the Solar Hijri calendar the organisation works in. English
  * (Hivamis task 7): Latin digits, "Rials", and Gregorian dates — an English reader is not assumed to
- * read the Persian calendar; the stored value is the same instant either way.
+ * read the Persian calendar; the stored value is the same instant either way. French (ADR-154): as English,
+ * with «12 500,5» for a number, «%» set apart, and dates as France writes them.
  */
 
 const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
@@ -33,9 +35,15 @@ export function persianNumber(input: string | number): string {
   return toPersianDigits(s);
 }
 
-/** Digits as the reader's language writes them: Persian in Persian, Latin in English. */
+/** A number on its own («12,500.5», «12.5») as French writes it; inside a longer text only its groups are. */
+const frenchNumber = (input: string | number): string => {
+  const s = String(input);
+  return frenchDigits(/^[-−]?\d[\d,]*\.\d+$/.test(s) ? s.replace('.', '٫') : s);
+};
+
+/** Digits as the reader's language writes them: Persian in Persian, Latin in English and French. */
 export const localDigits = (input: string | number): string =>
-  isEnglish() ? String(input) : persianNumber(input);
+  isPersian() ? persianNumber(input) : isFrench() ? frenchNumber(input) : String(input);
 
 export function formatNumber(value: number | string | null | undefined, fractionDigits = 0): string {
   if (value === null || value === undefined || value === '') return '—';
@@ -46,7 +54,7 @@ export function formatNumber(value: number | string | null | undefined, fraction
   );
 }
 
-const rials = (amount: string) => (isEnglish() ? `${amount} Rials` : `${amount} ریال`);
+const rials = (amount: string) => (isPersian() ? `${amount} ریال` : isFrench() ? `${amount} rials` : `${amount} Rials`);
 
 /**
  * An amount in full, its thousands parted by «,» (۴,۳۰۰,۰۰۰,۰۰۰ ریال): the owner wants every amount's
@@ -59,11 +67,14 @@ export function formatCurrency(value: number | string | null | undefined, compac
   if (Number.isNaN(n)) return '—';
   if (!compact) return rials(formatNumber(n));
   const abs = Math.abs(n);
-  const scaled = (div: number, fa: string, en: string) =>
-    isEnglish() ? `${(n / div).toFixed(1)} ${en} Rials` : `${persianNumber((n / div).toFixed(1))} ${fa} ریال`;
-  if (abs >= 1_000_000_000_000) return scaled(1_000_000_000_000, 'هزار میلیارد', 'trillion');
-  if (abs >= 1_000_000_000) return scaled(1_000_000_000, 'میلیارد', 'billion');
-  if (abs >= 1_000_000) return scaled(1_000_000, 'میلیون', 'million');
+  const scaled = (div: number, fa: string, en: string, fr: string) => {
+    const x = (n / div).toFixed(1);
+    if (isPersian()) return `${persianNumber(x)} ${fa} ریال`;
+    return isFrench() ? `${frenchNumber(x)} ${fr}${Math.abs(Number(x)) >= 2 ? 's' : ''} de rials` : `${x} ${en} Rials`;
+  };
+  if (abs >= 1_000_000_000_000) return scaled(1_000_000_000_000, 'هزار میلیارد', 'trillion', 'billion');
+  if (abs >= 1_000_000_000) return scaled(1_000_000_000, 'میلیارد', 'billion', 'milliard');
+  if (abs >= 1_000_000) return scaled(1_000_000, 'میلیون', 'million', 'million');
   return rials(formatNumber(n));
 }
 
@@ -85,6 +96,11 @@ const gregorianLong = new Intl.DateTimeFormat('en-GB', { year: 'numeric', month:
 const gregorianDateTime = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
+const french = new Intl.DateTimeFormat('fr-FR', { year: 'numeric', month: 'short', day: 'numeric' });
+const frenchLong = new Intl.DateTimeFormat('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' });
+const frenchDateTime = new Intl.DateTimeFormat('fr-FR', {
+  year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
 
 const asDate = (v: string | Date | null | undefined): Date | null => {
   if (!v) return null;
@@ -95,24 +111,24 @@ const asDate = (v: string | Date | null | undefined): Date | null => {
 /** The organisation's calendar in Persian — Solar Hijri — and Gregorian in English. */
 export function formatDate(value: string | Date | null | undefined): string {
   const d = asDate(value);
-  return d ? (isEnglish() ? gregorian : jalaliFormatter).format(d) : '—';
+  return d ? (isPersian() ? jalaliFormatter : isFrench() ? french : gregorian).format(d) : '—';
 }
 
 export function formatDateLong(value: string | Date | null | undefined): string {
   const d = asDate(value);
-  return d ? (isEnglish() ? gregorianLong : jalaliLong).format(d) : '—';
+  return d ? (isPersian() ? jalaliLong : isFrench() ? frenchLong : gregorianLong).format(d) : '—';
 }
 
 export function formatDateTime(value: string | Date | null | undefined): string {
   const d = asDate(value);
-  return d ? (isEnglish() ? gregorianDateTime : jalaliDateTime).format(d) : '—';
+  return d ? (isPersian() ? jalaliDateTime : isFrench() ? frenchDateTime : gregorianDateTime).format(d) : '—';
 }
 
 /** The year alone: Solar Hijri in Persian (۱۴۰۵), Gregorian in English (2026). */
 export function formatYear(value: string | Date | null | undefined): string {
   const d = asDate(value);
   if (!d) return '—';
-  return isEnglish() ? String(d.getFullYear()) : jalaliYear.format(d);
+  return isPersian() ? jalaliYear.format(d) : String(d.getFullYear());
 }
 const jalaliYear = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric' });
 
@@ -126,7 +142,13 @@ export function daysFromNow(value: string | Date | null | undefined): number | n
 export function formatRelative(value: string | Date | null | undefined): string {
   const days = daysFromNow(value);
   if (days === null) return '—';
-  if (isEnglish()) {
+  if (isFrench()) {
+    if (days === 0) return 'aujourd’hui';
+    if (days === 1) return 'demain';
+    if (days === -1) return 'hier';
+    return days > 0 ? `dans ${localDigits(days)} jours` : `il y a ${localDigits(Math.abs(days))} jours`;
+  }
+  if (!isPersian()) {
     if (days === 0) return 'today';
     if (days === 1) return 'tomorrow';
     if (days === -1) return 'yesterday';
@@ -142,7 +164,7 @@ export function formatRelative(value: string | Date | null | undefined): string 
 export const formatPercent = (value: number | string | null | undefined): string =>
   value === null || value === undefined || value === ''
     ? '—'
-    : isEnglish() ? `${Number(value).toFixed(1)}%` : `${persianNumber(Number(value).toFixed(1))}٪`;
+    : isPersian() ? `${persianNumber(Number(value).toFixed(1))}٪` : isFrench() ? `${frenchNumber(Number(value).toFixed(1))}\u202f%` : `${Number(value).toFixed(1)}%`;
 
 /** Convert a Jalali date input back to an ISO string for the API. */
 /** Kept for callers that hold a Gregorian value; Jalali entry uses jalaliPartsToValue. */
@@ -241,9 +263,10 @@ export const JALALI_MONTHS = [
 /** Saturday-first, matching the Iranian week the SLA calendar already uses. */
 export const JALALI_WEEKDAYS = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'] as const;
 const WEEKDAYS_EN = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'] as const;
+const WEEKDAYS_FR = ['sam.', 'dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.'] as const;
 
 /** A weekday's short name in the reader's language; `i` counts from Saturday, as the week here does. */
-export const weekdayShort = (i: number): string => (isEnglish() ? WEEKDAYS_EN : JALALI_WEEKDAYS)[i] ?? '';
+export const weekdayShort = (i: number): string => (isPersian() ? JALALI_WEEKDAYS : isFrench() ? WEEKDAYS_FR : WEEKDAYS_EN)[i] ?? '';
 
 /** Weekday column (0 = Saturday) for the 1st of a Jalali month. */
 export function jalaliFirstWeekday(jy: number, jm: number): number {
@@ -260,4 +283,4 @@ export function todayJalaliParts(): JalaliParts {
  * «۲ جلسه · ۲ ساعت» looks like «۲ جلسه ۰ ۲ ساعت» (found in F-9's browser check). Persian takes its
  * comma; English keeps the dot.
  */
-export const sep = (): string => (isEnglish() ? ' · ' : '، ');
+export const sep = (): string => (isPersian() ? '، ' : ' · ');

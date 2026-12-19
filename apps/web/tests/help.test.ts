@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GUIDE_EN, GUIDE_FA, HELP_SECTIONS, findSection, sectionForRoles } from '../src/lib/help';
+import { GUIDE_EN, GUIDE_FA, GUIDE_FR, HELP_SECTIONS, findSection, sectionForRoles } from '../src/lib/help';
 
 /**
  * The drawer's content is imported from docs/user-guide.md at build time, so these assert the
@@ -50,9 +50,11 @@ describe('In-app help', () => {
     expect(findSection('Sales')?.heading).toBe('فروش');
   });
 
-  it('keeps the two editions in step: lists, quotes and sub-headings in the same places', () => {
+  it('keeps the three editions in step: lists, quotes and sub-headings in the same places', () => {
+    expect(GUIDE_FR.length, 'docs/user-guide.fr.md has a different number of sections').toBe(GUIDE_EN.length);
     for (const [i, en] of GUIDE_EN.entries()) {
       const fa = GUIDE_FA[i]!;
+      const fr = GUIDE_FR[i]!;
       const shape = (b: string) => ({
         numbered: (b.match(/^\d+\. /gm) ?? []).length,
         bullets: (b.match(/^- /gm) ?? []).length,
@@ -60,6 +62,8 @@ describe('In-app help', () => {
         subheadings: (b.match(/^### /gm) ?? []).length,
       });
       expect(shape(fa.body), `${en.title} ↔ ${fa.title}`).toEqual(shape(en.body));
+      expect(shape(fr.body), `${en.title} ↔ ${fr.title}`).toEqual(shape(en.body));
+      expect(fr.body, `${fr.title} still has Persian in it`).not.toMatch(/[ء-ي]/);
     }
   });
 

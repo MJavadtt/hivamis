@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPost, apiPut } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, StatTile, Table, Td, Th, Tr, useToast } from './ui';
-import { formatCurrency, formatDate, formatDateTime, localDigits } from '../lib/format';
+import { formatCurrency, formatDate, formatDateTime, formatNumber, localDigits } from '../lib/format';
 import { loc, tr, trx } from '../i18n';
 
 /* Roadmap #32 — reporting invoices to سامانهٔ مؤدیان. */
@@ -155,7 +155,7 @@ export function InvoiceTax({ invoiceId, onClose }: { invoiceId: string; onClose:
           )}
           {data.cancelled && <p className="text-xs text-ink-600">{tr('این فاکتور در سامانه ابطال شده است.')}</p>}
           {data.payload && (
-            <p className="text-xs text-ink-600">{tr('مبلغ کل گزارش‌شونده:')}{' '}<strong>{tr('{0} ریال', localDigits(Number(data.payload.header.tbill).toLocaleString('en-US')))}</strong>{tr('{0}(بدون مالیات {1} + ارزش افزوده {2}) در {3} ردیف', ' ', localDigits(Number(data.payload.header.tadis).toLocaleString('en-US')), localDigits(Number(data.payload.header.tvam).toLocaleString('en-US')), localDigits(data.payload.body.length))}</p>
+            <p className="text-xs text-ink-600">{tr('مبلغ کل گزارش‌شونده:')}{' '}<strong>{tr('{0} ریال', formatNumber(data.payload.header.tbill))}</strong>{tr('{0}(بدون مالیات {1} + ارزش افزوده {2}) در {3} ردیف', ' ', formatNumber(data.payload.header.tadis), formatNumber(data.payload.header.tvam), localDigits(data.payload.body.length))}</p>
           )}
           {data.submissions.length > 0 && (
             <Table>

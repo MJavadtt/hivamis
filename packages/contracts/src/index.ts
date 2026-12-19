@@ -21,3 +21,5 @@ export * from './bookings.js';
 export * from './brand.js';
 export * from './sites.js';
 export * from './metro.js';
+export * from './releases.js';
+export * from './accountability.js';

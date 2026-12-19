@@ -1,3 +1,6 @@
+import { TASK_EVENT_LABELS, TASK_STAGE_LABELS } from '@hiva/contracts';
+import { eventsOf, metricsOf } from '../tasks/accountability.js';
+import { duration } from './accountability.js';
 import { Prisma } from '@prisma/client';
 import { stateLabelFa } from '@hiva/contracts';
 import { prisma } from '../db.js';
@@ -246,6 +249,34 @@ export async function loadCase(projectId: string, user: AccessTokenClaims): Prom
         what: ACTION_FA[e.action] ?? 'اقدامی ثبت کرد', record: e.entityId ? label(e.entityId) : (ENTITY_FA[e.entityType] ?? '—'),
         // A reason is people's words; an internal marker (redacted: …, full disclosure) is not.
         reason: e.reason && !/^(redacted:|full disclosure|co-assignee|confidential access|portal visibility)/.test(e.reason) ? e.reason : null,
+      })),
+    });
+
+    // ADR-153: what became of each task, and the one record of all of them, as the task's own page shows it.
+    const trail = await eventsOf(p.tasks.map((t) => t.id), tx);
+    const actors = new Map(people);
+    const unknown = [...new Set([...trail.values()].flat().flatMap((e) => [e.actorId, e.assigneeId, e.previousAssigneeId]).filter((x): x is string => !!x && !actors.has(x)))];
+    for (const u of unknown.length ? await tx.user.findMany({ where: { organizationId: user.organizationId, id: { in: unknown } }, select: { id: true, fullName: true }, take: CAP }) : []) actors.set(u.id, u.fullName);
+    const who = (id: string | null) => (id ? actors.get(id) ?? null : null);
+    sections.push({
+      key: 'accountability', titleFa: '۱۳. پاسخگویی وظایف',
+      columns: cols(['code', 'کد'], ['title', 'عنوان'], ['assignee', 'مسئول'], ['stage', 'وضعیت'], ['assignedAt', 'زمان سپردن'], ['viewedAt', 'نخستین دیدن'], ['acceptedAt', 'پذیرش در'], ['startedAt', 'شروع کار'], ['submittedAt', 'تحویل'], ['finishedAt', 'تأیید یا پایان'], ['waited', 'انتظار پذیرش'], ['worked', 'زمان انجام'], ['reviewed', 'انتظار بررسی'], ['delay', 'تأخیر']),
+      rows: p.tasks.map((t) => {
+        const m = metricsOf(t, trail.get(t.id) ?? [], now);
+        return {
+          code: t.code, title: t.title, assignee: t.assignee?.fullName ?? null, stage: TASK_STAGE_LABELS[m.stage], assignedAt: iso(m.assignedAt), viewedAt: iso(m.firstViewedAt),
+          acceptedAt: iso(m.acceptedAt), startedAt: iso(m.startedAt), submittedAt: iso(m.submittedAt), finishedAt: iso(m.completedAt ?? m.approvedAt),
+          waited: duration(m.waitingMinutes), worked: duration(m.progressMinutes), reviewed: duration(m.reviewMinutes), delay: duration(m.delayMinutes),
+        };
+      }),
+    });
+    const codes = new Map(p.tasks.map((t) => [t.id, t.code]));
+    sections.push({
+      key: 'timeline', titleFa: '۱۴. مسیر زمانی وظایف',
+      columns: cols(['at', 'زمان'], ['code', 'کد'], ['event', 'رویداد'], ['by', 'توسط'], ['assignee', 'مسئول آن زمان'], ['previous', 'مسئول پیشین'], ['reason', 'دلیل یا توضیح']),
+      rows: [...trail.values()].flat().sort((a, b) => Number(a.seq - b.seq)).map((e) => ({
+        at: iso(e.at), code: codes.get(e.taskId) ?? null, event: TASK_EVENT_LABELS[e.kind] ?? TASK_EVENT_LABELS.MOVED!, by: e.source === 'SYSTEM' ? 'سامانه' : who(e.actorId),
+        assignee: who(e.assigneeId), previous: who(e.previousAssigneeId), reason: e.note,
       })),
     });
 

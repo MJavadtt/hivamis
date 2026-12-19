@@ -3,6 +3,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { app, closeApp, login } from './helpers.js';
 import catalogue from '@hiva/contracts/i18n/en.json' with { type: 'json' };
+import french from '@hiva/contracts/i18n/fr.json' with { type: 'json' };
 import { localizeError, requestLocale } from '../src/lib/i18n.js';
 
 /**
@@ -31,14 +32,30 @@ describe('Answers in the reader’s language', () => {
     expect(missing).toEqual([]);
   });
 
-  it('reads the language from Accept-Language, Persian unless English comes first', () => {
+  it('has French for all of them, and for the words of documents, whole and with every value', async () => {
+    const script = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../packages/contracts/scripts/i18n-keys.mts');
+    const { serverKeys, documentKeys } = (await import(pathToFileURL(script).href)) as { serverKeys: () => Map<string, string>; documentKeys: () => Map<string, string> };
+    const keys = [...serverKeys(), ...documentKeys()].map(([k]) => k);
+    expect(keys.filter((k) => (french as Record<string, string>)[k] === undefined)).toEqual([]);
+    expect(keys.filter((k) => (catalogue as Record<string, string>)[k] === undefined)).toEqual([]);
+  });
+
+  it('answers in French when asked, as France writes it', async () => {
+    const plain = await ask('/auth/me', 'fr-FR,fr;q=0.9');
+    expect(plain.error).toMatchObject({ code: 'UNAUTHORIZED', message: 'Authentification requise' });
+    const composed = await ask('/users', 'fr', sales, 'POST', {});
+    expect(composed.error.message).toMatch(/«\u00a0.+\u00a0»/);
+  });
+
+  it('reads the language from Accept-Language, Persian unless English or French comes first', () => {
     expect(requestLocale(undefined)).toBe('fa');
     expect(requestLocale('en')).toBe('en');
     expect(requestLocale('en-GB,en;q=0.9')).toBe('en');
     expect(requestLocale('fa-IR,fa;q=0.9,en;q=0.8')).toBe('fa');
     expect(requestLocale('de;q=1, en;q=0.5, fa;q=0.4')).toBe('en');
     expect(requestLocale('fa;q=0.2, en;q=0.9')).toBe('en');
-    expect(requestLocale('de, fr')).toBe('fa');
+    expect(requestLocale('de, fr')).toBe('fr');
+    expect(requestLocale('de, es')).toBe('fa');
   });
 
   it('answers a plain error in English when asked, and in Persian otherwise', async () => {

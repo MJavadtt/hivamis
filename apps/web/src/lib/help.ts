@@ -1,9 +1,10 @@
 // Imported at build time from the single source in docs/, so the in-app help and the written
-// guide cannot drift. Editing docs/user-guide.md (and its Persian edition, user-guide.fa.md, section
-// for section) updates both.
+// guide cannot drift. Editing docs/user-guide.md (and its Persian and French editions, user-guide.fa.md
+// and user-guide.fr.md, section for section) updates them all.
 import guideSource from '../../../../docs/user-guide.md?raw';
 import guideSourceFa from '../../../../docs/user-guide.fa.md?raw';
-import { isEnglish } from '../i18n';
+import guideSourceFr from '../../../../docs/user-guide.fr.md?raw';
+import { isFrench, isPersian } from '../i18n';
 
 export interface HelpSection {
   /** The English `##` heading: the section's id, whatever language it is read in. */
@@ -32,15 +33,16 @@ export function parseGuide(source: string): Chunk[] {
 
 export const GUIDE_EN = parseGuide(guideSource);
 export const GUIDE_FA = parseGuide(guideSourceFa);
+export const GUIDE_FR = parseGuide(guideSourceFr);
 
 /**
- * The guide in the reader's language. The Persian edition stands section for section with the
- * English one, so the two are paired by position; the English heading stays the id the role
+ * The guide in the reader's language. The Persian and French editions stand section for section with the
+ * English one, so they are paired by position; the English heading stays the id the role
  * defaults and the contextual links name.
  */
 export const HELP_SECTIONS: HelpSection[] = GUIDE_EN.map((en, i) => {
-  const fa = isEnglish() ? undefined : GUIDE_FA[i];
-  return { title: en.title, heading: fa?.title ?? en.title.replace(/\s*—\s*«[^»]*»\s*$/, ''), body: fa?.body ?? en.body };
+  const own = isPersian() ? GUIDE_FA[i] : isFrench() ? GUIDE_FR[i] : undefined;
+  return { title: en.title, heading: own?.title ?? en.title.replace(/\s*—\s*«[^»]*»\s*$/, ''), body: own?.body ?? en.body };
 });
 
 /**

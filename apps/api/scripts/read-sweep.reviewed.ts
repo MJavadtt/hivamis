@@ -344,4 +344,7 @@ export const REVIEWED: Record<string, Verdict> = {
   ...of('REFERENCE', ["tasks/overdue.ts#sendOverdueDigest#organization#1"]),
   ...of('LIVE', ["tasks/overdue.ts#sendOverdueDigest#task#1"]),
   ...of('IDS', ["tasks/overdue.ts#sendOverdueDigest#notification#1"]),
+  // ADR-153: the records of tasks already in hand, a thousand at a time; the organisations the reminder round visits.
+  ...of('IDS', ["tasks/accountability.ts#eventsOf#taskEvent#1"]),
+  ...of('REFERENCE', ["tasks/reminders.ts#runTaskReminders#organization#1"]),
 };

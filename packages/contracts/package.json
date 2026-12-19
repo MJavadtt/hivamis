@@ -10,7 +10,8 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./i18n/en.json": "./i18n/en.json"
+    "./i18n/en.json": "./i18n/en.json",
+    "./i18n/fr.json": "./i18n/fr.json"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

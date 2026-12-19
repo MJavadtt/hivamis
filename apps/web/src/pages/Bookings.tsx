@@ -12,7 +12,7 @@ import {
 } from '../components/ui';
 import { EntityList, WorkflowActions, type Column } from '../components/common';
 import { JalaliDateInput } from '../components/JalaliDateInput';
-import { isEnglish, tr, trx } from '../i18n';
+import { tr, trx, pair, loc } from '../i18n';
 
 /**
  * Booking a meeting (audit F-9): a room, equipment, parking and the people, decided by the approver
@@ -40,8 +40,8 @@ interface Booking extends Omit<BookingRow, '_count'> {
   availableTransitions: { action: string; labelFa: string; labelEn: string; requiresReason: boolean; to: string }[];
 }
 
-const featureLabel = (f: string) => (isEnglish() ? RESOURCE_FEATURE_LABELS[f as ResourceFeature]?.en : RESOURCE_FEATURE_LABELS[f as ResourceFeature]?.fa) ?? f;
-const typeLabel = (t: keyof typeof RESOURCE_TYPE_LABELS) => (isEnglish() ? RESOURCE_TYPE_LABELS[t].en : RESOURCE_TYPE_LABELS[t].fa);
+const featureLabel = (f: string) => (pair(RESOURCE_FEATURE_LABELS[f as ResourceFeature]) || f);
+const typeLabel = (t: keyof typeof RESOURCE_TYPE_LABELS) => pair(RESOURCE_TYPE_LABELS[t]);
 const span = (b: { startsAt: string; endsAt: string }) => `${formatDateTime(b.startsAt)} — ${formatDateTime(b.endsAt).split(' ').at(-1)}`;
 const DURATIONS = [30, 45, 60, 90, 120, 180, 240, 480];
 /** Inside Telegram's Mini App (audit F-9), where the rest of Hivamis is not a link away. */
@@ -138,7 +138,7 @@ export function BookingPage() {
                 <DescRow label={tr('تأییدکننده')}>{b.approver?.fullName ?? <span className="text-rose-700">{tr('تعیین نشده')}</span>}</DescRow>
                 {b.parkingSpaces > 0 && <DescRow label={tr('پارکینگ')}>{tr('{0} جا در {1}', localDigits(b.parkingSpaces), b.parking?.name ?? '—')}</DescRow>}
                 {b.resources.length > 0 && <DescRow label={tr('تجهیزات')}>{b.resources.map((r) => `${r.name} (${typeLabel(r.type)})`).join('، ')}</DescRow>}
-                {b.catering.length > 0 && <DescRow label={tr('پذیرایی')}>{b.catering.map((c) => `${isEnglish() ? c.labelEn : c.labelFa} × ${localDigits(c.quantity)}`).join('، ')}</DescRow>}
+                {b.catering.length > 0 && <DescRow label={tr('پذیرایی')}>{b.catering.map((c) => `${loc(c, 'label')} × ${localDigits(c.quantity)}`).join('، ')}</DescRow>}
                 {(b.project || b.company) && <DescRow label={tr('برای')}>{[b.project && `${b.project.code} — ${b.project.name}`, b.company?.legalName].filter(Boolean).join(sep())}</DescRow>}
                 {b.meeting && (
                   <DescRow label={tr('جلسه در هیوامیس')}>
@@ -385,7 +385,7 @@ export function BookingEditor({ booking, onClose, onSaved }: { booking?: Booking
               {rooms.map((r) => (
                 <li key={r.id}>
                   <button type="button" onClick={() => setRoomId(r.id)} aria-pressed={roomId === r.id} className={cx('flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-ink-50', roomId === r.id && 'bg-brand-50')}>
-                    <span className="flex-1">{r.name}<span className="block text-xs text-ink-500">{tr('{0} نفر', localDigits(r.capacity))}{r.floor ? `${sep()}${tr('طبقهٔ {0}', r.floor)}` : ''}{r.features.length ? `${sep()}${r.features.map(featureLabel).join(isEnglish() ? ', ' : '، ')}` : ''}</span></span>
+                    <span className="flex-1">{r.name}<span className="block text-xs text-ink-500">{tr('{0} نفر', localDigits(r.capacity))}{r.floor ? `${sep()}${tr('طبقهٔ {0}', r.floor)}` : ''}{r.features.length ? `${sep()}${r.features.map(featureLabel).join(tr('، '))}` : ''}</span></span>
                     {roomId === r.id && <span className="text-xs text-brand-700">✓</span>}
                   </button>
                 </li>
@@ -408,9 +408,9 @@ export function BookingEditor({ booking, onClose, onSaved }: { booking?: Booking
               <div className="space-y-1.5">
                 {options.map((o) => (
                   <div key={o.id} className="flex items-center gap-2 text-sm">
-                    <span className="min-w-0 flex-1">{isEnglish() ? o.labelEn : o.labelFa}</span>
+                    <span className="min-w-0 flex-1">{loc(o, 'label')}</span>
                     <div className="w-24 shrink-0">
-                      <Input type="number" min={0} max={500} aria-label={tr('تعداد {0}', isEnglish() ? o.labelEn : o.labelFa)} value={catering[o.id] ?? 0}
+                      <Input type="number" min={0} max={500} aria-label={tr('تعداد {0}', loc(o, 'label'))} value={catering[o.id] ?? 0}
                         onChange={(e) => setCatering({ ...catering, [o.id]: Math.max(0, Math.min(500, Number(e.target.value) || 0)) })} />
                     </div>
                   </div>

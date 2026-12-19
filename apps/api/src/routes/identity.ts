@@ -1,3 +1,5 @@
+import { localeOf } from '../lib/i18n.js';
+import { welcomeMail } from '../mail/templates.js';
 import { randomBytes } from 'node:crypto';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import {
@@ -441,12 +443,7 @@ const identityRoutes: FastifyPluginAsync = async (app) => {
       after: { userId: user.id, departmentCode: input.departmentCode, roles: input.roles }, ipAddress: actor.ipAddress,
     });
     if (mailEnabled) {
-      const how = request.method === 'PHONE' ? 'با همین شمارهٔ همراه' : request.method === 'PASSWORD' ? 'با همین ایمیل و رمزی که برگزیدید' : 'با همان حساب گوگل';
-      await enqueueMail({
-        to: user.email, subject: 'حساب شما در هیوامیس آماده است',
-        text: `${user.fullName} عزیز،\n\nدرخواست عضویت شما تأیید شد. ${how} وارد شوید:\n${appUrl('/')}`,
-        html: `<div dir="rtl" style="font-family:Tahoma,sans-serif"><p>${user.fullName} عزیز،</p><p>درخواست عضویت شما تأیید شد. ${how} وارد شوید: <a href="${appUrl('/')}">${appUrl('/')}</a></p></div>`,
-      }).catch(() => undefined);
+      await enqueueMail(welcomeMail({ to: user.email, name: user.fullName, method: request.method, url: appUrl('/') }, localeOf(user.locale))).catch(() => undefined);
     }
     return { id, status: 'APPROVED', userId: user.id };
   });

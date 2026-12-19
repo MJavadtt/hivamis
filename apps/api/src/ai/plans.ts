@@ -8,6 +8,7 @@
  * Steps are resolved here, with the person's own reads: a code or a task's title becomes the record's
  * id only if they may see it. The model never supplies an id that is used as it is.
  */
+import { translate, type Locale } from '../lib/i18n.js';
 import type { FastifyInstance } from 'fastify';
 import { prisma } from '../db.js';
 import { audit } from '../lib/audit.js';
@@ -22,6 +23,8 @@ export type StepKind = (typeof STEP_KINDS)[number];
 export interface PlanStep {
   kind: StepKind;
   summaryFa: string;
+  /** Absent on a plan from before French (ADR-154). */
+  summaryFr?: string;
   summaryEn: string;
   request: { method: 'POST'; path: string; body: Record<string, unknown> };
   /** Why this step cannot be approved as it stands — said, rather than run to fail. In English for
@@ -43,7 +46,7 @@ export interface PlanContext {
   userId: string;
   organizationId: string;
   authorization: string;
-  locale: 'fa' | 'en';
+  locale: Locale;
   unit: string | null;
   conversationId?: string | null;
   /** The person's own words this turn. */
@@ -57,6 +60,11 @@ const fa = (n: number | string) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵
 /** A day as each reader writes it: the Persian calendar, or the Gregorian. */
 const dayFa = (day: string) => formatJalali(new Date(`${day}T12:00:00Z`));
 const dayEn = (day: string) => dateFor(`${day}T12:00:00Z`, 'en');
+const dayFr = (day: string) => dateFor(`${day}T12:00:00Z`, 'fr');
+
+/** What a step does, in the reader's language. */
+export const summaryOf = (s: Pick<PlanStep, 'summaryFa' | 'summaryEn' | 'summaryFr'>, locale: Locale): string =>
+  (locale === 'fa' ? s.summaryFa : locale === 'fr' ? s.summaryFr ?? s.summaryEn : s.summaryEn);
 
 async function get(ctx: PlanContext, url: string): Promise<unknown | null> {
   const res = await asAgentFor(ctx.userId, () => ctx.app.inject({ method: 'GET', url: `/api/v1${url}`, headers: { authorization: ctx.authorization } }));
@@ -181,11 +189,11 @@ async function resolve(ctx: PlanContext, raw: Raw): Promise<PlanStep | null> {
       const bad = !move ? why(`not a task action: ${action || '—'}; one of ${MOVES.map((m) => m.action).join(', ')}`, `«${action || '—'}» کاری نیست که روی وظیفه بشود.`)
         : isWhy(t) ? t
         : move.requiresReason && reason.length < 3 ? why(`“${move.labelEn}” needs a reason`, `«${move.labelFa}» دلیل می‌خواهد.`) : null;
-      if (bad || isWhy(t) || !move) return { kind, summaryFa: move?.labelFa ?? 'جابه‌جایی وظیفه', summaryEn: move?.labelEn ?? 'Move a task', request: NONE, ...flaw(bad) };
+      if (bad || isWhy(t) || !move) return { kind, summaryFa: move?.labelFa ?? 'جابه‌جایی وظیفه', summaryEn: move?.labelEn ?? 'Move a task', summaryFr: move ? translate(move.labelFa, 'fr') : 'Déplacer une tâche', request: NONE, ...flaw(bad) };
       return {
         kind, request: { method: 'POST', path: `/workflow/task/${t.id}/transitions`, body: { action, ...(reason ? { reason } : {}) } },
         summaryFa: `${move.labelFa}: وظیفهٔ «${t.title}» (${t.code})${reason ? ` — ${reason}` : ''}`,
-        summaryEn: `${move.labelEn}: the task “${t.title}” (${t.code})${reason ? ` — ${reason}` : ''}`,
+        summaryFr: `${translate(move.labelFa, 'fr')} : tâche « ${t.title} » (${t.code})${reason ? ` — ${reason}` : ''}`, summaryEn: `${move.labelEn}: the task “${t.title}” (${t.code})${reason ? ` — ${reason}` : ''}`,
       };
     }
     case 'log_time': {
@@ -195,11 +203,11 @@ async function resolve(ctx: PlanContext, raw: Raw): Promise<PlanStep | null> {
       const bad = isWhy(t) ? t : !(hours > 0 && hours <= 24) ? why('hours must be between 0 and 24', 'ساعت‌ها باید بیش از صفر و تا ۲۴ باشد.')
         : !day ? why('not a date', 'روز کار روشن نیست.')
         : day > today() ? why(`time cannot be logged for ${day}, which has not come yet`, 'برای روزی که نیامده زمان ثبت نمی‌شود.') : null;
-      if (bad || isWhy(t) || !day) return { kind, summaryFa: 'ثبت زمان', summaryEn: 'Log time', request: NONE, ...flaw(bad) };
+      if (bad || isWhy(t) || !day) return { kind, summaryFa: 'ثبت زمان', summaryEn: 'Log time', summaryFr: 'Saisir du temps', request: NONE, ...flaw(bad) };
       const note = str(raw.note, 500);
       return {
         kind, request: { method: 'POST', path: `/tasks/${t.id}/time`, body: { hours, workedOn: day, ...(note ? { note } : {}) } },
-        summaryFa: `ثبت ${fa(hours)} ساعت کار روی «${t.title}» (${t.code}) برای ${dayFa(day)}`, summaryEn: `Log ${hours} h on “${t.title}” (${t.code}) for ${dayEn(day)}`,
+        summaryFa: `ثبت ${fa(hours)} ساعت کار روی «${t.title}» (${t.code}) برای ${dayFa(day)}`, summaryEn: `Log ${hours} h on “${t.title}” (${t.code}) for ${dayEn(day)}`, summaryFr: `Saisir ${String(hours).replace('.', ',')} h sur « ${t.title} » (${t.code}) pour le ${dayFr(day)}`,
       };
     }
     case 'create_task': {
@@ -225,7 +233,7 @@ async function resolve(ctx: PlanContext, raw: Raw): Promise<PlanStep | null> {
       return {
         kind, ...flaw(issue),
         request: { method: 'POST', path: '/tasks', body: { projectId: project?.id, title, departmentCode: ctx.unit, sourceType, sourceRef, ...(due ? { dueDate: due } : {}) } },
-        summaryFa: `ساخت وظیفهٔ «${title}» در ${projectCode}${due ? ` با مهلت ${dayFa(due)}` : ''}`, summaryEn: `Create the task “${title}” in ${projectCode}${due ? ` due ${dayEn(due)}` : ''}`,
+        summaryFa: `ساخت وظیفهٔ «${title}» در ${projectCode}${due ? ` با مهلت ${dayFa(due)}` : ''}`, summaryEn: `Create the task “${title}” in ${projectCode}${due ? ` due ${dayEn(due)}` : ''}`, summaryFr: `Créer la tâche « ${title} » dans ${projectCode}${due ? `, échéance le ${dayFr(due)}` : ''}`,
       };
     }
     case 'schedule_meeting': {
@@ -242,13 +250,13 @@ async function resolve(ctx: PlanContext, raw: Raw): Promise<PlanStep | null> {
       return {
         kind, ...flaw(issue),
         request: { method: 'POST', path: '/meetings', body: { ...(project ? { projectId: project.id } : {}), kind: 'INTERNAL', subject, heldAt: Number.isNaN(at.getTime()) ? null : at.toISOString(), attendees } },
-        summaryFa: `ثبت جلسهٔ «${subject}»${project ? ` برای ${projectCode}` : ''}`, summaryEn: `Schedule the meeting “${subject}”${project ? ` for ${projectCode}` : ''}`,
+        summaryFa: `ثبت جلسهٔ «${subject}»${project ? ` برای ${projectCode}` : ''}`, summaryEn: `Schedule the meeting “${subject}”${project ? ` for ${projectCode}` : ''}`, summaryFr: `Planifier la réunion « ${subject} »${project ? ` pour ${projectCode}` : ''}`,
       };
     }
     case 'submit_form': {
       const code = str(raw.form, 60);
       const def = await get(ctx, `/forms/definitions/${encodeURIComponent(code)}`) as { nameFa: string; nameEn: string; canSubmit: boolean; schema: { key: string }[] } | null;
-      if (!def) return { kind, summaryFa: `ارسال فرم ${code}`, summaryEn: `Send the form ${code}`, request: NONE, ...flaw(why(`no such form: ${code}`, `فرمی با کد ${code} نیست.`)) };
+      if (!def) return { kind, summaryFa: `ارسال فرم ${code}`, summaryEn: `Send the form ${code}`, summaryFr: `Envoyer le formulaire ${code}`, request: NONE, ...flaw(why(`no such form: ${code}`, `فرمی با کد ${code} نیست.`)) };
       const keys = new Set(def.schema.map((f) => f.key));
       // Only the form's own fields, only plain values: the person reads every one before approving.
       const data = Object.fromEntries(Object.entries((raw.fields ?? {}) as Raw)
@@ -257,7 +265,7 @@ async function resolve(ctx: PlanContext, raw: Raw): Promise<PlanStep | null> {
       return {
         kind, ...flaw(def.canSubmit ? null : why("the user's unit may not send this form", 'واحد شما این فرم را نمی‌فرستد.')),
         request: { method: 'POST', path: '/forms/submissions', body: { formCode: code, data, asDraft: false } },
-        summaryFa: `ارسال «${def.nameFa}» با ${fa(Object.keys(data).length)} فیلد پرشده`, summaryEn: `Send “${def.nameEn}” with ${Object.keys(data).length} field(s) filled`,
+        summaryFa: `ارسال «${def.nameFa}» با ${fa(Object.keys(data).length)} فیلد پرشده`, summaryEn: `Send “${def.nameEn}” with ${Object.keys(data).length} field(s) filled`, summaryFr: `Envoyer « ${translate(def.nameFa, 'fr')} » avec ${Object.keys(data).length} champ(s) rempli(s)`,
       };
     }
     default:
@@ -313,7 +321,7 @@ export async function executePlan(app: FastifyInstance, plan: { id: string; orga
     const step = steps[i]!;
     if (!approved.includes(i)) { outcome.push({ index: i, status: 'DECLINED' }); continue; }
     if (step.issue || !step.request.path) {
-      outcome.push({ index: i, status: 'FAILED', code: 'NOT_APPROVABLE', message: (locale.startsWith('en') ? step.issue : step.issueFa ?? step.issue) ?? 'incomplete' });
+      outcome.push({ index: i, status: 'FAILED', code: 'NOT_APPROVABLE', message: (!locale.startsWith('fa') ? step.issue : step.issueFa ?? step.issue) ?? 'incomplete' });
       continue;
     }
     const res = await asAgentFor(plan.userId, () => app.inject({

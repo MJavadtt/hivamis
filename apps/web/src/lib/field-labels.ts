@@ -1,4 +1,4 @@
-import { isEnglish } from '../i18n';
+import { pair, tr } from '../i18n';
 
 /**
  * ADR-142 — what each recorded field is called on screen (master brief §6.3: no technical identifiers for
@@ -108,8 +108,8 @@ export const isTechnicalField = (key: string) => TECHNICAL.has(key);
 export const hasFieldLabel = (key: string) => key in L;
 export function fieldLabel(key: string): string {
   const l = L[key];
-  if (l) return isEnglish() ? l[1] : l[0];
-  return isEnglish() ? 'Other information' : 'سایر اطلاعات';
+  if (l) return pair({ fa: l[0], en: l[1] });
+  return tr('سایر اطلاعات');
 }
 
 /** Amounts, shown grouped. */

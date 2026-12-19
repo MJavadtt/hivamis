@@ -6,7 +6,7 @@
  * Every Persian string or template (`${x}` → {0}) in packages/contracts/src and apps/api/src, and the
  * demo organisation's job titles from the seed,
  * except what is not read as interface text: documents and emails that keep the language they were
- * issued in (pdf/, mail/), what is said to a language model (ai/, ask/model.ts), the words the
+ * issued in (mail/), what is said to a language model (ai/, ask/model.ts), the words the
  * question parser looks for, comparisons, patterns and log lines.
  */
 import ts from 'typescript';
@@ -19,6 +19,7 @@ const SKIP = [
   /\/contracts\/src\/i18n\.ts$/,
   // The guide carries its own English beside each Persian line (Hivamis task 8).
   /\/contracts\/src\/guide\.ts$/,
+  // Printed documents are read by `documentKeys` below: their words are found between tags (ADR-154).
   /\/api\/src\/pdf\//, /\/api\/src\/mail\//, /\/api\/src\/ai\//, /\/api\/src\/ask\/model\.ts$/,
   // Documents: the approval certificate and accounting vouchers keep the language they were issued in.
   /\/api\/src\/approvals\/certificate\.ts$/, /\/api\/src\/accounting\/vouchers\.ts$/,
@@ -127,6 +128,46 @@ export function serverKeys(): Map<string, string> {
     const isPerson = (o: ts.Node) => ts.isObjectLiteralExpression(o) && o.properties.some((x) => x.name?.getText(sf) === 'email');
     if (ts.isPropertyAssignment(n) && /^(title|jobTitle)$/.test(n.name.getText(sf)) && ts.isStringLiteral(n.initializer) && isPerson(n.parent)
       && PERSIAN_LETTER.test(n.initializer.text) && !out.has(n.initializer.text)) out.set(n.initializer.text, path.relative(ROOT, seed));
+    n.forEachChild(visit);
+  };
+  visit(sf);
+  return out;
+}
+
+/**
+ * The words of the printed documents (ADR-154), as the PDF engine translates them: the text between two
+ * tags, its values as {0}, {1}…
+ */
+export function documentKeys(): Map<string, string> {
+  const out = new Map<string, string>();
+  const add = (text: string, f: string) => {
+    for (const part of text.split(/<[^>]*>/)) {
+      let i = 0;
+      const key = part.replace(/\{\d+\}/g, () => `{${i++}}`).trim();
+      if (PERSIAN_LETTER.test(key) && !out.has(key)) out.set(key, path.relative(ROOT, f));
+    }
+  };
+  for (const f of [...files(path.join(ROOT, 'apps/api/src/pdf')), path.join(ROOT, 'apps/api/src/reports/client-status.ts')]) {
+    const sf = ts.createSourceFile(f, readFileSync(f, 'utf8'), ts.ScriptTarget.Latest, true);
+    const visit = (n: ts.Node) => {
+      if ((ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) && !skipped(n)) add(n.text, f);
+      else if (ts.isTemplateExpression(n)) add(n.head.text + n.templateSpans.map((s, i) => `{${i}}${s.literal.text}`).join(''), f);
+      n.forEachChild(visit);
+    };
+    visit(sf);
+  }
+  return out;
+}
+
+/** The on-page guide's own pairs: English stands beside each line, French comes from the catalogue. */
+export function guideKeys(): Map<string, string> {
+  const out = new Map<string, string>();
+  const f = path.join(ROOT, 'packages/contracts/src/guide.ts');
+  const sf = ts.createSourceFile(f, readFileSync(f, 'utf8'), ts.ScriptTarget.Latest, true);
+  const visit = (n: ts.Node) => {
+    if (ts.isCallExpression(n) && n.expression.getText(sf) === 't' && n.arguments.length === 2 && n.arguments.every((a) => ts.isStringLiteral(a) || ts.isNoSubstitutionTemplateLiteral(a))) {
+      out.set((n.arguments[0] as ts.StringLiteral).text, (n.arguments[1] as ts.StringLiteral).text);
+    }
     n.forEachChild(visit);
   };
   visit(sf);

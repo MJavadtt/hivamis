@@ -8,7 +8,7 @@ import { useAuth } from '../lib/auth';
 import { formatCurrency, localDigits, sep } from '../lib/format';
 import { PageBody, PageHeader } from '../components/Shell';
 import { Badge, Button, Card, EmptyState, Field, Input, LoadingBlock, Modal, ProgressBar, Select, Table, Tabs, Td, Th, Tr, cx, useToast } from '../components/ui';
-import { isEnglish, tr } from '../i18n';
+import { tr, pair, loc } from '../i18n';
 import { AmountInput } from '../components/AmountInput';
 
 /**
@@ -31,8 +31,8 @@ interface Analytics {
   catering: { labelFa: string; labelEn: string; quantity: number; cost: number }[];
 }
 
-const typeLabel = (t: ResourceType) => (isEnglish() ? RESOURCE_TYPE_LABELS[t].en : RESOURCE_TYPE_LABELS[t].fa);
-const featureLabel = (f: ResourceFeature) => (isEnglish() ? RESOURCE_FEATURE_LABELS[f].en : RESOURCE_FEATURE_LABELS[f].fa);
+const typeLabel = (t: ResourceType) => pair(RESOURCE_TYPE_LABELS[t]);
+const featureLabel = (f: ResourceFeature) => pair(RESOURCE_FEATURE_LABELS[f]);
 
 export default function BookingAdmin() {
   const { can } = useAuth();
@@ -285,7 +285,7 @@ function Report() {
             <Card title={tr('پذیرایی سفارش‌داده‌شده')}>
               <ul className="divide-y divide-ink-100 text-sm">
                 {data.catering.map((c) => (
-                  <li key={c.labelFa} className="flex gap-2 px-4 py-2"><span className="flex-1">{isEnglish() ? c.labelEn : c.labelFa}</span><span>× {localDigits(c.quantity)}</span><span className="w-32 text-end text-ink-600">{formatCurrency(c.cost, false)}</span></li>
+                  <li key={c.labelFa} className="flex gap-2 px-4 py-2"><span className="flex-1">{loc(c, 'label')}</span><span>× {localDigits(c.quantity)}</span><span className="w-32 text-end text-ink-600">{formatCurrency(c.cost, false)}</span></li>
                 ))}
               </ul>
             </Card>

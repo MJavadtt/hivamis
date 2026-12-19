@@ -7,7 +7,7 @@ import {
 } from '../lib/format';
 import { FieldContext, useDraftValue } from '../lib/drafts';
 import { Input, cx } from './ui';
-import { isEnglish, tr } from '../i18n';
+import { tr, isPersian } from '../i18n';
 
 type DateInputProps = {
   value: string | null | undefined;
@@ -29,7 +29,7 @@ export function JalaliDateInput(props: DateInputProps) {
   // The date is the draft, not the text on its way to being one (ADR-122).
   const record = useDraftValue<string>({ label: useContext(FieldContext)?.label ?? props.label, value: props.value ?? '', apply: props.onChange, enabled: !props.disabled });
   const onChange = (next: string) => { props.onChange(next); record(next); };
-  return isEnglish() ? <GregorianDateInput {...props} onChange={onChange} /> : <JalaliEntry {...props} onChange={onChange} />;
+  return !isPersian() ? <GregorianDateInput {...props} onChange={onChange} /> : <JalaliEntry {...props} onChange={onChange} />;
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -261,7 +261,7 @@ function CalendarPopover({
       role="dialog"
       aria-label={tr('تقویم')}
       data-floating-layer=""
-      dir={isEnglish() ? 'ltr' : 'rtl'}
+      dir={isPersian() ? 'rtl' : 'ltr'}
       style={pos ? { top: pos.top, left: pos.left, maxHeight: pos.maxHeight } : { top: 0, left: 0, visibility: 'hidden' }}
       className="bg-panel fixed z-[75] w-[17.5rem] overflow-y-auto rounded-xl p-3 shadow-glass ring-1 ring-edge"
     >

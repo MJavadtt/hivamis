@@ -31,6 +31,7 @@ import { Positions } from '../components/Positions';
 import { NewUser, UserEditor, type EditableUser } from '../components/UserEditor';
 import { ACTION_LABELS } from '../lib/audit-labels';
 import { Units } from '../components/Units';
+import { TaskNoticeRules } from '../components/TaskNoticeRules';
 
 /** Each tab is the part of administration one permission holds; only its holders see it (Hivamis task 6). */
 const ADMIN_TABS: { key: string; label: string; anyOf: string[] }[] = [
@@ -38,6 +39,7 @@ const ADMIN_TABS: { key: string; label: string; anyOf: string[] }[] = [
   { key: 'roles', label: tr('نقش‌ها و دسترسی‌ها'), anyOf: ['admin.roles', 'admin.audit'] },
   { key: 'positions', label: tr('سمت‌ها'), anyOf: ['admin.users'] },
   { key: 'sla', label: tr('سیاست‌های SLA'), anyOf: ['admin.settings'] },
+  { key: 'notices', label: tr('قواعد اعلان وظایف'), anyOf: ['admin.settings'] },
   { key: 'calendar', label: tr('تقویم کاری'), anyOf: ['admin.settings'] },
   { key: 'units', label: tr('واحدها و تیم‌ها'), anyOf: ['admin.settings'] },
   { key: 'rules', label: tr('نسخه‌های قوانین'), anyOf: ['admin.audit'] },
@@ -71,6 +73,7 @@ export default function Admin() {
         {tab === 'roles' && <RoleGrants />}
         {tab === 'positions' && <Positions />}
         {tab === 'sla' && <SlaPolicies />}
+        {tab === 'notices' && <TaskNoticeRules />}
         {tab === 'calendar' && <WorkCalendars />}
         {tab === 'units' && <div className="space-y-5"><Units /><UnitColors /></div>}
         {tab === 'rules' && <RuleVersions />}

@@ -1,3 +1,5 @@
+import { LOCALE_TAGS } from '@hiva/contracts';
+import { say, type Locale } from '../lib/i18n.js';
 import { JALALI_MONTHS, jalaliOf } from '../lib/jalali.js';
 
 /**
@@ -8,7 +10,7 @@ import { JALALI_MONTHS, jalaliOf } from '../lib/jalali.js';
  * (empty fields, the other language's label) is left out, which also keeps the prompt short.
  */
 
-export interface ShapeOptions { locale: 'fa' | 'en'; currency: string }
+export interface ShapeOptions { locale: Locale; currency: string }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
 // `amount`, `plannedBudget`, `contractValue`… — but not a bare `value` or `total`, which are as often a count or a ratio.
@@ -16,18 +18,18 @@ const MONEY_KEY = /^(amount|budget|price|cost|fee|balance|revenue|spend)$|[a-z](
 const NUMERIC = /^-?\d+(?:\.\d+)?$/;
 const DROP = new Set(['organizationId', 'deletedAt', 'legacyRef']);
 
-export function dateFor(value: string, locale: 'fa' | 'en'): string {
+export function dateFor(value: string, locale: Locale): string {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
-  if (locale === 'en') return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  if (locale !== 'fa') return d.toLocaleDateString(LOCALE_TAGS[locale], { day: 'numeric', month: 'short', year: 'numeric' });
   const j = jalaliOf(d);
   return `${j.d} ${JALALI_MONTHS[j.m - 1]} ${j.y}`;
 }
 
-export function moneyFor(value: number | string, currency: string, locale: 'fa' | 'en'): string {
+export function moneyFor(value: number | string, currency: string, locale: Locale): string {
   const n = Number(value);
-  const unit = currency === 'IRR' ? (locale === 'fa' ? 'ریال' : 'IRR') : currency;
-  return `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${unit}`;
+  const unit = currency === 'IRR' ? say(locale, 'ریال', 'IRR', 'rials') : currency;
+  return `${n.toLocaleString(locale === 'fr' ? 'fr-FR' : 'en-US', { maximumFractionDigits: 2 })} ${unit}`;
 }
 
 export function shape(value: unknown, opts: ShapeOptions): unknown {
@@ -42,7 +44,7 @@ export function shape(value: unknown, opts: ShapeOptions): unknown {
     // nameFa/nameEn → name, in the reader's language.
     const pair = /^(.*)(Fa|En)$/.exec(key);
     if (pair && pair[1] && `${pair[1]}${pair[2] === 'Fa' ? 'En' : 'Fa'}` in obj) {
-      const mine = opts.locale === 'en' ? 'En' : 'Fa';
+      const mine = opts.locale === 'fa' ? 'Fa' : 'En';
       if (pair[2] !== mine && obj[`${pair[1]}${mine}`] != null) continue;
       out[pair[1]] = shape(v, opts);
       continue;

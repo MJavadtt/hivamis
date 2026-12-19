@@ -13,7 +13,7 @@ import { apiGet, apiPatch, apiPost, type Page } from '../lib/api';
 import { useAuth, useSystemAdmin } from '../lib/auth';
 import { JalaliDateInput } from './JalaliDateInput';
 import { Button, Checkbox, Field, IconPencil, IconPlus, Input, LoadingBlock, Modal, Select, Textarea, useToast } from './ui';
-import { isEnglish, tr, trx } from '../i18n';
+import { tr, trx, pair } from '../i18n';
 import { AmountInput } from './AmountInput';
 
 /**
@@ -159,7 +159,7 @@ const TASK_SOURCES: Record<string, string> = {
   BRIEF: tr('بریف'), ORDER_FORM: tr('فرم سفارش'), TASK: tr('وظیفه'),
   MEETING_MINUTES: tr('صورتجلسه'), CHANGE_REQUEST: tr('درخواست تغییر'), REVISION_FORM: tr('فرم اصلاحیه'),
 };
-const bilingual = (l: { fa: string; en: string } | undefined, v: string) => (l ? (isEnglish() ? l.en : l.fa) : trx(stateLabelFa(v)));
+const bilingual = (l: { fa: string; en: string } | undefined, v: string) => (l ? pair(l) : trx(stateLabelFa(v)));
 
 export const choiceLabel = (key: string, v: string) => {
   if (/department/i.test(key) || key === 'unitsNeeded' || key === 'servicesNeeded') return bilingual(DEPARTMENT_LABELS[v as DepartmentCode], v);

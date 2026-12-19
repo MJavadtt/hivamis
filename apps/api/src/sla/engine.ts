@@ -1,3 +1,4 @@
+import type { Locale } from '../lib/i18n.js';
 import type { Tx } from '../db.js';
 import { prisma } from '../db.js';
 import { addBusinessHours, businessHoursBetween, DEFAULT_CALENDAR, type Calendar } from '../lib/business-calendar.js';
@@ -384,15 +385,15 @@ export async function tickSlaClocks(now = new Date()): Promise<SlaTickResult> {
             entityType: clock.entityType, entityId: clock.entityId, severity: 'WARNING', policyCode: clock.policy.code,
           },
       kind === 'SLA_BREACH'
-        ? slaBreachMail({
+        ? (locale) => slaBreachMail({
             policyFa: clock.policy.labelFa, entityFa: clock.entityType,
             code: clock.entityId.slice(0, 8), url,
-          })
-        : slaWarningMail({
+          }, locale)
+        : (locale) => slaWarningMail({
             policyFa: clock.policy.labelFa, entityFa: clock.entityType,
             code: clock.entityId.slice(0, 8),
             remainingFa: 'کمتر از یک‌چهارم مهلت', url,
-          }),
+          }, locale),
     );
   }
 
@@ -406,7 +407,7 @@ export async function tickSlaClocks(now = new Date()): Promise<SlaTickResult> {
 async function notifyOwner(
   userId: string | null,
   n: { kind: string; title: string; body: string; entityType: string; entityId: string; severity: string; policyCode: string },
-  mail?: MailBody,
+  mail?: (locale: Locale) => MailBody,
 ): Promise<void> {
   await notify({ userId, ...n, mail });
 }

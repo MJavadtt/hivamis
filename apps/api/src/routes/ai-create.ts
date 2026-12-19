@@ -5,7 +5,7 @@ import { env } from '../env.js';
 import { actorFrom, parse } from '../lib/http.js';
 import { AppError } from '../lib/errors.js';
 import { audit } from '../lib/audit.js';
-import { requestLocale } from '../lib/i18n.js';
+import { requestLocale, say } from '../lib/i18n.js';
 import { openEventStream } from '../lib/sse.js';
 import { chat, ollama, turns } from '../ai/ollama.js';
 import { thinkFilter } from '../ai/agent.js';
@@ -62,9 +62,10 @@ const aiCreateRoutes: FastifyPluginAsync = async (app) => {
         await prisma.aiInteraction.create({
           data: { organizationId: actor.organizationId, userId: actor.id, capability: 'WRITE', model: ollama.model, promptSummary: `write — ${input.kind}`, latencyMs: Date.now() - started, succeeded: false, errorMessage: (e as Error).message.slice(0, 500) },
         }).catch(() => undefined);
-        send('error', { code: 'WRITE_FAILED', message: requestLocale(req.headers['accept-language']) === 'en'
-          ? 'The assistant could not write this right now. Is the local model running?'
-          : 'دستیار الان نتوانست بنویسد. آیا مدل محلی در حال اجراست؟' });
+        send('error', { code: 'WRITE_FAILED', message: say(requestLocale(req.headers['accept-language']),
+          'دستیار الان نتوانست بنویسد. آیا مدل محلی در حال اجراست؟',
+          'The assistant could not write this right now. Is the local model running?',
+          'L’assistant ne peut pas rédiger pour le moment. Le modèle local est-il en service ?') });
       }
     } finally {
       release?.();

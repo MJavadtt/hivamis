@@ -11,6 +11,7 @@ function Probe() {
       <span>dir:{dir}</span>
       <span>label:{t(field, 'label')}</span>
       <button onClick={() => void setLocale('en')}>en</button>
+      <button onClick={() => void setLocale('fr')}>fr</button>
     </>
   );
 }
@@ -53,6 +54,16 @@ describe('Locale', () => {
     expect(String(url)).toContain('/auth/me/locale');
     expect(init.method).toBe('PATCH');
     expect(String(init.body)).toContain('"locale":"en"');
+  });
+
+  it('offers French like the other two, left to right', async () => {
+    render(<LocaleProvider><Probe /></LocaleProvider>);
+    fireEvent.click(screen.getByText('fr'));
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(localStorage.getItem('hiva.locale')).toBe('fr');
+    applyStoredLocaleEarly();
+    expect(document.documentElement.getAttribute('lang')).toBe('fr');
+    expect(document.documentElement.getAttribute('dir')).toBe('ltr');
   });
 
   it('switches even when the server does not answer', async () => {

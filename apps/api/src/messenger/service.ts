@@ -8,6 +8,7 @@
  * linked to the person it was sent to; a chat is linked only by the code that person asked for in
  * the app and then sent to the bot themselves.
  */
+import { inLanguage } from '../lib/i18n.js';
 import { randomBytes, randomInt } from 'node:crypto';
 import { prisma } from '../db.js';
 import { env } from '../env.js';
@@ -128,8 +129,9 @@ export async function pushNotification(n: { userId: string; kind: string; title:
   if (!MESSENGER_KINDS.has(n.kind)) return;
   const p = configuredProvider();
   if (!p) return;
-  const link = await prisma.messengerLink.findUnique({ where: { userId: n.userId } });
+  const link = await prisma.messengerLink.findUnique({ where: { userId: n.userId }, include: { user: { select: { locale: true } } } });
   if (!link || link.provider !== p.name) return;
+  const say = (text: string) => inLanguage(text, link.user.locale);
   const open = n.entityType && n.entityId && OPEN_PATH[n.entityType] ? appUrl(OPEN_PATH[n.entityType]!(n.entityId)) : appUrl('/my-work');
   const buttons: Button[][] = [];
   if (n.kind === 'FORM_APPROVAL_REQUIRED' && n.entityType === 'formSubmission' && n.entityId) {
@@ -139,7 +141,7 @@ export async function pushNotification(n: { userId: string; kind: string; title:
       { organizationId: link.organizationId, userId: n.userId, kind: 'FORM_DECISION', token: approve, expiresAt, payload: { submissionId: n.entityId, decision: 'APPROVE', pair: reject } },
       { organizationId: link.organizationId, userId: n.userId, kind: 'FORM_DECISION', token: reject, expiresAt, payload: { submissionId: n.entityId, decision: 'REJECT', pair: approve } },
     ] });
-    buttons.push([{ text: 'تأیید', action: approve }, { text: 'رد', action: reject }]);
+    buttons.push([{ text: say('تأیید'), action: approve }, { text: say('رد'), action: reject }]);
   }
   // Audit F-9: a booking is decided, or confirmed, from the chat by buttons of the same kind — one
   // person, one booking, one move, once — and the move is the workflow's, with its guards (finding 1).
@@ -152,15 +154,15 @@ export async function pushNotification(n: { userId: string; kind: string; title:
         { ...of, token: approve, payload: { bookingId: n.entityId, decision: 'APPROVE', pair: reject } },
         { ...of, token: reject, payload: { bookingId: n.entityId, decision: 'REJECT', pair: approve } },
       ] });
-      buttons.push([{ text: 'تأیید', action: approve }, { text: 'رد', action: reject }]);
+      buttons.push([{ text: say('تأیید'), action: approve }, { text: say('رد'), action: reject }]);
     } else {
       const confirm = token();
       await prisma.messengerAction.create({ data: { ...of, token: confirm, payload: { bookingId: n.entityId, decision: 'CONFIRM' } } });
-      buttons.push([{ text: 'قطعی کن', action: confirm }]);
+      buttons.push([{ text: say('قطعی کن'), action: confirm }]);
     }
   }
-  buttons.push([{ text: 'باز کردن در سیستم', url: open }]);
-  await queue(p, { organizationId: link.organizationId, userId: n.userId, chatId: link.chatId, text: [n.title, n.body].filter(Boolean).join('\n'), buttons, kind: n.kind });
+  buttons.push([{ text: say('باز کردن در سیستم'), url: open }]);
+  await queue(p, { organizationId: link.organizationId, userId: n.userId, chatId: link.chatId, text: [n.title, n.body].flatMap((x) => (x ? [say(x)] : [])).join('\n'), buttons, kind: n.kind });
 }
 
 /* ── inbound ─────────────────────────────────────────────────────────────── */

@@ -508,11 +508,17 @@ export const REVIEWED: Record<string, Verdict> = {
   // ADR-147: a project's records found by the ids its audit events name, each query carrying the reader's
   // organisation through the shared `inOrg` (comments, which have no column, through their project's).
   ...of('LIST', ["projects/updates.ts#projectUpdates"]),
-  // ADR-147: the person's own daily summary and preferences, by their own user id.
+  // ADR-152: the person's own daily window of the system's news, and their choice about it, by their own user id.
   ...of('OWN', [
-    "routes/project-updates.ts#prefsOf", "routes/project-updates.ts#GET /me/daily-summary",
-    "routes/project-updates.ts#POST /me/daily-summary/seen", "routes/project-updates.ts#PUT /me/preferences/daily-summary",
+    "routes/project-updates.ts#wantsNotice", "routes/project-updates.ts#GET /me/system-notice",
+    "routes/project-updates.ts#POST /me/system-notice/seen", "routes/project-updates.ts#PUT /me/preferences/system-notice",
   ]),
+  // ADR-153: tasks and their units counted under `narrowed(…)`, which carries the reader's organisation.
+  ...of('LIST', ["routes/accountability.ts#GET /task-accountability/options"]),
+  // ADR-153: the name of whoever asked for the report, by their own user id.
+  ...of('OWN', ["routes/accountability.ts#GET /task-accountability/report.:format"]),
+  // ADR-153: a task's record, by the ids of tasks the callers found in the organisation (or have just moved there).
+  ...of('CALLER', ["tasks/accountability.ts#eventsOf", "tasks/accountability.ts#recordView", "tasks/reminders.ts#announceAssignment", "tasks/reminders.ts#recordDelivered"]),
   // ADR-149: notes on the open tasks just found in the reader's organisation, by their ids.
   ...of('EARLIER', ["projects/monitor.ts#accountMonitor"]),
   // ADR-149: whether the one writing shares the task, by the id of a task its callers found in the organisation.

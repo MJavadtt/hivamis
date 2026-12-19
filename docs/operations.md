@@ -295,6 +295,10 @@ Docker Hub. Each download is retried before a build gives up. Where one of them 
 A mirror is somebody else's server: use one the organisation trusts, as it does any package source.
 Then `infrastructure/hivamis upgrade` again.
 
+**Every release says what it brings** (ADR-152). Before committing a release, add its entry at the head of
+`packages/contracts/src/releases.ts`, in three languages. The API records the deployment itself once it has
+started; nothing is entered by hand. The page «به‌روزرسانی‌های سامانه» and the daily window read both.
+
 Before #50 the upgrade stopped at the migrations. The reference data stayed as the previous seed
 left it, so a form changed in the catalogue kept its old fields until someone re-ran the seed by
 hand. Going back is a restore of the backup the upgrade took.

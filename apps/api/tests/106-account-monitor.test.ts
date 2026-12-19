@@ -86,10 +86,10 @@ describe('Account monitoring (ADR-149)', () => {
     expectOk(await post(`/tasks/${taskId}/request-update`, am, {}), 'ask again');
     expectOk(await move('task', taskId, 'accept', designer), 'accept');
     await expect.poll(async () => (await told(amId, 'TASK_UPDATE_ANSWERED')).length).toBe(2);
-    expect((await told(amId, 'TASK_STATE_CHANGED')).length).toBe(0);
+    // That it was taken on is told (ADR-153); the moves after it are not, until the work stops.
+    expect((await told(amId, 'TASK_STATE_CHANGED')).length).toBe(1);
     expectOk(await move('task', taskId, 'block', designer, 'منتظر فایل لوگو از مشتری'), 'block');
-    await expect.poll(async () => (await told(amId, 'TASK_STATE_CHANGED')).length).toBe(1);
-    const [n] = await told(amId, 'TASK_STATE_CHANGED');
-    expect(n!.title).toContain('مسدود');
+    await expect.poll(async () => (await told(amId, 'TASK_STATE_CHANGED')).length).toBe(2);
+    expect((await told(amId, 'TASK_STATE_CHANGED')).some((n) => n.title.includes('مسدود'))).toBe(true);
   });
 });

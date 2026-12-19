@@ -4554,7 +4554,8 @@ they can set, and track what was shown on the server, not in the browser.
   reads projects) shows the last 24 hours, 7 days or 30 days, grouped by day. It filters by kind and shows the
   count for each kind. Every update reads as a sentence in names: no codes, keys or ids (ADR-142). Each one links
   to its record and its project.
-- **The daily summary.** After signing in, the app asks `GET /me/daily-summary`. The summary is due if all of
+- **The daily summary** (the window replaced by ADR-152's news of the system; the page stays). After signing in,
+  the app asks `GET /me/daily-summary`. The summary is due if all of
   these hold:
   - the person reads projects;
   - they have not turned the summary off;
@@ -4807,3 +4808,79 @@ named this as remaining work.
 
 **Consequences.** Every list in the system now filters on the server. The «کارهای من» queue gathers several
 kinds of record in one list, so it has no single model to filter by; its own tabs and search stay as they are.
+
+## ADR-152 — The release registry, and the daily window of the system's own news
+
+**Context.** The owner asked for the latest system updates to open as a window once a day, and said which
+updates are meant: changes to the system itself, not the news of projects. The page «به‌روزرسانی‌ها»
+(ADR-147) stays as it is.
+
+**Decision.**
+- **What a release says** is written in `packages/contracts/src/releases.ts`, in three languages, as part of the
+  same commit as the work: version, title, summary, features, changes, fixes, modules. A line may name the
+  permission it belongs to, so a reader is never told of a page they cannot open.
+- **That a release was deployed** is recorded by the running system (`release_deployments`): a row opens when
+  the build starts, and closes as `SUCCEEDED` only once it has migrated, started and reached the database. A
+  build that never got there is marked `FAILED` by the next one and is never shown. Releases from before the
+  registry are dated from the server's own `system_upgrades`; a release it never ran is not listed.
+- **The page** `/system-updates` shows the latest three apart from the rest, each with its full notes, under the
+  permission `system.updates`.
+- **The window** opens after sign-in, once per person per day in the organisation's time zone. The day is kept
+  on the server, so a refresh, another tab or another device does not open it again. It can be closed, opens the
+  full notes, and can be turned off by the person. It replaces ADR-147's daily summary window.
+
+**Consequences.** Every release adds an entry to `releases.ts`; without one, the deployment is recorded under
+the latest entry as a corrected build.
+
+Tests: `104-project-updates`, `109-system-updates`; web `system-notice`, `project-updates`.
+
+## ADR-153 — Task accountability: who saw, took on, did and checked each task
+
+**Context.** The state of a task did not say whether the person had seen it. «سپرده‌شده» covered both «not yet
+opened» and «read and left».
+
+**Decision.**
+- **One append-only record**, `task_events`, written by database triggers from the facts the system already
+  logs: the task's creation, its transitions, audited edits of its deadline or holder, and its notes. No route
+  can forget to write it. The database refuses to change, delete or truncate a row; a task's deletion leaves its
+  record in place. Times are the server's.
+- **Seen is not accepted.** The first view is recorded when the task's own page is in front of its holder, never
+  by a list or a background read. Accepting, declining with a reason and asking for clarification are the
+  person's own acts. `decline` is a new move of the task workflow.
+- **What was already known was carried in** from the same tables with its own times. Views were not recorded
+  before, so for earlier work the system says «unknown», not «not seen».
+- **One calculation.** Stage, waiting, work, review and delay are worked out in `tasks/accountability.ts`; the
+  page, the case report (sections 13 and 14), the PDF, the workbook and the performance report all read it.
+- **Speaking up.** Nine rules (`task_notice_rules`), edited by the administrator: five count working hours on the
+  organisation's calendar, four answer to an event. Each notice is claimed in `task_notices_sent` before it is
+  sent, so a restart or a second server sends nothing twice; a late run sends only the latest step. Nobody is
+  asked to chase themselves.
+- **Who sees it.** `/task-accountability` needs `task.monitor`, and shows only tasks within the reader's reach
+  (ADR-127). Taking the report needs `report.export` too, and each copy is logged.
+
+**Consequences.** Permissions are 145, task moves 134 in all workflows. Comments count as «written», and their
+words stay in the note under its own rules.
+
+Tests: `110-task-accountability`; web `task-accountability`.
+
+## ADR-154 — French, the whole way through
+
+**Context.** The owner asked for French as a full language, not a name in the language menu.
+
+**Decision.**
+- Persian stays the source. French has its own catalogues beside English (`packages/contracts/i18n/fr.json`,
+  `apps/web/src/i18n/fr.json`). `tests/029-english` and the web's `french.test` fail on a missing phrase, a lost
+  placeholder or Persian left in a French sentence.
+- `fr-FR` dates, numbers and currency, its plural rules, and left-to-right layout. The choice is kept on the
+  person's account (`users.locale`).
+- **Switching keeps the work in hand**: what is typed, the filters and the place on the page are carried across
+  (`apps/web/src/lib/carry.ts`).
+- **Documents** (PDF, Excel) come in the language of the request, through one document locale.
+- **What leaves the app** — mail, a phone's notices, the messenger — is written in the language its reader keeps
+  on their account, not the sender's. Notices are stored in Persian and translated as they go out.
+
+**Not translated.** What people typed themselves; invoices on the two companies' own forms (ADR-125); the
+client's approval certificate, which is evidence and keeps the language it was issued in; and the weekly status
+mail to a client, who has no language of their own on record (from the portal, the same report comes in the
+language the client reads the portal in).
+

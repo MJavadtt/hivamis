@@ -1,5 +1,6 @@
 import type { InputHTMLAttributes } from 'react';
 import { localDigits, toLatinDigits } from '../lib/format';
+import { isFrench } from '../i18n';
 import { Input, cx } from './ui';
 
 /**
@@ -17,7 +18,9 @@ export const groupThousands = (raw: string): string => {
 
 /** What a typed amount means: digits and one decimal point (and a leading minus, where allowed), nothing else. */
 export const amountValue = (typed: string, allowNegative = false): string => {
-  const latin = toLatinDigits(typed).replace(/٫/g, '.').replace(/[−–]/g, '-');
+  // In French the comma is the decimal point; several of them can only be thousands, pasted from elsewhere.
+  const decimal = isFrench() && (typed.match(/,/g) ?? []).length === 1 ? typed.replace(',', '.') : typed;
+  const latin = toLatinDigits(decimal).replace(/٫/g, '.').replace(/[−–]/g, '-');
   const minus = allowNegative && latin.trim().startsWith('-') ? '-' : '';
   return minus + latin.replace(/[^\d.]/g, '').replace(/^(\d*\.?\d{0,2}).*$/, '$1');
 };

@@ -29,8 +29,9 @@ describe('the English catalogue', () => {
   });
 
   it('has no Persian left on the English side', () => {
-    // Except the brand library's font sample, which must show Persian letters to preview a Persian font.
-    const persian = Object.entries(en as Record<string, string>).filter(([fa, v]) => /[ء-ي]/.test(v) && !fa.startsWith('نمونهٔ متن برند'));
+    // Except the brand library's font sample, which must show Persian letters to preview a Persian font, and
+    // the language list's name, written in all three languages.
+    const persian = Object.entries(en as Record<string, string>).filter(([fa, v]) => /[ء-ي]/.test(v) && !fa.startsWith('نمونهٔ متن برند') && !fa.startsWith('زبان رابط — Language'));
     expect(persian).toEqual([]);
   });
 });

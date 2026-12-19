@@ -10,6 +10,7 @@
  * the push service was busy or unreachable. What the service says is kept on the row, so "did it
  * reach the phone" has an answer up to the point this server can see: the push service took it.
  */
+import { inLanguage } from '../lib/i18n.js';
 import http from 'node:http';
 import https from 'node:https';
 import { createECDH, createHash } from 'node:crypto';
@@ -256,14 +257,14 @@ export async function deliver(id: string, net: PushNet = defaultNet()): Promise<
 async function queueFor(n: PushNotice & { url: string; tag: string | null }): Promise<string[]> {
   const subs = await prisma.pushSubscription.findMany({
     where: { userId: n.userId, disabledAt: null, user: { isActive: true, deletedAt: null } },
-    select: { id: true, organizationId: true },
+    select: { id: true, organizationId: true, user: { select: { locale: true } } },
   });
   const ids: string[] = [];
   for (const s of subs) {
     const m = await prisma.pushMessage.create({
       data: {
         organizationId: s.organizationId, userId: n.userId, subscriptionId: s.id, kind: n.kind,
-        title: n.title.slice(0, 200), body: n.body?.slice(0, 400) ?? null, url: n.url, tag: n.tag,
+        title: inLanguage(n.title, s.user.locale).slice(0, 200), body: n.body ? inLanguage(n.body, s.user.locale).slice(0, 400) : null, url: n.url, tag: n.tag,
       },
       select: { id: true },
     });
@@ -286,13 +287,13 @@ export async function pushNotification(n: PushNotice): Promise<string[]> {
 
 /** "Does my phone hear this?" — to every browser of one person, sent and answered before returning. */
 export async function sendTest(userId: string, net: PushNet = defaultNet()) {
-  const subs = await prisma.pushSubscription.findMany({ where: { userId, disabledAt: null }, select: { id: true, organizationId: true, endpoint: true } });
+  const subs = await prisma.pushSubscription.findMany({ where: { userId, disabledAt: null }, select: { id: true, organizationId: true, endpoint: true, user: { select: { locale: true } } } });
   const results: { subscriptionId: string; host: string; status: Delivered | 'OFF'; error: string | null }[] = [];
   for (const s of subs) {
     const host = new URL(s.endpoint).hostname;
     if (env.PUSH_DELIVERY === 'off') { results.push({ subscriptionId: s.id, host, status: 'OFF', error: null }); continue; }
     const m = await prisma.pushMessage.create({
-      data: { organizationId: s.organizationId, userId, subscriptionId: s.id, kind: 'TEST', title: 'آزمایش اعلان هیوامیس', body: 'اگر این را روی گوشی می‌بینید، اعلان‌ها می‌رسند.', url: '/m', tag: 'test' },
+      data: { organizationId: s.organizationId, userId, subscriptionId: s.id, kind: 'TEST', title: inLanguage('آزمایش اعلان هیوامیس', s.user.locale), body: inLanguage('اگر این را روی گوشی می‌بینید، اعلان‌ها می‌رسند.', s.user.locale), url: '/m', tag: 'test' },
       select: { id: true },
     });
     const status = (await deliver(m.id, net)) ?? 'FAILED';

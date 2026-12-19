@@ -1,8 +1,9 @@
 import { prisma } from '../db.js';
 import { env, mailEnabled } from '../env.js';
 import { enqueueMail } from '../jobs/runner.js';
+import { localeOf, type Locale } from '../lib/i18n.js';
 import {
-  formApprovalMail, overdueDigestMail, slaBreachMail, slaWarningMail, type MailBody,
+  formApprovalMail, slaBreachMail, slaWarningMail, type MailBody,
 } from './templates.js';
 
 /**
@@ -41,7 +42,7 @@ export interface NotifyInput {
   /** For an SLA notice, whose clock — the phone hears only the three short loops' own (roadmap #49). */
   policyCode?: string | null;
   /** Supplies the email body when the kind is emailed; omitted kinds stay in-app only. */
-  mail?: MailBody;
+  mail?: (locale: Locale) => MailBody;
 }
 
 export async function notify(input: NotifyInput): Promise<void> {
@@ -72,12 +73,12 @@ export async function notify(input: NotifyInput): Promise<void> {
   if (!mailEnabled || !EMAILED_KINDS.has(input.kind) || !input.mail) return;
 
   const user = await prisma.user
-    .findUnique({ where: { id: input.userId }, select: { email: true, isActive: true } })
+    .findUnique({ where: { id: input.userId }, select: { email: true, isActive: true, locale: true } })
     .catch(() => null);
   if (!user?.email || !user.isActive) return;
 
   // Queued, not sent inline: a slow relay would otherwise hold the SLA tick or the request.
-  await enqueueMail({ to: user.email, ...input.mail }).catch(() => undefined);
+  await enqueueMail({ to: user.email, ...input.mail(localeOf(user.locale)) }).catch(() => undefined);
 }
 
 /** Absolute link back into the SPA, so an email is actionable rather than just informative. */
@@ -86,4 +87,4 @@ export function appUrl(path: string): string {
   return `${base}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
-export { formApprovalMail, overdueDigestMail, slaBreachMail, slaWarningMail };
+export { formApprovalMail, slaBreachMail, slaWarningMail };

@@ -110,7 +110,9 @@ describe('Metro bookings (ADR-135)', () => {
   it('runs its daily round: starts, ends, and tells of what ends soon — once', async () => {
     const today = new Date().toISOString().slice(0, 10);
     const inFive = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
-    const handle = spaces.find((s) => s.kind === 'HANDLE')!;
+    // Today moves: the space is whichever of the train's is free these five days.
+    const free = expectOk(await get('/metro/availability', T.sales, { from: today, to: inFive, lineId }), 'free') as { id: string; free: number }[];
+    const handle = free.find((s) => s.free >= 1)!;
     const z = expectOk(await post('/metro/bookings', T.sales, { clientName: 'امروزی', startDate: today, endDate: inFive, items: [{ spaceId: handle.id, quantity: 1 }], state: 'CONFIRMED' }), 'z');
     const first = await runMetroReminders();
     expect(first.started).toBeGreaterThanOrEqual(1);

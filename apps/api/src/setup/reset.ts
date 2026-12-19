@@ -32,11 +32,11 @@ export const KEEP = new Set([
   // What the organisation is.
   'Organization', 'Holiday', 'RuleSetVersion', 'Department', 'Role', 'Position', 'Permission', 'RolePermission', 'RoleGrant',
   'FormDefinition', 'FormDefinitionVersion', 'SlaPolicy', 'CustomRule', 'ExchangeRate', 'TaxProfile', 'AccountingSettings',
-  'BookingLocation', 'BookableResource', 'CateringOption', 'Team', 'GuideVideo', 'ServerKey', 'SystemUpgrade', 'MessengerPollState',
+  'BookingLocation', 'BookableResource', 'CateringOption', 'Team', 'GuideVideo', 'ServerKey', 'SystemUpgrade', 'ReleaseDeployment', 'TaskNoticeRule', 'MessengerPollState',
   // ADR-103: the venues module's lists and how its rentals run.
   'SiteOption', 'SiteSettings',
   // The history.
-  'AuditEvent', 'StateTransition', 'SecurityAlert', 'Counter',
+  'AuditEvent', 'StateTransition', 'SecurityAlert', 'TaskEvent', 'Counter',
   // People: removed one by one below, never wholesale; the kept administrator's roles and sign-ins stay.
   'User', 'UserRole', 'UserPermissionOverride', 'UserIdentity',
 ]);

@@ -8,7 +8,7 @@ import { AppError } from '../lib/errors.js';
 
 /**
  * Locate a Chromium binary without depending on Playwright's own revision bookkeeping:
- * an explicit override wins, then Playwright's browser cache, then a system Chrome.
+ * an explicit override wins, then Playwright's browser cache, then a Chrome, Chromium, Edge or Brave on the system.
  * Keeps dev (cached Chromium) and production (image-provided Chrome) on the same code path.
  */
 export function resolveExecutable(): string | undefined {
@@ -46,6 +46,9 @@ export function resolveExecutable(): string | undefined {
 
   for (const p of [
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
     '/usr/bin/chromium',
     '/usr/bin/chromium-browser',
     '/usr/bin/google-chrome',

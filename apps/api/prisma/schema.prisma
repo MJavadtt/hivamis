@@ -1107,6 +1107,7 @@ model Task {
   @@index([departmentCode, state])
   @@map("tasks")
   updateRequests TaskUpdateRequest[]
+  noticesSent    TaskNoticeSent[]
 }
 
 model TaskDependency {
@@ -4683,4 +4684,92 @@ model TaskUpdateRequest {
 
   @@index([organizationId, taskId, answeredAt])
   @@map("task_update_requests")
+}
+
+/// ADR-152: a version of the system that ran here. A row is made when a build starts; it becomes SUCCEEDED,
+/// with the moment, only once that build has migrated, started and answered. What the version brought is in
+/// the code's own release registry (contracts/releases.ts); only releases with a SUCCEEDED row are shown.
+model ReleaseDeployment {
+  id             String    @id @default(uuid())
+  releaseVersion String
+  build          String
+  /// STARTUP: recorded by the running build. HISTORY: from system_upgrades, for releases before this table.
+  source         String    @default("STARTUP")
+  /// STARTED | SUCCEEDED | FAILED
+  status         String    @default("STARTED")
+  startedAt      DateTime  @default(now())
+  deployedAt     DateTime?
+
+  @@unique([releaseVersion, build])
+  @@index([status, deployedAt])
+  @@map("release_deployments")
+}
+
+/// ADR-153: a task's accountability record — who did what on it and when, from being made to being closed.
+/// Append-only: the database refuses to change or delete a row. Moves, edits and notes are written by the
+/// database itself from the tables that record them (triggers), in the same transaction, so no path in the
+/// code can skip one; the first view, the delivery of a notice, and falling overdue are written by the API.
+/// No foreign key: the record outlives the task, as the audit trail does.
+model TaskEvent {
+  id                 String   @id @default(uuid())
+  seq                BigInt   @unique @default(autoincrement())
+  organizationId     String
+  taskId             String
+  kind               String
+  /// USER: someone did it. SYSTEM: the system did it by itself.
+  source             String   @default("USER")
+  actorId            String?
+  /// Who the task was with once this happened, and before it when that changed.
+  assigneeId         String?
+  previousAssigneeId String?
+  fromState          String?
+  toState            String?
+  note               String?
+  details            Json     @default("{}")
+  /// The row it was written from, or the fact it stands for — never recorded twice.
+  refKey             String   @unique
+  at                 DateTime @default(now())
+
+  @@index([taskId, seq])
+  @@index([organizationId, at])
+  @@index([organizationId, actorId, at])
+  @@map("task_events")
+}
+
+/// ADR-153: when the system speaks up about a task, as the organisation's administrator set it. No row: the
+/// default in contracts/accountability.ts.
+model TaskNoticeRule {
+  id                 String   @id @default(uuid())
+  organizationId     String
+  code               String
+  enabled            Boolean  @default(true)
+  afterHours         Decimal  @default(0) @db.Decimal(7, 2)
+  repeatHours        Decimal  @default(0) @db.Decimal(7, 2)
+  maxTimes           Int      @default(1)
+  escalateAfterHours Decimal? @db.Decimal(7, 2)
+  escalateTo         String   @default("ACCOUNT_OWNER")
+  updatedById        String?
+  updatedAt          DateTime @updatedAt
+
+  @@unique([organizationId, code])
+  @@map("task_notice_rules")
+}
+
+/// ADR-153: each notice sent, once per person for each step of each round of a task, so none is sent twice.
+model TaskNoticeSent {
+  id             String   @id @default(uuid())
+  organizationId String
+  taskId         String
+  task           Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  code           String
+  /// The round it belongs to: this assignment, this deadline. A new one starts the count again.
+  cycle          String
+  /// REMIND-1, REMIND-2 … or ESCALATE.
+  step           String
+  userId         String
+  sentAt         DateTime @default(now())
+
+  @@unique([taskId, code, cycle, step, userId])
+  @@index([organizationId, sentAt])
+  @@map("task_notices_sent")
 }

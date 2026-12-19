@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { useLocation } from 'react-router-dom';
 import { apiDelete, apiGet, apiPut, onMutation } from './api';
-import { tr } from '../i18n';
+import { sourceOf, tr } from '../i18n';
 
 /**
  * Whatever a person types is kept as a draft (the owner, 2026-11-06, ADR-122), on the server and for
@@ -150,6 +150,13 @@ class DraftStore {
     }
   }
 
+  /** Sends off what has not been sent yet, at once: the page is about to go. */
+  async flush() {
+    const waiting = [...this.timers.keys()].filter((k) => this.rows.has(k));
+    for (const k of waiting) clearTimeout(this.timers.get(k));
+    await Promise.all(waiting.map((k) => this.save(k)));
+  }
+
   private forget(scope: string) {
     clearTimeout(this.timers.get(scope));
     const row = this.rows.get(scope);
@@ -197,6 +204,9 @@ class DraftStore {
   }
 }
 
+let mounted: DraftStore | null = null;
+export const flushDrafts = async (): Promise<void> => { await mounted?.flush(); };
+
 const StoreContext = createContext<DraftStore | null>(null);
 const ListContext = createContext<DraftStore | null>(null);
 interface Scope { key: string; path: string; dialog: boolean }
@@ -207,7 +217,7 @@ export const FieldContext = createContext<{ label: string; root: RefObject<HTMLE
 export function DraftProvider({ children }: { children: ReactNode }) {
   const [store] = useState(() => new DraftStore());
   const { pathname } = useLocation();
-  useEffect(() => { void store.load(); }, [store]);
+  useEffect(() => { void store.load(); mounted = store; return () => { if (mounted === store) mounted = null; }; }, [store]);
   useEffect(() => {
     // What a save came from: the last thing pressed, by mouse or by Enter.
     let last: { el: Element; at: number } | null = null;
@@ -237,7 +247,7 @@ export function DraftProvider({ children }: { children: ReactNode }) {
 export function DraftScope({ title, draftKey, children }: { title: string; draftKey?: string; children: ReactNode }) {
   const store = useContext(StoreContext);
   const parent = useContext(ScopeContext);
-  const scope = useMemo<Scope | null>(() => (parent ? { key: `${parent.path}#${draftKey ?? title}`, path: parent.path, dialog: true } : null), [parent, draftKey, title]);
+  const scope = useMemo<Scope | null>(() => (parent ? { key: `${parent.path}#${draftKey ?? sourceOf(title)}`, path: parent.path, dialog: true } : null), [parent, draftKey, title]);
   useEffect(() => { if (store && scope) store.describe(scope.key, title, scope.path); }, [store, scope, title]);
   return scope ? <ScopeContext.Provider value={scope}>{children}</ScopeContext.Provider> : <>{children}</>;
 }
@@ -274,7 +284,8 @@ export function useDraftValue<T>({ label, value, apply, enabled = true, el }: {
     const at = () => field?.root.current ?? elRef.current?.() ?? null;
     const section = at()?.closest('section[aria-label]')?.getAttribute('aria-label');
     const bound = store.bind(scopeKey, {
-      name: section ? `${section} / ${label}` : label!, label: label!, base: latest.current,
+      // Named by the Persian source, so a draft is found again in another language (ADR-154).
+      name: section ? `${sourceOf(section)} / ${sourceOf(label!)}` : sourceOf(label!), label: label!, base: latest.current,
       current: () => latest.current, apply: (v) => { latest.current = v as T; applyRef.current(v as T); }, el: at,
     });
     entry.current = bound.entry;

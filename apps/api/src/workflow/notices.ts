@@ -11,6 +11,8 @@ import { notify } from '../mail/notify.js';
 import type { TransitionOutcome } from './engine.js';
 import { stateLabelFa } from '@hiva/contracts';
 import { answerRequests } from '../projects/monitor.js';
+import { announceAssignment } from '../tasks/reminders.js';
+import { ruleOn } from '../tasks/rules.js';
 
 const at = new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', weekday: 'long', hour: '2-digit', minute: '2-digit' });
 
@@ -143,21 +145,36 @@ export async function siteProjectNotices(out: TransitionOutcome, actor: { id: st
 /**
  * ADR-149 (master brief Phase 9): a task's move answers any request for news on it, and the project's account
  * manager hears of the moves that ask something of them or end the work — handed in, stopped, a question,
- * done or cancelled — unless the move was theirs. The moves in between (accepted, started) are on the
- * monitor page and in the project's updates, not in anyone's notifications.
+ * accepted, done or cancelled — unless the move was theirs; the person doing the work hears when it comes back
+ * or is approved (ADR-153). The rest are on the monitor page, not in anyone's notifications.
  */
-const TOLD_TO_ACCOUNT = new Set(['SUBMITTED', 'BLOCKED', 'CLARIFICATION_REQUESTED', 'APPROVED', 'CLOSED', 'CANCELLED']);
+const TOLD_TO_ACCOUNT = new Set(['ACCEPTED', 'SUBMITTED', 'BLOCKED', 'CLARIFICATION_REQUESTED', 'APPROVED', 'CLOSED', 'CANCELLED']);
+/** ADR-153: the moves the organisation's administrator may silence, each by its rule. */
+const RULE_OF: Record<string, string> = { ACCEPTED: 'ON_ACCEPTED', SUBMITTED: 'ON_SUBMITTED', REVISION_REQUIRED: 'ON_RETURNED', APPROVED: 'ON_DONE', CLOSED: 'ON_DONE' };
 export async function taskNotices(out: TransitionOutcome, actor: { id: string; organizationId: string }): Promise<void> {
   const r = out.record;
   const move = `${stateLabelFa(out.fromState)} ← ${stateLabelFa(out.toState)}`;
   await answerRequests({ id: out.id, code: r.code, organizationId: actor.organizationId, assigneeId: r.assigneeId ?? null }, actor.id, 'TRANSITION', move);
-  if (!TOLD_TO_ACCOUNT.has(out.toState)) return;
+  // Whoever the work goes to hears of it at once, and that it reached them is on the task's record (ADR-153).
+  if (['assign', 'reassign', 'clarify'].includes(out.action)) {
+    await announceAssignment({ id: out.id, code: r.code, title: r.title, organizationId: actor.organizationId, assigneeId: r.assigneeId ?? null }, actor.id,
+      out.action === 'clarify' ? 'CLARIFIED' : out.action === 'reassign' ? 'REASSIGNED' : 'ASSIGNED');
+  }
+  const rule = RULE_OF[out.toState];
+  if (rule && !(await ruleOn(actor.organizationId, rule))) return;
+  const toAccount = TOLD_TO_ACCOUNT.has(out.toState);
+  const toAssignee = ['REVISION_REQUIRED', 'APPROVED', 'CLOSED'].includes(out.toState);
+  if (!toAccount && !toAssignee) return;
   const project = await prisma.project.findFirst({ where: { id: r.projectId, organizationId: actor.organizationId }, select: { name: true, accountOwnerId: true } });
-  if (!project || project.accountOwnerId === actor.id) return;
-  await notify({
-    userId: project.accountOwnerId, kind: 'TASK_STATE_CHANGED', entityType: 'task', entityId: out.id,
-    severity: ['BLOCKED', 'CLARIFICATION_REQUESTED'].includes(out.toState) ? 'WARNING' : 'INFO',
-    title: `${r.code}: ${stateLabelFa(out.toState)}`,
-    body: `${r.title} — ${project.name} (${move})`,
-  });
+  if (!project) return;
+  const told = new Set([...(toAccount ? [project.accountOwnerId] : []), ...(toAssignee && r.assigneeId ? [r.assigneeId as string] : [])]);
+  told.delete(actor.id);
+  for (const userId of told) {
+    await notify({
+      userId, kind: 'TASK_STATE_CHANGED', entityType: 'task', entityId: out.id,
+      severity: ['BLOCKED', 'CLARIFICATION_REQUESTED', 'REVISION_REQUIRED'].includes(out.toState) ? 'WARNING' : 'INFO',
+      title: out.action === 'decline' ? `${r.code}: وظیفه رد شد` : `${r.code}: ${stateLabelFa(out.toState)}`,
+      body: `${r.title} — ${project.name} (${move})`,
+    });
+  }
 }

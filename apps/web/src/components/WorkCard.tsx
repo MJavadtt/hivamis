@@ -5,7 +5,7 @@ import { daysFromNow, formatDate, formatRelative, localDigits } from '../lib/for
 import { STAGE, forwardMove, groupOf, hrefOf, isDecision, stageOf, whatToDo, type WorkItem } from '../lib/plain';
 import { WorkflowActions } from './common';
 import { Badge, Button, cx } from './ui';
-import { tr } from '../i18n';
+import { tr, trx } from '../i18n';
 
 /**
  * One piece of work, read at a glance (the owner's brief, 2026-11-02): what it is, whose project,
@@ -61,7 +61,7 @@ export function WorkCard({ item, onDone }: { item: WorkItem; onDone?: () => void
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <Link to={href} className="text-[15px] font-semibold text-ink-900 hover:underline">{item.title}</Link>
+          <Link to={href} className="text-[15px] font-semibold text-ink-900 hover:underline">{trx(item.title)}</Link>
           {item.projectName && <p className="mt-0.5 text-xs text-ink-500">{tr('پروژهٔ {0}', item.projectName)}</p>}
         </div>
         <StagePill state={item.state} entity={item.entityType} />

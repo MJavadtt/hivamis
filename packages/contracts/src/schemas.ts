@@ -1,3 +1,4 @@
+import { LOCALES } from './i18n.js';
 import { z } from 'zod';
 import {
   DEPARTMENT_CODES, DELIVERABLE_KINDS, ROLE_CODES, PRIORITY_LEVELS, SEVERITY_LEVELS, CURRENCIES, MEDIA_CHANNELS, MEDIA_PRICING_MODELS,
@@ -1112,7 +1113,7 @@ export const bundleSchema = z.object({
 
 /** The interface language. Persian is the product's first language; English is additive. */
 export const updateLocaleSchema = z.object({
-  locale: z.enum(['fa', 'en']),
+  locale: z.enum(LOCALES),
 });
 
 /**
@@ -1367,7 +1368,7 @@ export const aiWriteSchema = z.object({
   kind: z.enum(['brief', 'proposal', 'email', 'minutes', 'other']).default('other'),
   instruction: z.string().trim().min(1, 'بنویسید چه می‌خواهید').max(2000),
   text: z.string().max(8000).nullish(),
-  locale: z.enum(['fa', 'en']).default('fa'),
+  locale: z.enum(LOCALES).default('fa'),
 });
 
 /** A picture from a description (audit F-2), filed with the project or client given. */

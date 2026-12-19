@@ -1,12 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { closeApp, expectOk, get, login, post, put } from './helpers.js';
+import { closeApp, expectOk, get, login } from './helpers.js';
 import { prisma } from '../src/db.js';
 import { nextCode } from '../src/lib/codes.js';
-import { dayOf } from '../src/routes/project-updates.js';
 
 /**
- * ADR-147 (master brief Phase 15): the latest updates in the reader's projects, read off the audit trail, and
- * the day's summary — shown once per person per day, recorded on the server.
+ * ADR-147 (master brief Phase 15): the latest updates in the reader's projects, read off the audit trail.
  */
 let pmo: string;
 let designer: string;
@@ -51,8 +49,6 @@ beforeAll(async () => {
   await event({ action: 'FILE_DOWNLOAD', entityType: 'document', entityId: secretDoc });
 });
 afterAll(async () => {
-  await prisma.dailySummary.deleteMany({ where: { userId: designerId } });
-  await prisma.userPreference.deleteMany({ where: { userId: designerId } });
   await closeApp();
 });
 
@@ -78,32 +74,5 @@ describe('Latest project updates (ADR-147)', () => {
     const files = expectOk(await get('/project-updates', pmo, { days: '1', kind: 'DOCUMENT' }), 'files');
     expect(files.items.every((i: { kind: string }) => i.kind === 'DOCUMENT')).toBe(true);
     expect((await get('/project-updates', pmo, { kind: 'NOPE' })).status).toBe(400);
-  });
-});
-
-describe('The daily summary (ADR-147)', () => {
-  it('is due once a day: shown, it is not shown again that day, on a refresh or a second sign-in', async () => {
-    await prisma.dailySummary.deleteMany({ where: { userId: designerId } });
-    const first = expectOk(await get('/me/daily-summary', designer), 'first');
-    expect(first.due).toBe(true);
-    expect(first.day).toBe(dayOf(new Date()));
-    expect(first.total).toBeGreaterThan(0);
-    expect(first.items.length).toBeLessThanOrEqual(8);
-    expectOk(await post('/me/daily-summary/seen', designer, { total: first.total }), 'seen');
-    const again = expectOk(await get('/me/daily-summary', await login('designer@hiva.local')), 'second sign-in');
-    expect(again.due).toBe(false);
-    expect(again.shownAt).toBeTruthy();
-    expect(await prisma.dailySummary.count({ where: { userId: designerId } })).toBe(1);
-  });
-
-  it('follows the person\'s preferences: off, or only some kinds', async () => {
-    await prisma.dailySummary.deleteMany({ where: { userId: designerId } });
-    expectOk(await put('/me/preferences/daily-summary', designer, { dailySummary: false, summaryKinds: [] }), 'off');
-    expect(expectOk(await get('/me/daily-summary', designer), 'off').due).toBe(false);
-    expectOk(await put('/me/preferences/daily-summary', designer, { dailySummary: true, summaryKinds: ['TASK_ASSIGNED'] }), 'only tasks');
-    const only = expectOk(await get('/me/daily-summary', designer), 'only tasks');
-    expect(only.due).toBe(true);
-    expect(only.items.every((i: { kind: string }) => i.kind === 'TASK_ASSIGNED')).toBe(true);
-    expect((await put('/me/preferences/daily-summary', designer, { dailySummary: true, summaryKinds: ['NOPE'] })).status).toBe(400);
   });
 });

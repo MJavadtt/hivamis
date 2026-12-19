@@ -15,6 +15,8 @@ import Onboarding from './pages/Onboarding';
 import Assistant from './pages/Assistant';
 import { ProjectDetail, ProjectsList } from './pages/Projects';
 import ProjectUpdates from './pages/ProjectUpdates';
+import SystemUpdates from './pages/SystemUpdates';
+import TaskAccountability from './pages/TaskAccountability';
 import AccountMonitor from './pages/AccountMonitor';
 import MyHistory from './pages/MyHistory';
 import { CompaniesList, CompanyDetail, LeadsList, OpportunitiesList, OpportunityDetail } from './pages/Crm';
@@ -149,6 +151,8 @@ export default function App() {
 
         <Route path="/projects" element={<Guarded permission="project.read" element={<ProjectsList />} />} />
         <Route path="/project-updates" element={<Guarded permission="project.read" element={<ProjectUpdates />} />} />
+        <Route path="/system-updates" element={<Guarded permission="system.updates" element={<SystemUpdates />} />} />
+        <Route path="/task-accountability" element={<Guarded permission="task.monitor" element={<TaskAccountability />} />} />
         <Route path="/account-monitor" element={<Guarded permission="task.assign" element={<AccountMonitor />} />} />
         <Route path="/projects/:id" element={<Guarded permission="project.read" element={<ProjectDetail />} />} />
         <Route path="/projects/:id/ooh" element={<Guarded permission="project.read" element={<OohJourney />} />} />

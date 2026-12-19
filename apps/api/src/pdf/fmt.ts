@@ -1,10 +1,14 @@
-import { stateLabelFa } from '@hiva/contracts';
-/** Server-side Persian formatting for printed documents. Mirrors apps/web/src/lib/format.ts. */
+import { LOCALE_TAGS, stateLabelFa } from '@hiva/contracts';
+import { documentLocale } from '../lib/locale-context.js';
+/**
+ * Server-side formatting for printed documents. Mirrors apps/web/src/lib/format.ts. Numbers, amounts and
+ * dates are written as the document's language writes them (ADR-154): Persian unless it is being made in another.
+ */
 
 const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
 
 export const fa = (input: string | number): string =>
-  String(input).replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)]);
+  documentLocale() !== 'fa' ? String(input) : String(input).replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)]);
 
 /** Escape before interpolation — record values are untrusted input, even on the way to a PDF. */
 export function esc(value: unknown): string {
@@ -18,7 +22,7 @@ export function num(value: unknown, fractionDigits = 0): string {
   if (value === null || value === undefined || value === '') return '—';
   const n = Number(value);
   if (Number.isNaN(n)) return '—';
-  return fa(n.toLocaleString('en-US', {
+  return fa(n.toLocaleString(documentLocale() === 'fr' ? 'fr-FR' : 'en-US', {
     minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits,
   }));
 }
@@ -32,7 +36,7 @@ export const money = (value: unknown): string =>
 export const percent = (value: unknown): string =>
   value === null || value === undefined || value === ''
     ? '—'
-    : `<span class="num">${fa(Number(value).toFixed(1))}</span>٪`;
+    : `<span class="num">${num(value, 1)}</span>٪`;
 
 const jDate = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
   year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Tehran',
@@ -50,12 +54,16 @@ const asDate = (v: unknown): Date | null => {
 
 export const date = (v: unknown): string => {
   const d = asDate(v);
-  return d ? jDate.format(d) : '—';
+  if (!d) return '—';
+  const l = documentLocale();
+  return l === 'fa' ? jDate.format(d) : new Intl.DateTimeFormat(LOCALE_TAGS[l], { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Tehran' }).format(d);
 };
 
 export const dateTime = (v: unknown): string => {
   const d = asDate(v);
-  return d ? jDateTime.format(d) : '—';
+  if (!d) return '—';
+  const l = documentLocale();
+  return l === 'fa' ? jDateTime.format(d) : new Intl.DateTimeFormat(LOCALE_TAGS[l], { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tehran' }).format(d);
 };
 
 /* ── Persian labels for machine states ─────────────────────────────────────── */

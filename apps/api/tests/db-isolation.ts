@@ -32,7 +32,7 @@ export const SCHEMA_PREFIX = 't_';
  * is only safe while the migrations stay free of dollar-quoted bodies, and these counts are
  * what notices if that stops being true. Update them when a migration adds or drops objects.
  */
-export const TEMPLATE_SHAPE = { tables: 172, checkConstraints: 140, foreignKeys: 306 } as const;
+export const TEMPLATE_SHAPE = { tables: 176, checkConstraints: 140, foreignKeys: 307 } as const;
 
 /** Load .env.test into process.env. env.ts validates at import time, so this must run first. */
 export function loadTestEnv(): void {
@@ -243,6 +243,8 @@ export async function copyData(
     const generated = new Set((await tx.$queryRawUnsafe<Array<{ t: string }>>(
       `SELECT DISTINCT table_name AS t FROM information_schema.columns WHERE table_schema = $1 AND is_generated = 'ALWAYS'`, from,
     )).map((r) => r.t));
+    // A plain copy: the triggers that write history from a new row must not write it a second time.
+    for (const table of plan.order) await tx.$executeRawUnsafe(`ALTER TABLE "${into}"."${table}" DISABLE TRIGGER USER`);
     for (const table of plan.order) {
       const later = plan.deferred.filter((d) => d.table === table).map((d) => d.column);
       if (!later.length && !generated.has(table)) {
@@ -259,6 +261,14 @@ export async function copyData(
       await tx.$executeRawUnsafe(
         `UPDATE "${into}"."${table}" AS d SET "${column}" = s."${column}" FROM "${from}"."${table}" AS s WHERE d.id = s.id AND s."${column}" IS NOT NULL`,
       );
+    }
+    for (const table of plan.order) await tx.$executeRawUnsafe(`ALTER TABLE "${into}"."${table}" ENABLE TRIGGER USER`);
+    // A numbered row (task_events.seq) goes on from the last copied, not from one.
+    const numbered = await tx.$queryRawUnsafe<Array<{ t: string; c: string }>>(
+      `SELECT table_name AS t, column_name AS c FROM information_schema.columns WHERE table_schema = $1 AND column_default LIKE 'nextval(%'`, into,
+    );
+    for (const { t, c } of numbered) {
+      await tx.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"${into}"."${t}"', '${c}'), (SELECT COALESCE(max("${c}"), 0) + 1 FROM "${into}"."${t}"), false)`);
     }
   }, TX);
 }

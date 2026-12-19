@@ -1,3 +1,4 @@
+import type { Locale } from '../lib/i18n.js';
 import { DEPARTMENT_LABELS, ROLE_LABELS, evaluateRouting, buildStages, currentStage, type ApprovalStage, type DepartmentCode, type FieldDef, type ResolvedStage, type RoleCode, type RoutingRule, maySubmitForm, FORM_SENDER_BYPASS_ROLES } from '@hiva/contracts';
 import { prisma } from '../db.js';
 import { isSystemAdmin } from '../auth/grants.js';
@@ -283,12 +284,12 @@ async function notifyApprovers(
   const sender = await prisma.user
     .findUnique({ where: { id: actor.id }, select: { fullName: true } })
     .catch(() => null);
-  const mail = formApprovalMail({
+  const mail = (locale: Locale) => formApprovalMail({
     formFa: definition.nameFa,
     code: submissionId.slice(0, 8),
     senderFa: sender?.fullName ?? 'کاربر سامانه',
     url: appUrl(`/forms?submission=${submissionId}`),
-  });
+  }, locale);
   // When a rule put an approver here, the notification says which rule — an approval request
   // that does not explain itself is the thing this feature exists to replace.
   const because = definition.matchedFa?.length ? ` — ${definition.matchedFa.join('؛ ')}` : '';

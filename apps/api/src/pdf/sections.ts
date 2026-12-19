@@ -18,7 +18,7 @@ export function docHeader(opts: {
     <h1>${esc(opts.title)}</h1>
     ${opts.subtitle ? `<div class="muted">${esc(opts.subtitle)}</div>` : ''}
   </div>
-  <div style="text-align:left;">
+  <div style="text-align:end;">
     ${opts.code ? `<div class="code">${esc(opts.code)}</div>` : ''}
     ${opts.state ? `<div style="margin-top:2mm;">${chip(opts.state)}</div>` : ''}
   </div>

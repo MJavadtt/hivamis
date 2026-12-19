@@ -9,7 +9,7 @@ import { formatDateTime, formatNumber, localDigits, sep } from '../lib/format';
 import { fieldLabel, isMoneyField, isTechnicalField } from '../lib/field-labels';
 import { useMaybeAuth } from '../lib/auth';
 import { ACTION_LABELS } from '../lib/audit-labels';
-import { flow, isEnglish, tr, trx } from '../i18n';
+import { flow, tr, trx, loc } from '../i18n';
 
 interface Change { field: string; before?: unknown; after?: unknown; withheld?: string }
 interface Event {
@@ -79,7 +79,7 @@ function actionName(action: string, technical: boolean): string {
 /** A workflow step by the label its button carries («فعال‌سازی پروژه»), not its machine name. */
 function stepName(entityType: string, action: string): string | undefined {
   const t = WORKFLOWS[entityType]?.transitions.find((x) => x.action === action);
-  return t ? (isEnglish() ? t.labelEn : t.labelFa) : undefined;
+  return t ? loc(t, 'label') : undefined;
 }
 
 /** What a field is called: its name, or its key in the technical view. */

@@ -1,3 +1,4 @@
+import type { Locale } from './i18n.js';
 import type { Permission } from './permissions.js';
 
 /**
@@ -412,7 +413,7 @@ export const GUIDE: GuideSection[] = [
         'Verify a mobile number with a code, or link a Google account, to sign in with it too. At least one way always remains.')),
       step('[data-tour="devices"]', t('دستگاه‌ها', 'Devices'), t('هر دستگاهی را که نمی‌شناسید از این‌جا خارج کنید؛ «خروج از بقیه» همه را جز همین یکی بیرون می‌کند.',
         'Sign out any device you do not recognise; signing out the others leaves only this one.')),
-      step('[data-tour="locale"]', t('زبان', 'Language'), t('دکمهٔ EN / فا کل برنامه را به انگلیسی یا فارسی می‌برد و انتخاب شما را به خاطر می‌سپارد.', 'The EN / فا button switches the whole application between English and Persian, and remembers your choice.')),
+      step('[data-tour="locale"]', t('زبان', 'Language'), t('فهرست زبان کل برنامه را به فارسی، انگلیسی یا فرانسوی می‌برد و انتخاب شما را به خاطر می‌سپارد؛ آنچه در فرم‌ها نوشته‌اید سر جایش می‌ماند.', 'The language list turns the whole application to Persian, English or French and remembers your choice; what you typed in forms stays where it is.')),
     ],
   },
   {
@@ -571,16 +572,14 @@ export const GUIDE: GuideSection[] = [
   {
     id: 'project-updates', route: '^/project-updates/?$', path: '/project-updates', permission: 'project.read', manual: 'Account',
     title: t('آخرین به‌روزرسانی‌های پروژه‌ها', 'Latest project updates'),
-    summary: t('آنچه در پروژه‌هایی که می‌بینید تازه رخ داده است: پروژهٔ تازه، تغییر مرحله، وظیفهٔ سپرده‌شده، فایل و نسخهٔ تازه، دیدگاه و تغییر مهلت. خلاصهٔ همین‌ها روزی یک بار پس از ورود نشان داده می‌شود.',
-      'What has just happened in the projects you can see: new projects, workflow changes, tasks assigned, new files and versions, comments and changed deadlines. A summary of them is shown once a day after signing in.'),
-    keywords: 'به‌روزرسانی تازه خلاصه روزانه مهلت نسخه دیدگاه updates latest daily summary deadline version comment',
+    summary: t('آنچه در پروژه‌هایی که می‌بینید تازه رخ داده است: پروژهٔ تازه، تغییر مرحله، وظیفهٔ سپرده‌شده، فایل و نسخهٔ تازه، دیدگاه و تغییر مهلت.',
+      'What has just happened in the projects you can see: new projects, workflow changes, tasks assigned, new files and versions, comments and changed deadlines.'),
+    keywords: 'به‌روزرسانی تازه پروژه مهلت نسخه دیدگاه updates latest project deadline version comment',
     steps: [
       step('[data-tour="updates-kinds"]', t('بازه و نوع', 'Period and kind'), t('بازهٔ زمانی را بگزینید و با زدن روی هر نوع، فقط همان را ببینید. عدد کنار هر نوع، شمار به‌روزرسانی‌های آن است.',
         'Choose the period, and click a kind to see only that kind. The number beside each kind is how many updates it has.')),
       step('[data-tour="updates-list"]', t('به‌روزرسانی‌ها', 'The updates'), t('هر به‌روزرسانی یک جمله است، با پروژه، کسی که آن را انجام داد و زمانش. روی آن بزنید تا مورد باز شود.',
         'Each update is one sentence, with its project, who did it and when. Click it to open the record.')),
-      step('[data-tour="page-header"]', t('خلاصهٔ روزانه', 'The daily summary'), t('از «تنظیم خلاصهٔ روزانه» می‌توانید خلاصهٔ پس از ورود را خاموش کنید یا فقط برخی انواع را در آن نگه دارید.',
-        'From «Daily summary settings» you can turn the summary after signing in off, or keep only some kinds in it.')),
     ],
   },
   {
@@ -593,6 +592,34 @@ export const GUIDE: GuideSection[] = [
       step('[data-tour="monitor-filters"]', t('یک نفر یا یک پروژه', 'One person or one project'), t('همکار یا پروژه را بگزینید تا فقط کار همان را ببینید. شمارنده‌ها دیرکردها، کارهای گیر، کارهای بی‌خبر و درخواست‌های بی‌پاسخ را جدا می‌کنند.',
         'Choose a colleague or a project to see only their work. The counters pick out what is late, held up, quiet, or waiting for an answer.')),
       step('[data-tour="page-header"]', t('زنده', 'Live'), t('هر تغییر وضعیت، همین صفحه را بی‌آنکه آن را دوباره باز کنید به‌روز می‌کند.', 'Any change of state refreshes this page without reloading it.')),
+    ],
+  },
+  {
+    id: 'system-updates', route: '^/system-updates/?$', path: '/system-updates', permission: 'system.updates', manual: 'Account',
+    title: t('به‌روزرسانی‌های سامانه', 'System updates'),
+    summary: t('آنچه در نسخه‌های تازهٔ هیوامیس افزوده، بهتر یا درست شده است، با زمان نصب هر نسخه. سه نسخهٔ آخر روزی یک بار پس از ورود هم نشان داده می‌شود.',
+      'What the latest versions of Hivamis added, improved or fixed, with when each was installed. The last three are also shown once a day after signing in.'),
+    keywords: 'تازه نسخه امکانات بهبود رفع ایراد پنجره روزانه release version new features notes popup',
+    steps: [
+      step('[data-tour="system-releases"]', t('سه نسخهٔ آخر', 'The last three versions'), t('هر کارت یک نسخه است: امکانات تازه، بهبودها و رفع ایرادها جدا از هم، و پایین آن بخش‌هایی که تغییر کرده‌اند.',
+        'Each card is one version: new features, improvements and fixes apart from each other, and below them the parts that changed.')),
+      step('[data-tour="page-header"]', t('پنجرهٔ روزانه', 'The daily window'), t('از «تنظیم پنجرهٔ روزانه» می‌توانید پنجرهٔ پس از ورود را خاموش یا روشن کنید.',
+        'From “Daily window settings” you can turn the window after signing in off or on.')),
+    ],
+  },
+  {
+    id: 'task-accountability', route: '^/task-accountability/?$', path: '/task-accountability', permission: 'task.monitor', manual: 'Account',
+    title: t('پاسخگویی وظایف', 'Task accountability'),
+    summary: t('برای هر وظیفه: کی سپرده شد، کی نخستین بار دیده شد، کی پذیرفته، شروع، تحویل و تأیید شد، و هر گام چقدر طول کشید. برای هر همکار، همین عددها با هم.',
+      'For each task: when it was assigned, first seen, accepted, started, handed in and approved, and how long each step took. For each colleague, the same figures added up.'),
+    keywords: 'پذیرش دیدن تأخیر عملکرد گزارش همکار یادآوری accountability accepted viewed delay performance report employee reminder',
+    steps: [
+      step('[data-tour="accountability-filters"]', t('صافی‌ها', 'Filters'), t('همکار، واحد، مشتری، پروژه، گردش کار، وضعیت، پذیرش و بازهٔ تاریخ را بگزینید. صافی‌ها در نشانی صفحه می‌مانند و می‌توانید پیوند آن را برای همکار بفرستید.',
+        'Choose the colleague, unit, client, project, workflow, state, acceptance and dates. The filters stay in the page address, so you can send the link to a colleague.')),
+      step('[data-tour="tabs"]', t('وظایف و همکاران', 'Tasks and people'), t('زبانهٔ «وظایف» زمان هر گام را نشان می‌دهد و «عملکرد همکاران» جمع و میانگین هر نفر را. روی سرستون بزنید تا مرتب شود.',
+        'The “Tasks” tab shows the time of each step, and “Colleagues’ performance” each person’s totals and averages. Click a column heading to sort.')),
+      step('[data-tour="accountability-export"]', t('گزارش', 'Report'), t('همین نما را در Excel یا PDF بگیرید: خلاصه، عملکرد هر نفر، وظایف و رویدادهایی که عددها از آن‌ها شمرده شده است.',
+        'Take this same view in Excel or PDF: a summary, each person’s performance, the tasks, and the events the figures were counted from.')),
     ],
   },
   {
@@ -839,7 +866,7 @@ export interface GuideMatch { section: GuideSection; step?: GuideStep; score: nu
  * "How do I…" answered from the guide: sections and steps ranked by how many of the question's words
  * they hold — a word in a title counts more than one in the text, a prefix (فرم → فرم‌ها) less.
  */
-export function searchGuide(query: string, locale: 'fa' | 'en' = 'fa', limit = 5): GuideMatch[] {
+export function searchGuide(query: string, locale: Locale = 'fa', limit = 5, translate: (fa: string) => string = (x) => x): GuideMatch[] {
   const q = terms(query);
   if (!q.length) return [];
   const score = (text: string, weight: number) => {
@@ -851,7 +878,7 @@ export function searchGuide(query: string, locale: 'fa' | 'en' = 'fa', limit = 5
     }
     return s;
   };
-  const both = (g: GuideText) => `${g[locale]} ${g[locale === 'fa' ? 'en' : 'fa']}`;
+  const both = (g: GuideText) => `${g.fa} ${g.en}${locale === 'fr' ? ` ${translate(g.fa)}` : ''}`;
   const out: GuideMatch[] = [];
   for (const section of GUIDE) {
     const base = score(both(section.title), 3) + score(section.keywords ?? '', 2) + score(both(section.summary), 1);

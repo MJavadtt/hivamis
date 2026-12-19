@@ -3,7 +3,7 @@ import { OVERSIGHT_NOTICE } from '@hiva/contracts';
 import { PageBody, PageHeader } from '../components/Shell';
 import { Card, Tabs } from '../components/ui';
 import { CodeRules, OrgRules } from '../components/OrgRules';
-import { isEnglish, tr } from '../i18n';
+import { tr, pair } from '../i18n';
 
 /**
  * The rules on the workflows, open to everyone (roadmap #47): the people a rule stops should be
@@ -34,7 +34,7 @@ function UsagePolicy() {
         <li>{tr('هر کار در سامانه به نام کسی ثبت می‌شود که آن را انجام داده است؛ رمز خود را به کسی ندهید و برای سپردن کار، «تفویض اختیار» را به کار ببرید.')}</li>
         <li>{tr('دستیار فقط همان چیزی را می‌بیند که شما می‌بینید و بی‌تأیید شما چیزی را تغییر نمی‌دهد.')}</li>
         {/* The owner's words (the fix prompt's ⛔ ASK for F-5, answered 2026-10-14). */}
-        <li data-testid="oversight-notice">{isEnglish() ? OVERSIGHT_NOTICE.en : OVERSIGHT_NOTICE.fa}</li>
+        <li data-testid="oversight-notice">{pair(OVERSIGHT_NOTICE)}</li>
       </ul>
     </Card>
   );

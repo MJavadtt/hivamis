@@ -8,7 +8,7 @@ import { apiGet } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { exactCurrency, formatCurrency, formatNumber, localDigits } from '../../lib/format';
 import { Badge, ProgressBar, cx, type Tone } from '../../components/ui';
-import { isEnglish, tr } from '../../i18n';
+import { tr, pair, loc } from '../../i18n';
 
 /**
  * What the venues module's screens share (ADR-103): the organisation's own lists read as labels, sums
@@ -26,9 +26,9 @@ export function useSiteOptions() {
     const label = (list: SiteOptionList, code: string | null | undefined) => {
       if (!code) return '—';
       const o = all.find((x) => x.list === list && x.code === code);
-      return o ? (isEnglish() ? o.labelEn || o.labelFa : o.labelFa) : code;
+      return o ? loc(o, 'label') : code;
     };
-    const choices = (list: SiteOptionList) => of(list).map((o) => ({ value: o.code, label: isEnglish() ? o.labelEn || o.labelFa : o.labelFa }));
+    const choices = (list: SiteOptionList) => of(list).map((o) => ({ value: o.code, label: loc(o, 'label') }));
     return { all, of, label, choices, isLoading };
   }, [data, isLoading]);
 }
@@ -37,9 +37,9 @@ export function useSiteSettings() {
   return useQuery<SiteSettings>({ queryKey: ['/site-settings'], queryFn: () => apiGet('/site-settings'), staleTime: 60_000 });
 }
 
-export const listLabel = (list: SiteOptionList) => (isEnglish() ? SITE_OPTION_LIST_LABELS[list].en : SITE_OPTION_LIST_LABELS[list].fa);
-export const kindLabel = (k: string) => (isEnglish() ? OBLIGATION_KIND_LABELS[k as ObligationKind]?.en : OBLIGATION_KIND_LABELS[k as ObligationKind]?.fa) ?? k;
-export const pairLabel = (m: Record<string, { fa: string; en: string }>, k: string | null | undefined) => (k ? (isEnglish() ? m[k]?.en : m[k]?.fa) ?? k : '—');
+export const listLabel = (list: SiteOptionList) => pair(SITE_OPTION_LIST_LABELS[list]);
+export const kindLabel = (k: string) => (pair(OBLIGATION_KIND_LABELS[k as ObligationKind]) || k);
+export const pairLabel = (m: Record<string, { fa: string; en: string }>, k: string | null | undefined) => (k ? (pair(m[k]) || k) : '—');
 
 /** A sum in its own currency: Rials as the rest of the app writes them, any other with its code. */
 export function money(value: string | number | null | undefined, currency = 'IRR', exact = false): string {
