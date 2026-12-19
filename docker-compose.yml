@@ -55,6 +55,10 @@ services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
+    # Security mission 2026-12-19: no process in the container may gain privileges it did not start with
+    # (setuid binaries, file capabilities), and a runaway fork loop stops at the limit instead of the host.
+    security_opt: ['no-new-privileges:true']
+    pids_limit: 512
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-hiva}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
@@ -80,6 +84,10 @@ services:
         NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org/}
         DEBIAN_MIRROR: ${DEBIAN_MIRROR:-}
     restart: unless-stopped
+    # Security mission 2026-12-19: no process in the container may gain privileges it did not start with
+    # (setuid binaries, file capabilities), and a runaway fork loop stops at the limit instead of the host.
+    security_opt: ['no-new-privileges:true']
+    pids_limit: 1024
     depends_on:
       db:
         condition: service_healthy
@@ -208,6 +216,10 @@ services:
     restart: unless-stopped
     depends_on:
       - api
+    # Security mission 2026-12-19: no process in the container may gain privileges it did not start with
+    # (setuid binaries, file capabilities), and a runaway fork loop stops at the limit instead of the host.
+    security_opt: ['no-new-privileges:true']
+    pids_limit: 256
     ports:
       - '${WEB_PORT:-8080}:80'
 
@@ -218,6 +230,10 @@ services:
     image: caddy:2.10.0-alpine
     profiles: [https]
     restart: unless-stopped
+    # Security mission 2026-12-19: no process in the container may gain privileges it did not start with
+    # (setuid binaries, file capabilities), and a runaway fork loop stops at the limit instead of the host.
+    security_opt: ['no-new-privileges:true']
+    pids_limit: 256
     environment:
       PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
     ports:
