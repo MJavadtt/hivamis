@@ -20,3 +20,6 @@ backups/
 .DS_Store
 playwright-report/
 test-results/
+
+# HawkScan: the generated API description (scripts/openapi-routes.ts)
+stackhawk-openapi.json

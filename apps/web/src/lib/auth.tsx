@@ -29,6 +29,30 @@ export interface CurrentUser {
   actingAs?: { by: { id: string; fullName: string }; until: string } | null;
 }
 
+export interface MfaChallenge { mfaToken: string }
+/** What a first step answers: a session, or — two-step sign-in on — a challenge to answer with a code. */
+export type SignInAnswer = { accessToken: string } | { mfaRequired: true; mfaToken: string };
+
+/**
+ * A way in that ends outside the sign-in page (Google's return, Telegram) hands a challenge to it: kept in
+ * this tab's session storage — never the address — for the five minutes the challenge lives.
+ */
+const HANDOFF = 'hiva.mfa-challenge';
+export function handOffChallenge(answer: unknown): boolean {
+  const a = answer as { mfaRequired?: boolean; mfaToken?: string } | null;
+  if (!a?.mfaRequired || !a.mfaToken) return false;
+  try { sessionStorage.setItem(HANDOFF, a.mfaToken); } catch { /* private mode: the person signs in again */ }
+  window.location.replace('/login');
+  return true;
+}
+export function takeHandedChallenge(): MfaChallenge | null {
+  try {
+    const t = sessionStorage.getItem(HANDOFF);
+    sessionStorage.removeItem(HANDOFF);
+    return t ? { mfaToken: t } : null;
+  } catch { return null; }
+}
+
 interface AuthState {
   user: CurrentUser | null;
   loading: boolean;
@@ -37,9 +61,10 @@ interface AuthState {
   /** Opened from the device's encrypted copy, with no answer from the server (audit F-7). */
   offline: boolean;
   retry: () => void;
-  signIn: (email: string, password: string) => Promise<void>;
+  /** Resolves with a challenge when the person turned two-step sign-in on (security mission 2026-12-19). */
+  signIn: (email: string, password: string) => Promise<MfaChallenge | void>;
   /** Takes up a session another way in produced — a code sent to the mobile (Hivamis task 4). */
-  signInWith: (session: { accessToken: string }) => Promise<void>;
+  signInWith: (session: SignInAnswer) => Promise<MfaChallenge | void>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<void>;
   /** True when the signed-in user holds every listed permission. */
@@ -157,15 +182,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('online', again);
   }, [unreachable]);
 
-  const signInWith = useCallback(async (session: { accessToken: string }) => {
+  const signInWith = useCallback(async (session: SignInAnswer): Promise<MfaChallenge | void> => {
+    // Two-step sign-in: no session yet — the code from the authenticator app answers this challenge.
+    if ('mfaRequired' in session && session.mfaRequired) return { mfaToken: session.mfaToken };
     // The refresh token came as a cookie with the same answer; only the access token is ours to hold.
-    setAccessToken(session.accessToken);
+    setAccessToken((session as { accessToken: string }).accessToken);
     markSignedIn(true);
     await loadUser();
   }, [loadUser]);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    await signInWith(await apiPost<{ accessToken: string }>('/auth/login', { email, password }));
+    return signInWith(await apiPost<SignInAnswer>('/auth/login', { email, password }));
   }, [signInWith]);
 
   const signOut = useCallback(async () => {

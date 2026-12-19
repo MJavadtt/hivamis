@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet, apiPost } from '../lib/api';
-import { useAuth } from '../lib/auth';
+import { handOffChallenge, useAuth, type SignInAnswer } from '../lib/auth';
 import { formatDateTime, localDigits, sep } from '../lib/format';
 import { Button, EmptyState, LoadingBlock, StateBadge, Tabs } from '../components/ui';
 import { BookingEditor, BookingPage } from './Bookings';
@@ -51,8 +51,8 @@ export default function TelegramApp() {
     tellTelegram('web_app_expand');
     if (!data) return;
     setJoining(true);
-    apiPost<{ accessToken: string }>('/auth/telegram/webapp', { initData: data })
-      .then((session) => signInWith(session))
+    apiPost<SignInAnswer>('/auth/telegram/webapp', { initData: data })
+      .then((session) => { if (!handOffChallenge(session)) return signInWith(session); })
       .catch((e) => setProblem((e as Error).message))
       .finally(() => setJoining(false));
   }, [signInWith]);

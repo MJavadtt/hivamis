@@ -447,6 +447,7 @@ model User {
   @@map("users")
   updateRequestsMade     TaskUpdateRequest[] @relation("TaskUpdateRequester")
   updateRequestsReceived TaskUpdateRequest[] @relation("TaskUpdateAssignee")
+  mfa                UserMfa?
 }
 
 model UserRole {
@@ -2278,6 +2279,46 @@ model SecurityAlert {
   @@unique([organizationId, fingerprint])
   @@index([organizationId, status, createdAt])
   @@map("security_alerts")
+}
+
+/// A temporary block on a network address the shield raised (security mission, 2026-12-19). Never
+/// permanent: each block has an end, a repeat doubles it up to a day, and an administrator can lift
+/// it early. Requests that carry a valid sign-in pass through a block — an office behind one
+/// address is never locked out because one machine on it misbehaved.
+model IpBlock {
+  id          String    @id @default(uuid())
+  ipAddress   String
+  /// SCANNING | ATTACK_SIGNATURES | AUTH_FLOOD
+  reason      String
+  /// The score, the counts by kind and a sample of the requests: the case, not a verdict.
+  evidence    Json
+  /// 1 for the first block in a day, then 2, 3… — each doubles the length.
+  strike      Int       @default(1)
+  blockedAt   DateTime  @default(now())
+  until       DateTime
+  liftedAt    DateTime?
+  liftedById  String?
+  liftNote    String?
+
+  @@index([ipAddress, until])
+  @@index([blockedAt])
+  @@map("ip_blocks")
+}
+
+/// Two-step sign-in with an authenticator app (security mission 2026-12-19). The secret is sealed
+/// (auth/totp.ts); recovery codes are kept only as hashes. `lastStep` refuses a code used once already.
+model UserMfa {
+  userId           String    @id
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  secretSealed     String?
+  pendingSealed    String?
+  enabledAt        DateTime?
+  lastStep         Int       @default(0)
+  recoveryHashes   Json      @default("[]")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@map("user_mfa")
 }
 
 /// A past lesson, weighed against a new project (roadmap #44). Doc_H makes lessons mandatory

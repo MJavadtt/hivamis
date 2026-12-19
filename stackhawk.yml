@@ -1,0 +1,49 @@
+# HawkScan (StackHawk) — the security scan of the API. Development only: it runs against a local copy of the
+# API on a scratch database (`api-hawk` in .claude/launch.json: hiva_hawk, every outside service off), signed in
+# as a seed test account with no special rights. No secret is written here: the key is HAWK_API_KEY, the
+# password HAWK_SCAN_PASSWORD (the seed's published test password, local only).
+#
+#   pnpm --filter @hiva/api exec tsx --env-file=.env scripts/openapi-routes.ts > stackhawk-openapi.json
+#   API_KEY=$HAWK_API_KEY hawk scan stackhawk.yml
+app:
+  applicationId: ${APP_ID:a0b55953-f1bc-427f-aa75-de3a31a3f32a}
+  env: ${APP_ENV:Development}
+  host: ${APP_HOST:http://localhost:4300}
+  openApiConf:
+    filePath: stackhawk-openapi.json
+  authentication:
+    usernamePassword:
+      type: JSON
+      loginPath: /api/v1/auth/login
+      usernameField: email
+      passwordField: password
+      scanUsername: ${HAWK_SCAN_USER:designer@hiva.local}
+      scanPassword: ${HAWK_SCAN_PASSWORD}
+    tokenExtraction:
+      type: TOKEN_PATH
+      value: "$.accessToken"
+    tokenAuthorization:
+      type: HEADER
+      value: Authorization
+      tokenType: Bearer
+      isJWT: true
+    testPath:
+      path: /api/v1/auth/me
+      success: ".*200.*"
+  # The scan would end its own session or change its own password; the live stream never ends.
+  excludePaths:
+    - "/api/v1/auth/logout.*"
+    - "/api/v1/auth/change-password.*"
+    - "/api/v1/auth/act-as.*"
+    - "/api/v1/me/password.*"
+    - "/api/v1/events.*"
+hawk:
+  spider:
+    base: false
+tags:
+  - name: _STACKHAWK_AGENT
+    value: ${HAWK_AGENT:none}
+  - name: _STACKHAWK_GIT_COMMIT_SHA
+    value: ${COMMIT_SHA:none}
+  - name: _STACKHAWK_GIT_BRANCH
+    value: ${BRANCH_NAME:none}

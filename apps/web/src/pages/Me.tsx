@@ -78,6 +78,7 @@ export default function Me() {
             <WaysIn profile={data} />
             <Devices profile={data} />
           </div>
+          <TwoStep hasPassword={data.hasPassword} />
           <Preferences />
         </div>
       </PageBody>
@@ -340,6 +341,91 @@ function Preferences() {
         {LOCALES.map((l) => (
           <Button key={l} size="sm" lang={l} aria-pressed={locale === l} variant={locale === l ? 'primary' : 'secondary'} onClick={() => void setLocale(l)}>{LOCALE_NAMES[l]}</Button>
         ))}
+      </div>
+    </Card>
+  );
+}
+
+interface MfaStatus { enabled: boolean; enabledAt: string | null; recoveryLeft: number; recommended: boolean }
+
+/**
+ * Two-step sign-in (security mission 2026-12-19): an authenticator app's six-digit code after the first
+ * step, whichever way in. Turned on here by the person themselves; counted on only once a code from the
+ * new key is typed back; ten recovery codes shown once, for a lost phone.
+ */
+function TwoStep({ hasPassword }: { hasPassword: boolean }) {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const { data } = useQuery<MfaStatus>({ queryKey: ['/auth/mfa'], queryFn: () => apiGet('/auth/mfa') });
+  const [setup, setSetup] = useState<{ secret: string; uri: string } | null>(null);
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [turningOff, setTurningOff] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const run = async (work: () => Promise<void>) => {
+    setBusy(true);
+    try { await work(); } catch (e) { toast((e as Error).message, 'danger'); } finally { setBusy(false); }
+  };
+  const refresh = () => qc.invalidateQueries({ queryKey: ['/auth/mfa'] });
+  if (!data) return null;
+  return (
+    <Card title={tr('ورود دومرحله‌ای')} subtitle={tr('پس از رمز یا هر روش ورود دیگر، کد شش‌رقمی برنامهٔ احراز هویت گوشی هم خواسته می‌شود.')}>
+      <div className="space-y-3 p-5 text-sm" data-testid="mfa-card">
+        {data.enabled ? (
+          <>
+            <p className="flex flex-wrap items-center gap-2">
+              <Badge tone="success">{tr('روشن')}</Badge>
+              {data.enabledAt && <span className="text-ink-500">{tr('از {0}', formatDateTime(data.enabledAt))}</span>}
+              <span className="text-ink-500">{tr('{0} کد بازیابی باقی مانده', localDigits(data.recoveryLeft))}</span>
+            </p>
+            {!turningOff ? (
+              <Button size="sm" variant="secondary" onClick={() => setTurningOff(true)}>{tr('خاموش کردن')}</Button>
+            ) : (
+              <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                {hasPassword && <Field label={tr('رمز فعلی')}><Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" className="ltr" /></Field>}
+                <Field label={tr('کد ورود دومرحله‌ای')}><Input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} className="ltr" /></Field>
+                <Button size="sm" variant="danger" loading={busy} disabled={code.trim().length < 6} onClick={() => void run(async () => {
+                  await apiPost('/auth/mfa/disable', { code: code.trim(), password: password || undefined });
+                  setTurningOff(false); setCode(''); setPassword('');
+                  toast(tr('ورود دومرحله‌ای خاموش شد.'));
+                  await refresh();
+                })}>{tr('خاموش کردن')}</Button>
+              </div>
+            )}
+          </>
+        ) : setup ? (
+          <>
+            <ol className="list-decimal space-y-1 ps-5 text-ink-700">
+              <li>{tr('برنامهٔ احراز هویت (مانند Google Authenticator یا Microsoft Authenticator) را روی گوشی باز کنید.')}</li>
+              <li>{tr('روی گوشی، پیوند زیر را بزنید؛ یا در برنامه «افزودن با کلید» را بزنید و این کلید را وارد کنید:')}</li>
+            </ol>
+            <p className="ltr select-all rounded-lg bg-ink-50 px-3 py-2 text-center font-mono tracking-wider text-ink-900" data-testid="mfa-secret">
+              {setup.secret.replace(/(.{4})/g, '$1 ').trim()}
+            </p>
+            <a href={setup.uri} className="block text-center text-brand-700 underline">{tr('افزودن به برنامهٔ احراز هویت این گوشی')}</a>
+            <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
+              <Field label={tr('کدی که برنامه نشان می‌دهد')}><Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} className="ltr text-center tracking-[0.3em]" /></Field>
+              <Button size="sm" variant="primary" loading={busy} disabled={code.trim().length !== 6} onClick={() => void run(async () => {
+                const r = await apiPost<{ recoveryCodes: string[] }>('/auth/mfa/enable', { code: code.trim() });
+                setCodes(r.recoveryCodes); setSetup(null); setCode('');
+                await refresh();
+              })}>{tr('روشن کردن')}</Button>
+            </div>
+          </>
+        ) : (
+          <>
+            {data.recommended && <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-800 ring-1 ring-inset ring-amber-200">{tr('حساب شما دسترسی مدیریتی دارد؛ روشن کردن ورود دومرحله‌ای سفارش جدی است.')}</p>}
+            <Button size="sm" variant="secondary" loading={busy} onClick={() => void run(async () => setSetup(await apiPost('/auth/mfa/setup')))}>{tr('راه‌اندازی')}</Button>
+          </>
+        )}
+        {codes && (
+          <div className="space-y-2 rounded-lg bg-emerald-50 p-3 ring-1 ring-inset ring-emerald-200" data-testid="mfa-recovery">
+            <p className="font-medium text-emerald-900">{tr('ورود دومرحله‌ای روشن شد. این ده کد بازیابی را جای امنی نگه دارید؛ هر کدام یک بار کار می‌کند و دیگر نشان داده نمی‌شود.')}</p>
+            <ul className="ltr grid grid-cols-2 gap-1 font-mono text-ink-900">{codes.map((c) => <li key={c} className="select-all">{c}</li>)}</ul>
+            <Button size="sm" variant="secondary" onClick={() => setCodes(null)}>{tr('نوشتم')}</Button>
+          </div>
+        )}
       </div>
     </Card>
   );

@@ -199,6 +199,12 @@ services:
       FILE_RETENTION_DAYS: ${FILE_RETENTION_DAYS:-90}
       STORAGE_RESERVE_MB: ${STORAGE_RESERVE_MB:-1024}
       AI_HISTORY_RETENTION_DAYS: ${AI_HISTORY_RETENTION_DAYS:-180}
+      # Security mission 2026-12-19. The shield: enforce in production unless set (monitor records and alerts
+      # without blocking); the allow list is addresses or IPv4 ranges it never blocks — the office's own, say.
+      SHIELD_MODE: ${SHIELD_MODE:-}
+      SECURITY_ALLOWLIST: ${SECURITY_ALLOWLIST:-}
+      # The key that seals authenticator secrets (openssl rand -base64 32); unset: derived from JWT_SECRET.
+      MFA_KEY: ${MFA_KEY:-}
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     volumes:

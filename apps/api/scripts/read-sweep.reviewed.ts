@@ -24,6 +24,8 @@ const of = (verdict: Verdict, keys: string[]) => Object.fromEntries(keys.map((k)
 
 export const REVIEWED: Record<string, Verdict> = {
   ...of('REFERENCE', [
+    // Security mission 2026-12-19: an address block is told to every organisation, as scanAll scans them.
+    "security/shield.ts#alertEveryOrganization#organization#1",
     "routes/data-review.ts#GET /data-review#department#1",
     "auth/grants.ts#grantSnapshot#roleGrant#1",
     // ADR-125: one per printed form — two.
@@ -146,6 +148,8 @@ export const REVIEWED: Record<string, Verdict> = {
     "workflow/guards.ts#activeWaivers#waiver#1",
   ]),
   ...of('IDS', [
+    // Security mission 2026-12-19: who lifted the blocks just read (take 200).
+    "routes/security.ts#GET /security/blocks#user#1",
     // Audit F-3: the role codes named in one request.
     "auth/roles.ts#findRoles#role#1",
     "ai/service.ts#gatherContext#issue#1",
@@ -213,6 +217,8 @@ export const REVIEWED: Record<string, Verdict> = {
     "workflow/notices.ts#noticesAfter#delegation#1",
   ]),
   ...of('PEOPLE', [
+    // Security mission 2026-12-19: the organisation's audit-trail reviewers, as scanOrganization tells them.
+    "security/shield.ts#alertEveryOrganization#user#1",
     "setup/positions.ts#positionsFromTitles#user#1",
     "esign/service.ts#signatories#user#1",
     "onboarding/importers.ts#usersByEmail#user#1",

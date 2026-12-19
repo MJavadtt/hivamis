@@ -20,6 +20,8 @@ const KIND_FA: Record<string, string> = {
   DENIAL_SURGE: 'جهش دسترسی‌های ردشده',
   LOGIN_FAILURES: 'ورودهای ناموفق پیاپی',
   TOKEN_REUSE: 'استفادهٔ دوباره از نشست ابطال‌شده',
+  AUTO_BLOCK: 'مسدودسازی خودکار نشانی',
+  SUSPICIOUS_INPUT: 'ورودی با الگوی حمله',
 };
 export const alertKindFa = (k: string) => KIND_FA[k] ?? k;
 

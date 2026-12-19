@@ -325,6 +325,8 @@ function Account({ user, onClose, onSaved }: { user: EditableUser; onClose: () =
         </section>
       )}
 
+      {!self && <MfaReset user={user} />}
+
       {!self && (
         <section className="space-y-2 rounded-lg p-3 ring-1 ring-inset ring-red-200" data-testid="remove-user">
           <h3 className="text-sm font-bold text-red-800">{tr('حذف کاربر')}</h3>
@@ -412,5 +414,38 @@ export function NewUser({ onClose, onSaved }: { onClose: () => void; onSaved: ()
         </div>
       </div>
     </Modal>
+  );
+}
+
+/**
+ * For a colleague who lost their phone and their recovery codes (security mission 2026-12-19): two-step
+ * sign-in turned off, with a reason that stays in the audit trail; they set it up again from their page.
+ */
+function MfaReset({ user }: { user: EditableUser }) {
+  const toast = useToast();
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="space-y-2 rounded-lg p-3 ring-1 ring-inset ring-ink-200" data-testid="mfa-reset">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-bold">{tr('ورود دومرحله‌ای')}</h3>
+        {!open && <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>{tr('خاموش کردن برای گوشی گم‌شده…')}</Button>}
+      </div>
+      {open && (
+        <>
+          <Field label={tr('دلیل')}><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tr('مثلاً: گوشی و کدهای بازیابی گم شده‌اند')} /></Field>
+          <div className="flex justify-end gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setOpen(false)}>{tr('انصراف')}</Button>
+            <Button size="sm" variant="danger" loading={busy} disabled={reason.trim().length < 5} onClick={() => {
+              setBusy(true);
+              void apiPost(`/users/${user.id}/mfa/reset`, { reason: reason.trim() })
+                .then(() => { toast(tr('ورود دومرحله‌ای «{0}» خاموش شد.', user.fullName)); setOpen(false); setReason(''); }, (e) => toast((e as Error).message, 'danger'))
+                .finally(() => setBusy(false));
+            }}>{tr('خاموش کردن')}</Button>
+          </div>
+        </>
+      )}
+    </section>
   );
 }

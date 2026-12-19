@@ -4,6 +4,7 @@ import { tr } from '../i18n';
 import { Button, Field, Input } from '../components/ui';
 import { localDigits } from '../lib/format';
 import { HivaLogo } from '../components/Brand';
+import { handOffChallenge } from '../lib/auth';
 
 /**
  * Where Google sends the browser back (Hivamis task 4). The server put a single-use ticket in the
@@ -28,7 +29,11 @@ const PROBLEM: Record<string, string> = {
 };
 
 /** Signed in: the answer set the refresh cookie, and the app restores the session from it. */
-const openApp = () => { markSignedIn(true); window.location.replace('/'); };
+const openApp = (answer?: unknown) => {
+  // Two-step sign-in on: the code is asked on the sign-in page, and only then is there a session.
+  if (handOffChallenge(answer)) return;
+  markSignedIn(true); window.location.replace('/');
+};
 
 export default function GoogleReturn() {
   const [error, setError] = useState<string | null>(null);
@@ -84,8 +89,7 @@ function LinkProof({ token }: { token: string }) {
     try { await work(); } catch (e) { setProblem((e as Error).message); } finally { setBusy(false); }
   };
   const confirm = (proof: { password: string } | { code: string }) => run(async () => {
-    await apiPost('/auth/google/offer/confirm', { token, ...proof });
-    openApp();
+    openApp(await apiPost('/auth/google/offer/confirm', { token, ...proof }));
   });
 
   if (gone || (offer && !offer.password && !offer.phone)) {

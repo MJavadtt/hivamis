@@ -26,6 +26,8 @@ const of = (verdict: Verdict, keys: string[]) => Object.fromEntries(keys.map((k)
 
 export const REVIEWED: Record<string, Verdict> = {
   ...of('EARLIER', [
+    // Security mission 2026-12-19: the user was found in the caller's organisation first.
+    "routes/mfa.ts#POST /users/:id/mfa/reset",
     "accounting/export.ts#createExport",
     // ADR-136: the lead was found in the caller's organisation, and the client too, before the link.
     "routes/data-review.ts#POST /data-review/leads/:id/link",
@@ -172,6 +174,11 @@ export const REVIEWED: Record<string, Verdict> = {
     "routes/tax.ts#GET /reports/tax",
   ]),
   ...of('OWN', [
+    // Security mission 2026-12-19: the caller's own two-step sign-in.
+    "routes/mfa.ts#GET /auth/mfa",
+    "routes/mfa.ts#POST /auth/mfa/setup",
+    "routes/mfa.ts#POST /auth/mfa/enable",
+    "routes/mfa.ts#POST /auth/mfa/disable",
     // A person's drafts are looked up by their own id (ADR-122).
     "routes/drafts.ts#DELETE /me/drafts/:id",
     "routes/drafts.ts#PUT /me/drafts",
@@ -300,6 +307,10 @@ export const REVIEWED: Record<string, Verdict> = {
     "tax/submit.ts#sendQueued",
   ]),
   ...of('AUTH', [
+    // Security mission 2026-12-19: the second step of a sign-in, by the user id its first step proved.
+    "auth/mfa.ts#mfaEnabled",
+    "routes/mfa.ts#answer",
+    "routes/mfa.ts#POST /auth/mfa/verify",
     "auth/claims.ts#claimsFor",
     "auth/claims.ts#withDelegations",
     "auth/google.ts#liveOffer",

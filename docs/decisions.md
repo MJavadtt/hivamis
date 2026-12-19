@@ -4884,3 +4884,82 @@ client's approval certificate, which is evidence and keeps the language it was i
 mail to a client, who has no language of their own on record (from the portal, the same report comes in the
 language the client reads the portal in).
 
+
+## ADR-155 — Patched dependencies and limits at the edge
+
+**Context.** Security mission 2026-12-19. `pnpm audit --prod` found 28 advisories (5 high, 18 moderate, 5 low).
+The containers ran with default privileges, and the web proxy put no limit on request rate or size.
+
+**Decision.**
+- **Dependencies.** Upgraded directly: fastify 5.12.10, nodemailer 10.6.8, react-router-dom 7.18.8. Patched
+  versions are forced through pnpm overrides for fast-uri, semver, glob, minimatch, unzipper, uuid and effect.
+  That leaves 2 advisories, both accepted for now:
+  - zod 3: memory exhaustion on oversized collections. There is no patched 3.x; moving to zod 4 is its own
+    project. The 2 MB body limit bounds it.
+  - glob 7 inside exceljs → archiver-utils: the affected function is never called.
+- **Edge (nginx).**
+  - 60 requests/s per address on `/api/` (burst 300).
+  - 2/s (burst 20) on the sign-in routes, with a 1 MB body limit there.
+  - 200 connections per address; 429 for every limit.
+  - Short header and body timeouts; `server_tokens off`.
+- **Containers.** `no-new-privileges` and a `pids_limit` on every service.
+
+**Rollback.** `git revert 248bc4b`, then `infrastructure/hivamis upgrade`.
+
+## ADR-156 — The shield: an automatic, temporary response to hostile anonymous traffic
+
+**Context.** The mission asks for active defence and automated incident response. The anomaly scan (ADR-033,
+`security/anomalies.ts`) runs every 15 minutes and only raises alerts.
+
+**Decision.** `apps/api/src/security/shield.ts`, a hook on every request:
+- **Scoring.** Each anonymous address gets points in a five-minute window:
+  - 10 for a request carrying an attack signature: path traversal, a system file, script or SQL or template
+    injection, a probe for another stack's admin pages;
+  - 2 for a 403; 1 for a 401; 1 for a 404 under `/api/`.
+- **Blocking.** At 120 points the address is blocked for 15 minutes. Each repeat within 24 hours doubles the
+  block, up to 24 hours. The decision is taken in memory at once; the block is written to `ip_blocks`
+  afterwards.
+- **Who is never blocked.**
+  - A request with a valid sign-in, so a colleague behind the office's shared address keeps working.
+  - Loopback addresses, and anything listed in `SECURITY_ALLOWLIST`.
+- **A signed-in person sending attack signatures** is never blocked. Instead a `SUSPICIOUS_INPUT` alert is raised
+  (the account may be in someone else's hands).
+- **What a block produces.**
+  - An `AUTO_BLOCK` alert (HIGH) and an audit row `SECURITY_AUTO_RESPONSE`.
+  - A notice to everyone holding `admin.audit`.
+- **Lifting a block.** An administrator lifts it from the security page, with a reason, which is audited as
+  `SECURITY_BLOCK_LIFTED`.
+- **Modes (`SHIELD_MODE`).**
+  - `enforce`: the default in production.
+  - `monitor`: records and alerts without blocking, at most once an hour per address. The default elsewhere.
+  - `off`.
+- **No hack-back.** The shield refuses and records; it never answers an attacker in kind.
+
+Tests: `111-shield`.
+
+## ADR-157 — Two-step sign-in with an authenticator app
+
+**Context.** The mission asks for MFA on privileged accounts. Every way in (password, mobile code, Google,
+Telegram) ends in `issueSession`.
+
+**Decision.**
+- **Codes.** RFC 6238 time-based codes: HMAC-SHA1, 30-second steps, 6 digits, one step of clock drift allowed.
+  They work in every authenticator app. Implemented on `node:crypto` only (`auth/totp.ts`).
+- **Storing the secret.** Each secret is sealed with AES-256-GCM. The key is `MFA_KEY` when set, otherwise derived
+  by HKDF from `JWT_SECRET`, so a copy of the database alone does not reveal it.
+- **Codes work once.** `lastStep` is advanced with a conditional update, so two simultaneous uses of one code
+  cannot both win.
+- **Recovery codes.** Ten, shown once and stored only as SHA-256 hashes. Each is spent on use.
+- **The gate.** When it is on, `issueSession` returns `{ mfaRequired, mfaToken }`: no session and no cookie. The
+  challenge is random, lives 5 minutes and allows 5 tries. Wrong codes also count against the sign-in throttle.
+  `/auth/mfa/verify` completes the sign-in, and the audit row records `password+totp` (or `+recovery`).
+  Google and Telegram hand the challenge to the sign-in page through session storage, never through the address.
+- **Turning it on and off.**
+  - Each person turns it on from their own page. The page presses administrators to do so.
+  - Turning it off needs the password and a code.
+  - An administrator (`admin.users`) can turn it off for someone who lost their phone, with a reason; this is
+    audited as `MFA_RESET`.
+- **Not enforced by the system yet.** Forcing it on every administrator could lock the only administrator out on
+  a day without a phone. That is the owner's call, once their own account has it on.
+
+Tests: `112-mfa`; web `mfa`.

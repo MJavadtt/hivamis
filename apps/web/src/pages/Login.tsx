@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from '../lib/auth';
+import { takeHandedChallenge, useAuth, type MfaChallenge } from '../lib/auth';
 import { apiGet, apiPost } from '../lib/api';
 import { Button, Field, Input, cx } from '../components/ui';
 import { localDigits } from '../lib/format';
@@ -52,6 +52,9 @@ export default function Login() {
   const [wait, setWait] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Two-step sign-in: the first step passed, a code from the authenticator app (or a recovery code) is next.
+  const [mfa, setMfa] = useState<MfaChallenge | null>(() => takeHandedChallenge());
+  const [mfaCode, setMfaCode] = useState('');
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -71,9 +74,11 @@ export default function Login() {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (way === 'password') return void run(() => signIn(email.trim().toLowerCase(), password));
+    const next = (c: MfaChallenge | void) => { if (c) { setMfa(c); setMfaCode(''); } };
+    if (mfa) return void run(async () => next(await signInWith(await apiPost('/auth/mfa/verify', { mfaToken: mfa.mfaToken, code: mfaCode.trim() }))));
+    if (way === 'password') return void run(async () => next(await signIn(email.trim().toLowerCase(), password)));
     if (!codeSent) return void sendCode();
-    return void run(async () => signInWith(await apiPost('/auth/phone/verify', { phone, code })));
+    return void run(async () => next(await signInWith(await apiPost('/auth/phone/verify', { phone, code }))));
   };
 
   return (
@@ -89,7 +94,17 @@ export default function Login() {
         </div>
 
         <form onSubmit={submit} className="space-y-4 rounded-xl bg-surface p-6 shadow-sm ring-1 ring-ink-200">
-          {methods?.phone && (
+          {mfa ? (
+            <div className="space-y-3" data-testid="mfa-step">
+              <p className="text-sm text-ink-700">{tr('ورود دومرحله‌ای: کد شش‌رقمی برنامهٔ احراز هویت گوشی‌تان را وارد کنید. اگر گوشی در دسترس نیست، یکی از کدهای بازیابی را بنویسید.')}</p>
+              <Field label={tr('کد ورود دومرحله‌ای')} required>
+                <Input inputMode="numeric" autoComplete="one-time-code" maxLength={20} value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} required autoFocus className="ltr text-center tracking-[0.3em]" aria-label={tr('کد ورود دومرحله‌ای')} />
+              </Field>
+              <button type="button" onClick={() => { setMfa(null); setError(null); }} className="text-xs text-brand-700 underline">{tr('بازگشت به ورود')}</button>
+            </div>
+          ) : null}
+
+          {!mfa && methods?.phone && (
             <div role="tablist" aria-label={tr('روش ورود')} className="grid grid-cols-2 gap-1 rounded-lg bg-ink-100 p-1 text-sm">
               {(['password', 'phone'] as const).map((w) => (
                 <button key={w} type="button" role="tab" aria-selected={way === w} onClick={() => { setWay(w); setError(null); }}
@@ -100,7 +115,7 @@ export default function Login() {
             </div>
           )}
 
-          {way === 'password' ? (
+          {mfa ? null : way === 'password' ? (
             <>
               <Field label={tr('ایمیل سازمانی')} required>
                 <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required className="ltr" placeholder="name@hiva.local" />
@@ -132,10 +147,10 @@ export default function Login() {
           )}
 
           <Button type="submit" variant="primary" loading={busy} className="w-full">
-            {way === 'phone' && !codeSent ? tr('فرستادن کد') : tr('ورود')}
+            {!mfa && way === 'phone' && !codeSent ? tr('فرستادن کد') : tr('ورود')}
           </Button>
 
-          {methods?.google && (
+          {!mfa && methods?.google && (
             <>
               <div className="flex items-center gap-2 text-[12.5px] text-ink-400"><span className="h-px flex-1 bg-ink-200" />{tr('یا')}<span className="h-px flex-1 bg-ink-200" /></div>
               <GoogleButton mode="login" label={tr('ورود با حساب گوگل')} onError={setError} />

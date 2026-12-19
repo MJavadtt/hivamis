@@ -49,6 +49,7 @@ import metroRoutes from './routes/metro.js';
 import myWorkRoutes from './routes/my-work.js';
 import memoryRoutes from './routes/memory.js';
 import securityRoutes from './routes/security.js';
+import mfaRoutes from './routes/mfa.js';
 import meetingRoutes from './routes/meetings.js';
 import askRoutes from './routes/ask.js';
 import fxRoutes from './routes/fx.js';
@@ -115,6 +116,11 @@ export async function buildApp(): Promise<FastifyInstance> {
   // A request-scoped store (roadmap #46): opened here, so everything the request runs sees its own.
   // An in-process request made by the assistant keeps whom it reads for (audit PERF-1); any other starts clean.
   app.addHook('onRequest', (_req, _reply, done) => requestContext.run({ agentFor: requestContext.getStore()?.agentFor }, done));
+
+  // The shield (security mission 2026-12-19): an address it has blocked is refused before anything else
+  // runs, and every response is scored on its way out. See security/shield.ts.
+  const { registerShield } = await import('./security/shield.js');
+  await registerShield(app);
 
   await app.register(helmet, {
     contentSecurityPolicy: false, // the API serves JSON + downloads only; the SPA sets its own CSP
@@ -255,6 +261,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     await api.register(pushRoutes);
     await api.register(memoryRoutes);
     await api.register(securityRoutes);
+    await api.register(mfaRoutes);
     await api.register(meetingRoutes);
     await api.register(askRoutes);
     await api.register(fxRoutes);

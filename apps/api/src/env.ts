@@ -233,6 +233,15 @@ const envSchema = z.object({
    * names no signed-in user (sign-in, asking to join, Google) finds its organisation by host name.
    */
   TENANT_MODE: z.enum(['single', 'multi']).default('single'),
+  /**
+   * The shield (security/shield.ts): temporary blocks on addresses sending hostile anonymous traffic.
+   * Unset: enforce in production, monitor (record and alert, never block) elsewhere.
+   */
+  SHIELD_MODE: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['enforce', 'monitor', 'off']).optional()),
+  /** Addresses or IPv4 ranges the shield never blocks, comma-separated (e.g. 192.168.11.0/24). */
+  SECURITY_ALLOWLIST: z.string().optional(),
+  /** The key that seals authenticator secrets (32 bytes, base64). Unset: derived from JWT_SECRET. */
+  MFA_KEY: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

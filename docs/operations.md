@@ -1329,3 +1329,21 @@ stops drawing while it is off screen or the tab is hidden. It holds still for pe
 system for reduced motion, and is drawn flat where WebGL is unavailable. People who prefer it gone
 use **پنهان کردن هیوا** in its panel; the ? in the top bar still opens the guide.
 
+
+## Security: the shield and two-step sign-in
+
+Security mission 2026-12-19 (ADR-155 to ADR-157). Settings in `.env`:
+
+| Setting | Meaning |
+|---|---|
+| `SHIELD_MODE` | `enforce` (empty in production means this), `monitor` (record and alert, never block), `off` |
+| `SECURITY_ALLOWLIST` | addresses or IPv4 ranges never blocked, comma-separated, e.g. `192.168.11.0/24` |
+| `MFA_KEY` | the key that seals authenticator secrets: `openssl rand -base64 32`. Empty means it is derived from `JWT_SECRET`; changing that later turns everyone's two-step sign-in off, and each person sets it up again |
+
+- **Blocks.** The security page (`/admin`, the security alerts card) lists blocks from the last 7 days. An
+  administrator lifts a block there, with a reason. Someone blocked by mistake can still sign in, because signed-in
+  requests pass.
+- **Switching the shield off.** Set `SHIELD_MODE=off`, then `docker compose up -d api`. Lifting a block in the
+  database is never needed.
+- **Two-step sign-in.** Each person turns it on from «صفحهٔ من». Someone who lost both their phone and their
+  recovery codes asks an administrator: user editor → «ورود دومرحله‌ای» → turn off, with a reason.

@@ -18,9 +18,16 @@ export type SignInMethod = 'password' | 'phone' | 'google' | 'telegram';
  * Google (Hivamis task 4), or the Telegram Mini App (audit F-9). Every way in ends here, so each gets the same session, the same reset
  * of failed attempts and the same audit record, naming the method.
  */
-export async function issueSession(userId: string, req: FastifyRequest, reply: FastifyReply, method: SignInMethod) {
+export async function issueSession(userId: string, req: FastifyRequest, reply: FastifyReply, method: SignInMethod, opts: { secondStep?: 'totp' | 'recovery' } = {}) {
   const { user, claims } = await claimsFor(userId);
   await assertSignInHere(req, user.organizationId);
+  // Two-step sign-in (security mission 2026-12-19): whoever turned it on proves the second step too,
+  // whichever way they came in — password, mobile, Google or Telegram all end here, so none goes round it.
+  if (!opts.secondStep) {
+    const { mfaChallengeFor } = await import('./mfa.js');
+    const challenge = await mfaChallengeFor(user.id, method);
+    if (challenge) return challenge;
+  }
   const refresh = generateRefreshToken();
   // A sign-in starts a family; every rotation of it carries the same id (audit SEC-3).
   const id = randomUUID();
@@ -36,7 +43,7 @@ export async function issueSession(userId: string, req: FastifyRequest, reply: F
   ]);
   await audit({
     organizationId: user.organizationId, actorId: user.id, action: 'LOGIN', entityType: 'user', entityId: user.id,
-    reason: method === 'password' ? null : method, ipAddress: req.ip, userAgent: req.headers['user-agent'] ?? null,
+    reason: opts.secondStep ? `${method}+${opts.secondStep}` : method === 'password' ? null : method, ipAddress: req.ip, userAgent: req.headers['user-agent'] ?? null,
   });
   // The refresh token goes to a cookie the page cannot read, never into the body (audit SEC-4).
   setRefreshCookie(reply, refresh.token);
