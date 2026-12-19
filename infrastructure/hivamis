@@ -666,21 +666,26 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$app')
   THEN 'ALTER ROLE $app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD ''$pass'''
   ELSE 'CREATE ROLE $app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD ''$pass''' END \gexec
 ALTER DATABASE "$db" OWNER TO $app;
-ALTER SCHEMA public OWNER TO $app;
-SELECT format('ALTER TABLE public.%I OWNER TO $app', c.relname) FROM pg_class c
-  WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r','p') \gexec
-SELECT format('ALTER %s public.%I OWNER TO $app', CASE c.relkind WHEN 'v' THEN 'VIEW' WHEN 'm' THEN 'MATERIALIZED VIEW' ELSE 'SEQUENCE' END, c.relname)
-  FROM pg_class c
-  WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v','m','S')
+-- Every schema the application uses — public, and pgboss where the job queue keeps its tables — not only public.
+CREATE TEMP VIEW app_ns AS SELECT oid, nspname FROM pg_namespace
+  WHERE nspname NOT LIKE 'pg\_%' AND nspname <> 'information_schema';
+SELECT format('ALTER SCHEMA %I OWNER TO $app', nspname) FROM app_ns \gexec
+SELECT format('ALTER TABLE %I.%I OWNER TO $app', n.nspname, c.relname) FROM pg_class c JOIN app_ns n ON n.oid = c.relnamespace
+  WHERE c.relkind IN ('r','p') \gexec
+SELECT format('ALTER %s %I.%I OWNER TO $app', CASE c.relkind WHEN 'v' THEN 'VIEW' WHEN 'm' THEN 'MATERIALIZED VIEW' ELSE 'SEQUENCE' END, n.nspname, c.relname)
+  FROM pg_class c JOIN app_ns n ON n.oid = c.relnamespace
+  WHERE c.relkind IN ('v','m','S')
     AND pg_get_userbyid(c.relowner) <> '$app'
     AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = c.oid AND d.deptype IN ('a','i','e')) \gexec
-SELECT format('ALTER TYPE public.%I OWNER TO $app', t.typname) FROM pg_type t
-  WHERE t.typnamespace = 'public'::regnamespace AND t.typtype IN ('e','d')
+SELECT format('ALTER TYPE %I.%I OWNER TO $app', n.nspname, t.typname) FROM pg_type t JOIN app_ns n ON n.oid = t.typnamespace
+  WHERE t.typtype IN ('e','d')
     AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = t.oid AND d.deptype = 'e') \gexec
-SELECT format('ALTER FUNCTION %s OWNER TO $app', p.oid::regprocedure) FROM pg_proc p
-  WHERE p.pronamespace = 'public'::regnamespace
+SELECT format('ALTER %s %s OWNER TO $app', CASE p.prokind WHEN 'p' THEN 'PROCEDURE' ELSE 'FUNCTION' END, p.oid::regprocedure)
+  FROM pg_proc p JOIN app_ns n ON n.oid = p.pronamespace
+  WHERE p.prokind IN ('f','p')
     AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e') \gexec
-SELECT count(*) AS "tables not yet the API's" FROM pg_tables WHERE schemaname = 'public' AND tableowner <> '$app';
+SELECT count(*) AS "objects not yet the API's" FROM pg_class c JOIN app_ns n ON n.oid = c.relnamespace
+  WHERE c.relkind IN ('r','p','v','m','S') AND pg_get_userbyid(c.relowner) <> '$app';
 SQL
   compose_from "$sql" exec -T db psql -q -U "$user" -d "$db"
   rm -f "$sql"; trap - EXIT
