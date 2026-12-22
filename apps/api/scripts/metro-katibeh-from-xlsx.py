@@ -4,8 +4,9 @@
 
 Reads the line sheets (خط 1…7 and فرودگاه): a heading row names a train, then one row per katibeh
 (wagon, orientation, size, size code, katibeh code, current brand); the «تعداد کتیبه…» row closes a train.
-«معشوری», when present, adds the brand it names to that katibeh's note. Stops on a katibeh code that does
-not belong to its train and wagon. Needs openpyxl.
+«معشوری», when present, is the owner's word for the katibehs it lists (ADR-161): its state wins over the line
+sheet's — a brand there is the katibeh's current client (booked by metro-bookings-from-xlsx.py), «فرهنگی» is
+cultural content, 0 is free. Stops on a katibeh code that does not belong to its train and wagon. Needs openpyxl.
 """
 import json, re, os, sys, datetime as dt
 from collections import Counter
@@ -27,7 +28,7 @@ SHEETS={'خط 1':1,'خط 2':2,'خط 3':3,'خط 4':4,'فرودگاه':1,'خط 6':
 other={}; cur=None
 for r in list(wb['معشوری'].iter_rows(values_only=True))[1:]:
     if r[0] and 'تعداد' in str(r[0]): continue
-    if isinstance(r[0],int) and r[5] and r[8] not in (None,0,'0'): other[str(r[5])]=str(r[8]).strip()
+    if isinstance(r[0],int) and r[5]: other[str(r[5])]='' if r[8] in (None,0,'0') else str(r[8]).strip()
 TAG_NOTE={'پرگار':'نوع قطار در فایل: پرگار','بدون فریم':'کتیبه‌های این قطار بدون فریم‌اند','فاقد لیبل فرهنگی':'در فایل: فاقد لیبل فرهنگی'}
 trains=[]; fixes=[]
 for sh,line in SHEETS.items():
@@ -54,16 +55,19 @@ for sh,line in SHEETS.items():
         w,typ,dims,dcode,kcode,brand=r[1],str(r[2]).strip(),str(r[3]).strip(),r[4],str(r[5]),str(r[6]).strip() if r[6] is not None else ''
         assert re.fullmatch(rf"{t['code'][2:]}{w}\d\d", kcode), (sh,i,t['code'],kcode)
         status={'خالی':'FREE','0':'FREE','فرهنگی':'CULTURAL','از رده خارج':'RETIRED'}[brand]
+        said=other.get(kcode)
+        if said is not None and status!='RETIRED':
+            status='CULTURAL' if said=='فرهنگی' else 'FREE'
         wd,ht=dims.split('*')
         label=f'{kcode} — {typ} {wd}×{ht} سانتی‌متر (کد ابعاد {dcode})'
         n=[]
         if status=='CULTURAL': n.append(f'محتوای فرهنگی (طبق فایل {when})')
         if status=='RETIRED': n.append(f'از رده خارج (طبق فایل {when})')
-        if kcode in other and other[kcode] != 'فرهنگی': n.append(f'برگهٔ «معشوری»: {other[kcode]}')
+        if said and said!='فرهنگی': n.append(f'برند فعلی طبق برگهٔ «معشوری»: {said}')
         t['wagons'].setdefault(w,[]).append({'code':kcode,'label':label,'notes':' — '.join(n),'isActive':status!='RETIRED','status':status})
 out={'format':'metro-katibeh/1','source':os.path.basename(P),'sourceDate':when,
      'trains':[{**t,'wagons':[{'number':k,'spaces':v} for k,v in sorted(t['wagons'].items())]} for t in trains]}
 json.dump(out, open(sys.argv[2],'w'), ensure_ascii=False, indent=0)
 sp=[s for t in out['trains'] for w in t['wagons'] for s in w['spaces']]
-print(len(out['trains']),'trains', sum(len(t['wagons']) for t in out['trains']),'wagons', len(sp),'katibeh', Counter(s['status'] for s in sp), 'other-sheet', sum('معشوری' in s['notes'] for s in sp))
+print(len(out['trains']),'trains', sum(len(t['wagons']) for t in out['trains']),'wagons', len(sp),'katibeh', Counter(s['status'] for s in sp), 'brands', sum('معشوری' in s['notes'] for s in sp))
 print('\n'.join(fixes)); print('inactive trains', [t['code'] for t in out['trains'] if not t['isActive']]); print(sp[0]['label'],'|',sp[0]['notes'])

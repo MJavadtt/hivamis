@@ -4243,5 +4243,9 @@
   "همهٔ قطارها، واگن‌ها و کتیبه‌های خطوط مترو از فایل کتیبه‌ها وارد سامانه شد؛ هر کتیبه با کد خودش، اندازه و وضعیتی که فایل گفته بود.": "Toutes les rames, voitures et panneaux des lignes de métro ont été importés du fichier des panneaux, chacun avec son code, sa taille et le statut indiqué par le fichier.",
   "هر کتیبه با کد شش‌رقمی، جهت و اندازه‌اش در صفحهٔ هر خط، زیر قطار و واگن خودش": "Chaque panneau avec son code à six chiffres, son orientation et sa taille sur la page de sa ligne, sous sa rame et sa voiture",
   "ورود دوبارهٔ فایل کتیبه‌ها: چیزی دو بار ساخته نمی‌شود و چیزی پاک نمی‌شود": "Réimporter le fichier des panneaux ne crée rien en double et ne supprime rien",
-  "صفحهٔ آزادی فضاها و گزارش‌ها برای هزاران کتیبه بدون جاافتادگی": "Les disponibilités et les rapports couvrent désormais des milliers de panneaux sans en omettre"
+  "صفحهٔ آزادی فضاها و گزارش‌ها برای هزاران کتیبه بدون جاافتادگی": "Les disponibilités et les rapports couvrent désormais des milliers de panneaux sans en omettre",
+  "{0} کتیبه در سامانه نیست: {1}": "{0} panneaux ne sont pas dans le système : {1}",
+  "هیواترو: رزرو برندهای قطارهای خط ۲": "Hivatro : réservations des marques sur les rames de la ligne 2",
+  "برندهایی که برگهٔ «معشوری» روی کتیبه‌های قطارهای DC211، DC214 و DC215 نام برده بود، رزرو قطعی شدند و این کتیبه‌ها دیگر آزاد دیده نمی‌شوند.": "Les marques que la feuille « معشوری » indiquait sur les panneaux des rames DC211, DC214 et DC215 sont désormais des réservations confirmées, et ces panneaux n’apparaissent plus comme libres.",
+  "رزرو کتیبه‌ها از روی فایل، با همان بررسی فرم رزرو: کتیبهٔ گرفته‌شده یا غیرفعال پذیرفته نمی‌شود": "Panneaux réservés depuis un fichier avec les mêmes contrôles que le formulaire de réservation : un panneau déjà pris ou hors service est refusé"
 }

@@ -1405,3 +1405,14 @@ infrastructure/hivamis import-metro-katibeh --file metro-katibeh.json --as info@
   twice, nothing is deleted. Katibehs the file no longer names are counted under `notInFile`.
 - **The JSON file** holds the owner's inventory. Keep it out of the repository.
 
+### Bookings from the «معشوری» sheet (ADR-161)
+
+```bash
+python3 apps/api/scripts/metro-bookings-from-xlsx.py "کتیبه جدید اصلی همشهری.xlsx" 2026-12-22 2027-01-20 metro-bookings.json
+infrastructure/hivamis import-metro-bookings --file metro-bookings.json --as info@hivaagency.org
+infrastructure/hivamis import-metro-bookings --file metro-bookings.json --as info@hivaagency.org --commit
+```
+
+- **Dates.** The two dates are every booking's start and end; the sheet has none of its own.
+- **Order.** Import the katibehs first: a code the system does not have stops the run.
+

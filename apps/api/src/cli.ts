@@ -29,6 +29,9 @@
  *   import:metro-katibeh   --file FILE --as EMAIL [--slug s] [--commit]
  *                          the katibeh inventory (src/onboarding/metro-katibeh.ts, ADR-160): trains, wagons and
  *                          one space per katibeh. Without --commit, what it would make; run again, nothing twice.
+ *   import:metro-bookings  --file FILE --as EMAIL [--slug s] [--commit]
+ *                          bookings of katibehs by code (src/onboarding/metro-bookings.ts, ADR-161), each refused
+ *                          if a katibeh is taken. Without --commit, what it would make; run again, nothing twice.
  *   users:passwords        --as EMAIL [--slug s] [--commit --out FILE]
  *                          a temporary password for everyone who never had one (src/onboarding/passwords.ts),
  *                          changed at the first sign-in: without --commit, who; with it, set, and written to
@@ -48,6 +51,7 @@ import { freshStartKeepingPeople, planFreshStart, planReset, resetOrganization }
 import { runMigration } from './onboarding/migration.js';
 import { fromMizito } from './onboarding/mizito.js';
 import { importMetroKatibeh } from './onboarding/metro-katibeh.js';
+import { importMetroBookings } from './onboarding/metro-bookings.js';
 import { issueTemporaryPasswords, waitingForPassword } from './onboarding/passwords.js';
 import { isSystemAdmin } from './auth/grants.js';
 
@@ -169,6 +173,12 @@ export async function run(argv: string[]): Promise<unknown> {
       const admin = await systemAdminFor(organizationId, need(flags, 'as'));
       const data = JSON.parse(await readFile(need(flags, 'file'), 'utf8'));
       return importMetroKatibeh(admin, data, { commit: !!flags.commit });
+    }
+    case 'import:metro-bookings': {
+      const organizationId = await organizationFor(one(flags, 'slug'));
+      const admin = await systemAdminFor(organizationId, need(flags, 'as'));
+      const data = JSON.parse(await readFile(need(flags, 'file'), 'utf8'));
+      return importMetroBookings(admin, data, { commit: !!flags.commit });
     }
     case 'roles:add-defaults': {
       const organizationId = await organizationFor(one(flags, 'slug'));

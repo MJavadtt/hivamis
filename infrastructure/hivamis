@@ -28,6 +28,9 @@
 #   infrastructure/hivamis import-metro-katibeh --file FILE --as EMAIL [--commit]
 #                                  the metro katibeh inventory (ADR-160): without --commit, what it would make;
 #                                  with it, a backup first — run again, nothing twice, nothing deleted
+#   infrastructure/hivamis import-metro-bookings --file FILE --as EMAIL [--commit]
+#                                  bookings of katibehs by code (ADR-161): without --commit, what it would make;
+#                                  with it, a backup first — refused where a katibeh is taken; nothing twice
 #   infrastructure/hivamis passwords --as EMAIL [--out FILE] [--commit]
 #                                  a temporary password for everyone who never had one, changed at the first
 #                                  sign-in: without --commit, who; with it, set and written to FILE (default
@@ -817,7 +820,10 @@ cmd_upgrade() {
 
 # A move from Mizito (docs/operations.md). The files hold people's details: they enter the API's
 # container for the run and leave it after, whatever the outcome.
-cmd_import_metro_katibeh() {
+# The metro katibeh inventory or the bookings made from it (ADR-160, ADR-161). The file enters the API's
+# container for the run and leaves it after, whatever the outcome.
+cmd_import_metro() {
+  local kind="$1"; shift
   local file="" as="" commit=0
   while [ $# -gt 0 ]; do
     case "$1" in
@@ -827,19 +833,22 @@ cmd_import_metro_katibeh() {
       *) die "unknown option: $1" ;;
     esac
   done
-  [ -n "$file" ] && [ -n "$as" ] || die "import-metro-katibeh needs --file FILE and --as EMAIL (this organisation's system administrator)"
+  [ -n "$file" ] && [ -n "$as" ] || die "import-metro-$kind needs --file FILE and --as EMAIL (this organisation's system administrator)"
   [ "$DRY" = 1 ] || [ -f "$file" ] || die "no such file: $file"
   [ -f "$ENV_FILE" ] || [ "$DRY" = 1 ] || die "$ENV_FILE not found — install first"
-  local args=(import:metro-katibeh --file /tmp/hivamis-metro-katibeh.json --as "$as")
-  compose cp "$file" api:/tmp/hivamis-metro-katibeh.json
+  local inside="/tmp/hivamis-metro-$kind.json"
+  local args=("import:metro-$kind" --file "$inside" --as "$as")
+  compose cp "$file" "api:$inside"
   # Copied in as the file's owner on the host: made readable to the API's own user, removed below.
-  compose exec -T -u root api chmod 0644 /tmp/hivamis-metro-katibeh.json
+  compose exec -T -u root api chmod 0644 "$inside"
   if [ "$commit" = 1 ]; then say "→ a backup first"; cmd_backup; args+=(--commit); fi
   local status=0
   cli "${args[@]}" || status=$?
-  compose exec -T -u root api rm -f /tmp/hivamis-metro-katibeh.json || true
-  [ "$status" = 0 ] || die "the import stopped — see the error above; whole trains made stay, and running it again goes on from there"
-  if [ "$commit" = 1 ]; then say "✓ the katibeh inventory is in: Metro → each line"; else say "→ nothing was written: read the report above, then run the same command with --commit"; fi
+  compose exec -T -u root api rm -f "$inside" || true
+  [ "$status" = 0 ] || die "the import stopped — see the error above; what was made stays, and running it again goes on from there"
+  if [ "$commit" = 1 ]; then
+    if [ "$kind" = katibeh ]; then say "✓ the katibeh inventory is in: Metro → each line"; else say "✓ the bookings are in: Metro → bookings"; fi
+  else say "→ nothing was written: read the report above, then run the same command with --commit"; fi
 }
 
 cmd_import_mizito() {
@@ -925,7 +934,8 @@ case "${1:-help}" in
   upgrade) shift; cmd_upgrade "$@" ;;
   tenant) shift; cmd_tenant "$@" ;;
   import-mizito) shift; cmd_import_mizito "$@" ;;
-  import-metro-katibeh) shift; cmd_import_metro_katibeh "$@" ;;
+  import-metro-katibeh) shift; cmd_import_metro katibeh "$@" ;;
+  import-metro-bookings) shift; cmd_import_metro bookings "$@" ;;
   passwords) shift; cmd_passwords "$@" ;;
-  *) sed -n '2,42p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '2,45p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
 esac

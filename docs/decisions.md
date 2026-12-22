@@ -5076,3 +5076,37 @@ katibeh of lines 1, 2, 3, 4, 6 and 7 and of the airport branch:
     0.7 s.
 
 Test: `113-metro-katibeh`.
+
+## ADR-161 — The «معشوری» sheet decides DC211, DC214 and DC215, and its brands become bookings
+
+**Date:** 2026-12-22 · **Status:** accepted
+
+**Context.** ADR-160 imported the katibeh inventory and left a conflict open. The «معشوری» sheet names a
+commercial brand on 152 katibehs of trains DC211, DC214 and DC215. The line 2 sheet calls 150 of them free
+and 2 cultural. The owner settled it: «برگهٔ معشوری درست است، طبق آن رزرو بساز».
+
+**Decision.**
+- **The sheet's word wins** for every katibeh it lists, unless the line sheet marks it out of service.
+  - A brand there makes the katibeh free in the inventory, with the brand in its note, and booked by that brand.
+  - «فرهنگی» makes it cultural; 0 makes it free.
+  - `metro-katibeh-from-xlsx.py` reads it this way; importing again updated the notes of these katibehs.
+- **One booking per brand.** `metro-bookings-from-xlsx.py` writes `metro-bookings/1`.
+  `hivamis import-metro-bookings` runs the CLI `import:metro-bookings` (`src/onboarding/metro-bookings.ts`).
+  - Each booking is made as the booking form makes it: under the metro lock, refused if a katibeh is taken or
+    out of service on those days, with its own code, its own audit entry and the amount the monthly prices
+    give.
+  - A dry run first, a backup before writing. Run again, a booking with the same client, title and days is
+    kept.
+- **Dates.** The sheet has none. The owner chose 1 to 30 Dey 1405 (2026-12-22 to 2027-01-20), confirmed.
+  Each booking's note says the dates are provisional and must be matched to the contract.
+- **«فرهنگی-کیف لایت»** (2 katibehs) is booked to کیف لایت, and its booking says so.
+- **Clients by name.** None of the eight brands is a customer in the CRM, so each booking carries the brand as
+  its client name. Linking them to customers is left to the people who know the contracts.
+- **Amounts are 0** until the katibehs have monthly prices.
+
+**Not taken.** Column J of «معشوری» lists «غنچه» beside two katibehs (and «215 / 5 / غنچه» in its header). It
+reads like a plan for the next client, not a current one, so it was not booked.
+
+**Tests.** `114-metro-bookings`: a dry run, one booking per brand, a rerun, a taken or inactive katibeh, an
+unknown code.
+
