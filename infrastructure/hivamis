@@ -832,6 +832,8 @@ cmd_import_metro_katibeh() {
   [ -f "$ENV_FILE" ] || [ "$DRY" = 1 ] || die "$ENV_FILE not found — install first"
   local args=(import:metro-katibeh --file /tmp/hivamis-metro-katibeh.json --as "$as")
   compose cp "$file" api:/tmp/hivamis-metro-katibeh.json
+  # Copied in as the file's owner on the host: made readable to the API's own user, removed below.
+  compose exec -T -u root api chmod 0644 /tmp/hivamis-metro-katibeh.json
   if [ "$commit" = 1 ]; then say "→ a backup first"; cmd_backup; args+=(--commit); fi
   local status=0
   cli "${args[@]}" || status=$?
