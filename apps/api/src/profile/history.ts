@@ -1,5 +1,6 @@
 import { prisma } from '../db.js';
 import { diff, HISTORY_READ_PERMISSION, RECORD_ACTIONS } from '../audit/history.js';
+import { mayReadNoteSync } from '../notes/access.js';
 import { nameIds } from '../audit/names.js';
 import { mayReadFile } from '../documents/records.js';
 import { forbidden, notFound } from '../lib/errors.js';
@@ -166,9 +167,10 @@ export async function historySection(reader: Reader, section: HistorySection, op
     const where = { authorId: P, author: { organizationId: org } };
     const [total, rows] = await Promise.all([
       prisma.comment.count({ where }),
-      prisma.comment.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take: PAGE_SIZE, select: { id: true, entityType: true, entityId: true, body: true, createdAt: true } }),
+      prisma.comment.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take: PAGE_SIZE, select: { id: true, entityType: true, entityId: true, body: true, createdAt: true, authorId: true, confidential: true, readerRoleCodes: true, people: { select: { userId: true } } } }),
     ]);
-    const marked = await markVisible(reader, reach, rows);
+    // ADR-162: a confidential note is listed for others as hidden, like one on a record out of reach.
+    const marked = (await markVisible(reader, reach, rows)).map((m) => ({ ...m, visible: m.visible && mayReadNoteSync(reader as never, m.row) }));
     const names = await nameIds(org, marked.filter((m) => m.visible).map((m) => m.row.entityId));
     const items = marked.map(({ row, visible }) => visible
       ? { id: row.id, at: row.createdAt, entityType: row.entityType, entityId: row.entityId, name: names[row.entityId] ?? null, body: row.body.slice(0, 500), hidden: false }

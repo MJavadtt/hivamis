@@ -38,14 +38,14 @@ export const Lock = () => (
 );
 
 /** The active colleagues to choose from, the signed-in person left out (their own file is always theirs). */
-export function ReaderPicker({ value, onChange, exclude }: { value: string[]; onChange: (ids: string[]) => void; exclude?: string }) {
+export function ReaderPicker({ value, onChange, exclude, title }: { value: string[]; onChange: (ids: string[]) => void; exclude?: string; title?: string }) {
   const people = useQuery<{ items: Person[] }>({ queryKey: ['/users', 'readers'], queryFn: () => apiGet('/users', { pageSize: 200, active: 'true' }) });
   const roles = useQuery<RoleRow[]>({ queryKey: ['/roles'], queryFn: () => apiGet('/roles'), staleTime: 300_000 });
   const list = (people.data?.items ?? []).filter((p) => p.id !== exclude);
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
   return (
-    <fieldset className="max-h-64 overflow-y-auto rounded-lg p-2 ring-1 ring-ink-200" aria-label={tr('چه کسانی این فایل را ببینند')}>
-      <legend className="px-1 text-xs font-bold text-ink-600">{tr('چه کسانی این فایل را ببینند')}</legend>
+    <fieldset className="max-h-64 overflow-y-auto rounded-lg p-2 ring-1 ring-ink-200" aria-label={title ?? tr('چه کسانی این فایل را ببینند')}>
+      <legend className="px-1 text-xs font-bold text-ink-600">{title ?? tr('چه کسانی این فایل را ببینند')}</legend>
       {!!roles.data?.length && (
         <div className="mb-2 border-b border-ink-100 pb-2" role="group" aria-label={tr('همهٔ دارندگان یک نقش')}>
           <p className="text-[12.5px] font-medium text-ink-500">{tr('همهٔ دارندگان یک نقش')}</p>

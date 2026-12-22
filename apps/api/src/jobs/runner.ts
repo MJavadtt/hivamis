@@ -22,6 +22,7 @@ import { runReminders } from '../sites/reminders.js';
 import { runMetroReminders } from '../metro/reminders.js';
 import { followUpMessages } from '../sites/messages.js';
 import { runTaskReminders } from '../tasks/reminders.js';
+import { runNoteReminders } from '../notes/reminders.js';
 import { sendOverdueDigest } from '../tasks/overdue.js';
 
 /**
@@ -44,7 +45,7 @@ export async function startJobs(logger: FastifyBaseLogger): Promise<PgBoss | nul
   await boss.start();
 
   // pg-boss v10 requires a queue to exist before work() or schedule() references it.
-  for (const queue of ['sla:tick', 'digest:overdue', 'mail:send', 'report:client-weekly', 'memory:index', 'security:scan', 'webhooks:dispatch', 'moadian:run', 'esign:run', 'messenger:send', 'push:send', 'documents:metadata', 'documents:purge', 'ai:prune', 'sites:remind', 'sites:messages', 'metro:remind', 'tasks:remind']) {
+  for (const queue of ['sla:tick', 'digest:overdue', 'mail:send', 'report:client-weekly', 'memory:index', 'security:scan', 'webhooks:dispatch', 'moadian:run', 'esign:run', 'messenger:send', 'push:send', 'documents:metadata', 'documents:purge', 'ai:prune', 'sites:remind', 'sites:messages', 'metro:remind', 'tasks:remind', 'notes:remind']) {
     await boss.createQueue(queue).catch(() => undefined);
   }
 
@@ -169,6 +170,11 @@ export async function startJobs(logger: FastifyBaseLogger): Promise<PgBoss | nul
     const result = await runTaskReminders();
     if (result.reminded || result.escalated || result.overdue) logger.info({ ...result }, 'task reminders');
   });
+  // ADR-162: a note past its deadline warns its writer and the mentioned, once.
+  await boss.work('notes:remind', async () => {
+    const result = await runNoteReminders();
+    if (result.overdue) logger.info({ ...result }, 'note reminders');
+  });
   await boss.work('metro:remind', async () => {
     const result = await runMetroReminders();
     if (result.started || result.ended || result.ending || result.holds) logger.info({ ...result }, 'metro reminders');
@@ -197,6 +203,7 @@ export async function startJobs(logger: FastifyBaseLogger): Promise<PgBoss | nul
   await boss.schedule('sites:messages', '*/10 * * * *', {}, { tz: 'Asia/Tehran' });
   await boss.schedule('tasks:remind', '*/10 * * * *', {}, { tz: 'Asia/Tehran' });
   await boss.schedule('metro:remind', '45 8 * * *', {}, { tz: 'Asia/Tehran' });
+  await boss.schedule('notes:remind', '*/5 * * * *', {}, { tz: 'Asia/Tehran' });
   logger.info('background jobs started (sla:tick every 5m, digest:overdue daily 08:00, report:client-weekly Sat 09:00, memory:index hourly, security:scan every 15m, webhooks:dispatch every minute, moadian:run every 10m, esign:run every 10m, messenger:send every minute, push:send every minute, documents:metadata hourly, sites:remind daily 08:30, sites:messages every 10m, metro:remind daily 08:45)');
   return boss;
 }

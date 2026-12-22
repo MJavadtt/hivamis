@@ -33,6 +33,8 @@ export const MESSENGER_KINDS = new Set([
   // Meeting bookings (audit F-9): decided and confirmed from the chat, by single-use buttons (finding 1).
   'BOOKING_APPROVAL_REQUIRED', 'BOOKING_APPROVED', 'BOOKING_CHANGES_REQUESTED', 'BOOKING_REJECTED', 'BOOKING_INVITED', 'BOOKING_CANCELLED',
   'BOOKING_GUEST_ARRIVED',
+  // ADR-162: named on a note, a note past its deadline — a confidential note's words never leave the app.
+  'NOTE_MENTION', 'NOTE_OVERDUE',
 ]);
 
 const appUrl = (p = '') => `${(env.PUBLIC_APP_URL || env.CORS_ORIGIN.split(',')[0]!.trim()).replace(/\/+$/, '')}${p}`;

@@ -66,6 +66,8 @@ const NAV: NavGroup[] = [
       { to: '/my-work', label: tr('کارهای من'), icon: IconCheckCircle },
       // ADR-150: one's own record of work; open to everyone signed in, and kept to what each may see.
       { to: '/my-history', label: tr('سوابق من'), icon: IconClock },
+      // ADR-162: notes with a deadline or a mention, one's own and those one is named on.
+      { to: '/follow-ups', label: tr('پیگیری‌ها'), icon: IconBell },
       { to: '/drafts', label: tr('پیش‌نویس‌های من'), icon: IconFile, more: true },
       { to: '/tasks', label: tr('وظایف'), icon: IconCheckCircle, permission: 'task.read' },
       { to: '/forms', label: tr('فرم‌ها'), icon: IconFile, permission: 'form.read' },

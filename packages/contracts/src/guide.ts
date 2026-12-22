@@ -113,6 +113,19 @@ export const GUIDE: GuideSection[] = [
     ],
   },
   {
+    id: 'follow-ups', route: '^/follow-ups', path: '/follow-ups', manual: 'Your queue — «کارهای من»',
+    title: t('پیگیری‌ها', 'Follow-ups'),
+    summary: t('یادداشت‌هایی که مهلت دارند یا در آن‌ها از کسی نام برده شده: نوشتهٔ شما و آن‌هایی که از شما نام برده‌اند. هر کدام می‌گوید کی ثبت شد، هر نام‌برده کی آن را دید، مهلتش کی است و آیا انجام شده. از مهلت که بگذرد و انجام نشود، به نویسنده و نام‌برده‌ها هشدار می‌رسد.',
+      'Notes with a deadline or a mention: those you wrote and those that mention you. Each says when it was registered, when each person mentioned saw it, its deadline and whether it is done. Past the deadline and not done, the writer and the people mentioned are warned.'),
+    keywords: 'پیگیری مهلت ددلاین منشن نام بردن یادداشت محرمانه دیده شد هشدار follow-up deadline mention note confidential seen overdue',
+    steps: [
+      step('[data-tour="follow-filters"]', t('فیلترها', 'Filters'), t('یادداشت‌های خودتان یا آن‌هایی که از شما نام برده‌اند؛ باز، از مهلت گذشته، دیده‌نشده یا انجام‌شده؛ یک همکار، جستجو در متن و بازهٔ تاریخ ثبت یا مهلت.',
+        'Your own notes or those that mention you; open, overdue, unseen or done; one colleague, a search in the text, and a range of registered or deadline dates.')),
+      step('[data-tour="follow-list"]', t('هر یادداشت', 'Each note'), t('روی نام رکورد بزنید تا باز شود. «انجام شد» را نویسنده یا نام‌برده‌ها می‌زنند؛ مهلت را نویسنده تغییر می‌دهد.',
+        'Click the record\'s name to open it. The writer or anyone mentioned marks it done; the writer changes the deadline.')),
+    ],
+  },
+  {
     id: 'my-work', route: '^/my-work', path: '/my-work', manual: 'Your queue — «کارهای من»',
     title: t('کارهای من', 'My work'),
     summary: t('هر چه با شماست، هر کدام با گام بعدی‌اش: وظایف، سفارش‌های کار، بررسی خروجی‌ها، فرم‌های منتظر تصمیم شما، اصلاحیه‌ها و سؤال‌ها.',

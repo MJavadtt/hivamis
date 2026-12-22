@@ -14,9 +14,10 @@ import { UnitOrderForm } from '../components/UnitOrderForm';
 import { WorkflowActions } from '../components/common';
 import { ReturnNote, StagePill } from '../components/WorkCard';
 import { Button, EmptyState, ErrorBlock, Field, Input, LoadingBlock, Select, Textarea, useToast } from '../components/ui';
-import { tr, pair } from '../i18n';
+import { tr, trx, pair } from '../i18n';
+import { AdvancedFilters, useListFilters } from '../components/ListFilters';
 import { AmountInput } from '../components/AmountInput';
-import { briefCompleteness } from '@hiva/contracts';
+import { briefCompleteness, stateLabelFa } from '@hiva/contracts';
 import { briefFieldName } from '../components/BriefForm';
 
 /**
@@ -103,14 +104,32 @@ export function deskGroupOf(brief: { state: string }, proposal?: { state: string
 }
 
 export function AccountDesk() {
-  const briefs = useQuery<Page<Brief>>({ queryKey: ['/briefs', 'desk'], queryFn: () => apiGet('/briefs', { pageSize: '200' }) });
+  // The owner (2026-12-22): «میز اکانت فیلتر پیشرفته نداره» — the briefs list's own advanced filters
+  // (ADR-146, filtered by the server), and beside them a search and the desk's own groups, units and stages.
+  const [advanced, setAdvanced] = useListFilters('/briefs');
+  const [q, setQ] = useState('');
+  const [group, setGroup] = useState('');
+  const [unit, setUnit] = useState('');
+  const [stage, setStage] = useState('');
+  const [sort, setSort] = useState('next');
+  const briefs = useQuery<Page<Brief>>({ queryKey: ['/briefs', 'desk', advanced], queryFn: () => apiGet('/briefs', { pageSize: '200', ...advanced }) });
   const proposals = useQuery<Page<ProposalRow>>({ queryKey: ['/proposals', 'desk'], queryFn: () => apiGet('/proposals', { pageSize: '200' }) });
   if (briefs.isLoading || proposals.isLoading) return <PageBody><LoadingBlock /></PageBody>;
   if (briefs.error) return <PageBody><ErrorBlock error={briefs.error} onRetry={() => void briefs.refetch()} /></PageBody>;
   // A brief's proposal is its latest version.
   const latest = new Map<string, ProposalRow>();
   for (const p of proposals.data?.items ?? []) if (!latest.has(p.briefId) || latest.get(p.briefId)!.version < p.version) latest.set(p.briefId, p);
-  const rows = (briefs.data?.items ?? []).map((b) => ({ b, p: latest.get(b.id), group: deskGroupOf(b, latest.get(b.id)) })).filter((r) => r.group);
+  const all = (briefs.data?.items ?? []).map((b) => ({ b, p: latest.get(b.id), group: deskGroupOf(b, latest.get(b.id)) })).filter((r) => r.group);
+  const needle = q.trim().toLowerCase();
+  const rows = all
+    .filter((r) => !needle || [r.b.title, r.b.code, r.b.opportunity?.company?.legalName, r.b.opportunity?.title].some((x) => x?.toLowerCase().includes(needle)))
+    .filter((r) => !group || r.group === group)
+    .filter((r) => !unit || r.b.unitsNeeded?.includes(unit as DepartmentCode))
+    .filter((r) => !stage || (r.p?.state ?? r.b.state) === stage)
+    .sort((x, y) => sort === 'deadline' ? String(x.b.desiredDeadline ?? '9').localeCompare(String(y.b.desiredDeadline ?? '9'))
+      : sort === 'newest' ? y.b.createdAt.localeCompare(x.b.createdAt) : sort === 'oldest' ? x.b.createdAt.localeCompare(y.b.createdAt) : 0);
+  const stages = [...new Set(all.map((r) => r.p?.state ?? r.b.state))];
+  const filtered = !!(q || group || unit || stage);
 
   return (
     <>
@@ -120,7 +139,32 @@ export function AccountDesk() {
           {tr('{0} بریف برای بررسی، {1} بریف در دست اکانت، {2} نزد فروش و مشتری.',
             localDigits(rows.filter((r) => r.group === 'review').length), localDigits(rows.filter((r) => r.group === 'working').length), localDigits(rows.filter((r) => r.group === 'sales').length))}
         </p>
-        {!rows.length && <EmptyState title={tr('بریفی به اکانت نرسیده است')} />}
+        <div className="space-y-2 rounded-xl bg-surface p-3 ring-1 ring-edge" data-testid="account-filters">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('جستجوی عنوان، کد یا مشتری')} aria-label={tr('جستجوی عنوان، کد یا مشتری')} data-testid="account-search" />
+            <Select value={group} onChange={(e) => setGroup(e.target.value)} aria-label={tr('بخش میز')}>
+              <option value="">{tr('همهٔ بخش‌های میز')}</option>
+              {DESK.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
+            </Select>
+            <Select value={unit} onChange={(e) => setUnit(e.target.value)} aria-label={tr('واحد مورد نیاز')}>
+              <option value="">{tr('همهٔ واحدها')}</option>
+              {MAKERS.map((d) => <option key={d} value={d}>{unitName(d)}</option>)}
+            </Select>
+            <Select value={stage} onChange={(e) => setStage(e.target.value)} aria-label={tr('مرحله')}>
+              <option value="">{tr('همهٔ مرحله‌ها')}</option>
+              {stages.map((st) => <option key={st} value={st}>{trx(stateLabelFa(st))}</option>)}
+            </Select>
+            <Select value={sort} onChange={(e) => setSort(e.target.value)} aria-label={tr('مرتب‌سازی')}>
+              <option value="next">{tr('به ترتیب گام بعد')}</option>
+              <option value="deadline">{tr('نزدیک‌ترین مهلت')}</option>
+              <option value="newest">{tr('تازه‌ترین')}</option>
+              <option value="oldest">{tr('قدیمی‌ترین')}</option>
+            </Select>
+          </div>
+          <AdvancedFilters path="/briefs" values={advanced} onChange={setAdvanced} />
+          {filtered && <button type="button" className="text-xs text-brand-700 hover:underline" onClick={() => { setQ(''); setGroup(''); setUnit(''); setStage(''); }}>{tr('پاک کردن فیلترها')}</button>}
+        </div>
+        {!rows.length && <EmptyState title={filtered || Object.keys(advanced).length ? tr('بریفی با این فیلترها پیدا نشد') : tr('بریفی به اکانت نرسیده است')} />}
         <div className="space-y-4" data-tour="account-groups" data-testid="account-desk">
           {DESK.map(({ key, label }) => {
             const mine = rows.filter((r) => r.group === key);

@@ -19,6 +19,7 @@ import SystemUpdates from './pages/SystemUpdates';
 import TaskAccountability from './pages/TaskAccountability';
 import AccountMonitor from './pages/AccountMonitor';
 import MyHistory from './pages/MyHistory';
+import FollowUps from './pages/FollowUps';
 import { CompaniesList, CompanyDetail, LeadsList, OpportunitiesList, OpportunityDetail } from './pages/Crm';
 import { CustomerJourney, NewCustomer } from './pages/SalesJourney';
 import { AccountDesk, AccountJourney } from './pages/AccountJourney';
@@ -129,6 +130,7 @@ export default function App() {
         <Route path="/drafts" element={<Drafts />} />
         <Route path="/my-work" element={<MyWork />} />
         <Route path="/my-history" element={<MyHistory />} />
+        <Route path="/follow-ups" element={<FollowUps />} />
         <Route path="/delegations" element={<Delegations />} />
         <Route path="/me" element={<Me />} />
         <Route path="/people" element={<PeopleDirectory />} />

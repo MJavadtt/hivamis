@@ -451,6 +451,15 @@ export const REVIEWED: Record<string, Verdict> = {
   // ADR-134: a record's notes, after assertMayNote found the record in the caller's organisation; a note
   // taken back is checked against its author's organisation first.
   ...of('EARLIER', ["routes/notes.ts#GET /notes", "routes/notes.ts#DELETE /notes/:id"]),
+  // ADR-162: a note found, then checked against the caller's organisation through its writer; its files
+  // were counted as the caller's own before they are made confidential; the people on it are the caller's
+  // own seen-marks; the names are of who marked rows done; the follow-ups list carries the organisation in
+  // its AND; the deadline job runs over every organisation, each note warning its own people.
+  ...of('EARLIER', ["routes/notes.ts#PATCH /notes/:id/follow-up", "routes/notes.ts#POST /notes"]),
+  ...of('OWN', ["routes/notes.ts#markSeen"]),
+  ...of('NAMES', ["routes/notes.ts#doneNames"]),
+  ...of('LIST', ["routes/notes.ts#GET /notes/follow-ups"]),
+  ...of('SYSTEM', ["notes/reminders.ts#runNoteReminders"]),
   // ADR-135, the metro: every route finds its row in the caller's organisation first (own(), loadBooking(), the
   // line upserted for it), then works on that row's id and its children's.
   ...of('EARLIER', [

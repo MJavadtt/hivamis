@@ -28,6 +28,8 @@ export const PUSHED_KINDS = new Set([
   'CHAT_MESSAGE', 'CHAT_MENTION',
   // Meeting bookings (audit F-9): a request waiting on its approver, a booking to confirm, an invitation.
   'BOOKING_APPROVAL_REQUIRED', 'BOOKING_APPROVED', 'BOOKING_INVITED', 'BOOKING_CANCELLED', 'BOOKING_GUEST_ARRIVED',
+  // ADR-162: named on a note, a note past its deadline.
+  'NOTE_MENTION', 'NOTE_OVERDUE',
 ]);
 const SLA_KINDS = new Set(['SLA_WARNING', 'SLA_BREACH', 'SLA_PREDICTED_BREACH']);
 /** Loud on the lock screen and delivered promptly even to a phone saving its battery. */

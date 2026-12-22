@@ -10,8 +10,9 @@ import { loadCase, type CaseReport, type CaseRow } from './case.js';
 
 /** ADR-140: the complete case report on paper and in a workbook — one snapshot, two forms. */
 
-const WHEN = new Set(['at', 'assignedAt', 'viewedAt', 'acceptedAt', 'startedAt', 'submittedAt', 'finishedAt']);
+const WHEN = new Set(['at', 'deadline', 'assignedAt', 'viewedAt', 'acceptedAt', 'startedAt', 'submittedAt', 'finishedAt']);
 const DAY = new Set(['due', 'done']);
+const STAMPED = new Set(['mentions', 'follow']);
 const AMOUNT = new Set(['amount']);
 /** Columns whose words are the system's own, read into the reader's language; what people wrote stays as written. */
 const OURS = new Set(['kind', 'state', 'item', 'event', 'action', 'from', 'to', 'stage', 'type', 'status', 'decision', 'waited', 'worked', 'reviewed', 'delay', 'what', 'record', 'on', 'who', 'confidential']);
@@ -20,6 +21,8 @@ const ORIGIN_DATES = new Set(['ثبت سرنخ']);
 function cell(key: string, v: CaseRow[string], row: CaseRow): string {
   if (v == null || v === '') return '—';
   if (WHEN.has(key)) return dateTime(v);
+  // ADR-162: a note's mentions and follow-up carry their moments inside the words; each is written as a date.
+  if (STAMPED.has(key) && typeof v === 'string') return v.replace(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g, (m) => dateTime(m));
   if (DAY.has(key)) return date(v);
   if (AMOUNT.has(key)) return money(v);
   if (key === 'value' && typeof row.item === 'string' && ORIGIN_DATES.has(row.item)) return dateTime(v);
@@ -73,6 +76,7 @@ export async function caseWorkbook(r: CaseReport, locale: Locale = 'fa'): Promis
         const v = row[c.key];
         values[c.key] = v == null ? null
           : (WHEN.has(c.key) || DAY.has(c.key)) && typeof v === 'string' ? new Date(v)
+          : STAMPED.has(c.key) && typeof v === 'string' ? safeText(cell(c.key, v, row))
           : typeof v === 'string' ? safeText(OURS.has(c.key) ? w(v) : v) : v;
       }
       sheet.addRow(values);

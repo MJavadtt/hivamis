@@ -4,7 +4,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isViewableImage, type FileRecordType } from '@hiva/contracts';
 import { apiBlob, apiDelete, apiGet, apiPost, apiUpload, downloadFile } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { formatRelative, localDigits } from '../lib/format';
+import { formatDateTime, formatRelative, localDigits } from '../lib/format';
+import { JalaliDateInput } from './JalaliDateInput';
+import { MentionPicker, NoteFollowUp, NoteMeta } from './NoteParts';
 import { Button, Modal, Textarea, useToast } from './ui';
 import { tr } from '../i18n';
 import { AccessButton, Lock, ReaderPicker, splitReaders, useMayManageAccess } from './ConfidentialAccess';
@@ -67,7 +69,14 @@ export async function uploadFiles(target: FileTarget, files: File[]): Promise<st
   return (await sendFiles(target, files)).failed;
 }
 
-interface Note { id: string; body: string; createdAt: string; author: { id: string; fullName: string }; documents: DocumentRow[]; mayDelete: boolean }
+interface Person { id: string; fullName: string }
+/** ADR-162: a note's confidentiality, the people it names and when each saw it, and its follow-up. */
+export interface Note {
+  id: string; body: string; createdAt: string; author: Person; documents: DocumentRow[]; mayDelete: boolean;
+  confidential: boolean; readers: Person[]; readerRoles: string[]; mentions: (Person & { seenAt: string | null })[];
+  deadlineAt: string | null; doneAt: string | null; doneBy: { id: string; fullName: string | null } | null; overdue: boolean;
+  mayChangeDeadline: boolean; mayMarkDone: boolean;
+}
 
 /** A record's notes (ADR-134): every colleague who sees the record reads and writes them. */
 export function useNotes(target: FileTarget | null) {
@@ -158,7 +167,7 @@ function StagedList({ staged, setStaged, readers, setReaders }: {
 }
 
 function NoteBox({ target }: { target: FileTarget }) {
-  const { can } = useAuth();
+  const { can, user } = useAuth();
   const toast = useToast();
   const qc = useQueryClient();
   const list = useNotes(target);
@@ -166,18 +175,34 @@ function NoteBox({ target }: { target: FileTarget }) {
   const [body, setBody] = useState('');
   const [picked, setPicked] = useState<Staged[]>([]);
   const [readers, setReaders] = useState<string[]>([]);
+  // ADR-162: the note's own confidentiality and readers, the people it names, and its deadline.
+  const [secret, setSecret] = useState(false);
+  const [noteReaders, setNoteReaders] = useState<string[]>([]);
+  const [mentions, setMentions] = useState<string[]>([]);
+  const [mentionOpen, setMentionOpen] = useState(false);
+  const [deadline, setDeadline] = useState('');
+  const [deadlineOpen, setDeadlineOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const reset = () => { setBody(''); setPicked([]); setReaders([]); setSecret(false); setNoteReaders([]); setMentions([]); setMentionOpen(false); setDeadline(''); setDeadlineOpen(false); };
   const save = async () => {
     setBusy(true);
     try {
-      const { sent, failed } = picked.length ? await sendStaged(target, picked, readers) : { sent: [], failed: [] };
+      // A confidential note's files go as confidential, read by the note's readers and the people it names.
+      const staged = secret ? picked.map((x) => ({ ...x, secret: true })) : picked;
+      const fileReaders = secret ? [...noteReaders, ...mentions] : readers;
+      const { sent, failed } = staged.length ? await sendStaged(target, staged, fileReaders) : { sent: [], failed: [] };
       if (failed.length) toast(failed.join(' '), 'danger');
       if (!body.trim() && !sent.length) return;
-      await apiPost('/notes', { ...target, body: body.trim(), documentIds: sent.map((d) => d.id) });
-      setBody(''); setPicked([]); setReaders([]);
+      const { userIds, roleCodes } = splitReaders(noteReaders);
+      await apiPost('/notes', {
+        ...target, body: body.trim(), documentIds: sent.map((d) => d.id),
+        confidential: secret, readerIds: secret ? userIds : [], readerRoles: secret ? roleCodes : [],
+        mentionIds: mentions, deadlineAt: deadline || null,
+      });
+      reset();
       if (picker.current) picker.current.value = '';
       await Promise.all([qc.invalidateQueries({ queryKey: ['/notes'] }), qc.invalidateQueries({ queryKey: ['/documents'] })]);
-      toast(tr('یادداشت ثبت شد.'), 'success');
+      toast(mentions.length ? tr('یادداشت ثبت شد و به {0} نفر خبر داده شد.', localDigits(mentions.length)) : tr('یادداشت ثبت شد.'), 'success');
     } catch (e: any) { toast(e?.message ?? tr('ثبت یادداشت ناموفق بود.'), 'danger'); } finally { setBusy(false); }
   };
   const remove = async (n: Note) => {
@@ -187,10 +212,15 @@ function NoteBox({ target }: { target: FileTarget }) {
   };
   const reach = (f: DocumentRow) => void openFile(f).catch((e) => toast(e?.message ?? tr('دریافت ناموفق بود.'), 'danger'));
   const notes = Array.isArray(list.data) ? list.data : [];
+  const typed = (next: string) => {
+    // Writing «@» opens the list of colleagues to name.
+    if (next.length > body.length && next.endsWith('@')) setMentionOpen(true);
+    setBody(next);
+  };
   return (
     <section aria-label={tr('یادداشت‌ها')} data-testid="notes">
       <div className="rounded-lg bg-ink-50/60 p-2.5 ring-1 ring-ink-200">
-        <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={2} placeholder={tr('یادداشتی بنویسید — یا فقط فایلی همراه کنید…')} aria-label={tr('یادداشت')} />
+        <Textarea value={body} onChange={(e) => typed(e.target.value)} rows={2} placeholder={tr('یادداشتی بنویسید — با @ از همکاری نام ببرید، یا فقط فایلی همراه کنید…')} aria-label={tr('یادداشت')} />
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {can('document.write') && (
             <>
@@ -198,17 +228,44 @@ function NoteBox({ target }: { target: FileTarget }) {
               <Button size="sm" variant="ghost" onClick={() => picker.current?.click()}><Paperclip />{picked.length ? tr('{0} فایل', localDigits(picked.length)) : tr('همراه کردن فایل')}</Button>
             </>
           )}
+          <Button size="sm" variant={mentions.length ? 'secondary' : 'ghost'} onClick={() => setMentionOpen((v) => !v)} aria-expanded={mentionOpen} data-testid="note-mention-toggle">
+            @ {mentions.length ? tr('{0} نفر', localDigits(mentions.length)) : tr('نام بردن از همکار')}
+          </Button>
+          <Button size="sm" variant={deadline ? 'secondary' : 'ghost'} onClick={() => setDeadlineOpen((v) => !v)} aria-expanded={deadlineOpen} data-testid="note-deadline-toggle">
+            ⏰ {deadline ? formatDateTime(deadline) : tr('مهلت و پیگیری')}
+          </Button>
+          <label className="flex items-center gap-1.5 text-xs font-medium text-ink-700">
+            <input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} data-testid="note-confidential" />
+            <span className="text-amber-700"><Lock /></span>{tr('محرمانه')}
+          </label>
           <Button size="sm" variant="primary" className="ms-auto" loading={busy} disabled={!body.trim() && !picked.length} onClick={() => void save()} data-testid="note-save">{tr('ثبت یادداشت')}</Button>
         </div>
-        <StagedList staged={picked} setStaged={setPicked} readers={readers} setReaders={setReaders} />
+        {mentionOpen && <div className="mt-2"><MentionPicker value={mentions} onChange={setMentions} exclude={user?.id} /></div>}
+        {deadlineOpen && (
+          <div className="mt-2 rounded-lg bg-surface p-2 ring-1 ring-ink-200" data-testid="note-deadline">
+            <p className="mb-1 text-xs font-bold text-ink-600">{tr('مهلت این یادداشت')}</p>
+            <JalaliDateInput mode="datetime" value={deadline} onChange={setDeadline} label={tr('مهلت این یادداشت')} />
+            <p className="mt-1 text-xs text-ink-500">{tr('اگر تا این زمان «انجام شد» نخورد، به شما و کسانی که نامشان را برده‌اید هشدار داده می‌شود.')}</p>
+            {deadline && <button type="button" className="mt-1 text-xs text-rose-700 hover:underline" onClick={() => setDeadline('')}>{tr('برداشتن مهلت')}</button>}
+          </div>
+        )}
+        {secret && (
+          <div className="mt-2 space-y-1" data-testid="note-readers">
+            <ReaderPicker value={noteReaders} onChange={setNoteReaders} exclude={user?.id} title={tr('چه کسانی این یادداشت را ببینند')} />
+            <p className="text-xs text-ink-500">{tr('یادداشت محرمانه و فایل‌هایش را فقط شما، این افراد و نقش‌ها، کسانی که نامشان را برده‌اید و مدیر سیستم می‌بینند.')}</p>
+          </div>
+        )}
+        {!secret && <StagedList staged={picked} setStaged={setPicked} readers={readers} setReaders={setReaders} />}
+        {secret && picked.length > 0 && <p className="mt-2 text-xs text-amber-800">{tr('{0} فایل همراه این یادداشت محرمانه می‌شود.', localDigits(picked.length))}</p>}
       </div>
       {notes.length > 0 && (
         <ul className="mt-3 space-y-2">
           {notes.map((n) => (
-            <li key={n.id} className="rounded-lg bg-surface px-3 py-2 text-[13.5px] ring-1 ring-ink-200" data-testid="note">
-              <p className="mb-0.5 flex items-center gap-2 text-xs text-ink-500">
+            <li key={n.id} className={`rounded-lg bg-surface px-3 py-2 text-[13.5px] ring-1 ${n.overdue ? 'ring-rose-300' : n.confidential ? 'ring-amber-300' : 'ring-ink-200'}`} data-testid="note">
+              <p className="mb-0.5 flex flex-wrap items-center gap-2 text-xs text-ink-500">
                 <span className="font-semibold text-ink-700">{n.author.fullName}</span>
-                <span>{formatRelative(n.createdAt)}</span>
+                <span title={formatRelative(n.createdAt)}>{tr('ثبت: {0}', formatDateTime(n.createdAt))}</span>
+                {n.confidential && <span className="inline-flex items-center gap-1 text-amber-700" data-testid="note-lock"><Lock />{tr('محرمانه')}</span>}
                 {n.mayDelete && <button type="button" onClick={() => void remove(n)} className="ms-auto text-ink-400 hover:text-rose-700" aria-label={tr('برداشتن یادداشت')}>×</button>}
               </p>
               {n.body && <p className="whitespace-pre-wrap text-ink-800">{n.body}</p>}
@@ -217,6 +274,8 @@ function NoteBox({ target }: { target: FileTarget }) {
                   {n.documents.map((f) => <button key={f.id} type="button" onClick={() => reach(f)} className="inline-flex items-center gap-1 rounded-full bg-ink-50 px-2.5 py-0.5 text-xs text-brand-700 ring-1 ring-ink-200 hover:underline">{f.confidential ? <span className="text-amber-700" aria-label={tr('محرمانه')}><Lock /></span> : <Paperclip />}{f.fileName}</button>)}
                 </div>
               )}
+              <NoteMeta note={n} />
+              <NoteFollowUp note={n} />
             </li>
           ))}
         </ul>

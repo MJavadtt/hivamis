@@ -335,97 +335,98 @@ model User {
   updatedAt           DateTime     @updatedAt
   deletedAt           DateTime?
 
-  roles                    UserRole[]
-  sessions                 Session[]
+  roles                     UserRole[]
+  sessions                  Session[]
   /// Sessions a system administrator opened to work in this person's account (owner's report, 2026-10-23).
-  actingSessions           Session[]                    @relation("SessionImpersonator")
+  actingSessions            Session[]                    @relation("SessionImpersonator")
   /// Permissions given to or withheld from this person, on top of their roles.
-  permissionOverrides      UserPermissionOverride[]     @relation("UserPermissionOverrides")
-  permissionOverridesGiven UserPermissionOverride[]     @relation("UserPermissionOverridesGiven")
-  ownedLeads               Lead[]                       @relation("LeadOwner")
-  sourcedLeads             Lead[]                       @relation("LeadSourceUser")
-  ownedOpportunities       Opportunity[]                @relation("OpportunityOwner")
-  accountCompanies         Company[]                    @relation("CompanyAccountOwner")
-  salesCompanies           Company[]                    @relation("CompanySalesOwner")
-  accountProjects          Project[]                    @relation("ProjectAccountOwner")
-  assignedTasks            Task[]                       @relation("TaskAssignee")
-  taskMemberships          TaskMember[]                 @relation("TaskMemberUser")
-  documentAccess           DocumentAccess[]             @relation("DocumentAccessUser")
-  documentAccessGranted    DocumentAccess[]             @relation("DocumentAccessGrantedBy")
-  documentRoleAccessGranted DocumentRoleAccess[]        @relation("DocumentRoleAccessGrantedBy")
-  taskMembersAdded         TaskMember[]                 @relation("TaskMemberAddedBy")
-  workOrderOwnerships      WorkOrder[]                  @relation("WorkOrderOwner")
-  allocations              Allocation[]
-  auditEvents              AuditEvent[]                 @relation("AuditActor")
-  auditEventsActingAs      AuditEvent[]                 @relation("AuditImpersonator")
-  notifications            Notification[]
-  formSubmissions          FormSubmission[]             @relation("FormSubmitter")
-  formAssignments          FormSubmission[]             @relation("FormAssignee")
-  formApprovals            FormApproval[]
-  qcReviews                QcReview[]
-  revisionsAssigned        Revision[]                   @relation("RevisionAssignee")
-  ownedRisks               Risk[]
-  ownedIssues              Issue[]
-  decisions                Decision[]
-  stateTransitions         StateTransition[]
-  aiInteractions           AiInteraction[]
-  raciAssignments          RaciAssignment[]
-  documents                Document[]
-  comments                 Comment[]
-  annotations              Annotation[]                 @relation("AnnotationAuthor")
-  messengerLink            MessengerLink?
-  messengerActions         MessengerAction[]
-  pushSubscriptions        PushSubscription[]
-  signatureEnvelopes       SignatureEnvelope[]
-  portalInvites            PortalUser[]
-  portalReplies            PortalMessage[]
-  clientApprovals          ClientApproval[]
-  apiKeys                  ApiKey[]
-  webhookSubscriptions     WebhookSubscription[]
-  identities               UserIdentity[]
-  otpCodes                 OtpCode[]
-  oauthStates              OAuthState[]
-  identityLinkOffers       IdentityLinkOffer[]
-  smsMessages              SmsMessage[]
-  loginTickets             LoginTicket[]
-  signupDecisions          SignupRequest[]              @relation("SignupDecider")
-  signupAccounts           SignupRequest[]              @relation("SignupAccount")
-  aiConversations          AiConversation[]
-  aiPlans                  AiPlan[]
-  chatStarted              ChatConversation[]           @relation("ChatConversationCreator")
-  chatMemberships          ChatMember[]
-  chatMessages             ChatMessage[]                @relation("ChatMessageAuthor")
-  idempotencyKeys          IdempotencyKey[]
-  guideVideos              GuideVideo[]                 @relation("GuideVideoUploader")
+  permissionOverrides       UserPermissionOverride[]     @relation("UserPermissionOverrides")
+  permissionOverridesGiven  UserPermissionOverride[]     @relation("UserPermissionOverridesGiven")
+  ownedLeads                Lead[]                       @relation("LeadOwner")
+  sourcedLeads              Lead[]                       @relation("LeadSourceUser")
+  ownedOpportunities        Opportunity[]                @relation("OpportunityOwner")
+  accountCompanies          Company[]                    @relation("CompanyAccountOwner")
+  salesCompanies            Company[]                    @relation("CompanySalesOwner")
+  accountProjects           Project[]                    @relation("ProjectAccountOwner")
+  assignedTasks             Task[]                       @relation("TaskAssignee")
+  taskMemberships           TaskMember[]                 @relation("TaskMemberUser")
+  documentAccess            DocumentAccess[]             @relation("DocumentAccessUser")
+  documentAccessGranted     DocumentAccess[]             @relation("DocumentAccessGrantedBy")
+  documentRoleAccessGranted DocumentRoleAccess[]         @relation("DocumentRoleAccessGrantedBy")
+  taskMembersAdded          TaskMember[]                 @relation("TaskMemberAddedBy")
+  workOrderOwnerships       WorkOrder[]                  @relation("WorkOrderOwner")
+  allocations               Allocation[]
+  auditEvents               AuditEvent[]                 @relation("AuditActor")
+  auditEventsActingAs       AuditEvent[]                 @relation("AuditImpersonator")
+  notifications             Notification[]
+  formSubmissions           FormSubmission[]             @relation("FormSubmitter")
+  formAssignments           FormSubmission[]             @relation("FormAssignee")
+  formApprovals             FormApproval[]
+  qcReviews                 QcReview[]
+  revisionsAssigned         Revision[]                   @relation("RevisionAssignee")
+  ownedRisks                Risk[]
+  ownedIssues               Issue[]
+  decisions                 Decision[]
+  stateTransitions          StateTransition[]
+  aiInteractions            AiInteraction[]
+  raciAssignments           RaciAssignment[]
+  documents                 Document[]
+  comments                  Comment[]
+  commentPeople             CommentPerson[]              @relation("CommentPeople")
+  annotations               Annotation[]                 @relation("AnnotationAuthor")
+  messengerLink             MessengerLink?
+  messengerActions          MessengerAction[]
+  pushSubscriptions         PushSubscription[]
+  signatureEnvelopes        SignatureEnvelope[]
+  portalInvites             PortalUser[]
+  portalReplies             PortalMessage[]
+  clientApprovals           ClientApproval[]
+  apiKeys                   ApiKey[]
+  webhookSubscriptions      WebhookSubscription[]
+  identities                UserIdentity[]
+  otpCodes                  OtpCode[]
+  oauthStates               OAuthState[]
+  identityLinkOffers        IdentityLinkOffer[]
+  smsMessages               SmsMessage[]
+  loginTickets              LoginTicket[]
+  signupDecisions           SignupRequest[]              @relation("SignupDecider")
+  signupAccounts            SignupRequest[]              @relation("SignupAccount")
+  aiConversations           AiConversation[]
+  aiPlans                   AiPlan[]
+  chatStarted               ChatConversation[]           @relation("ChatConversationCreator")
+  chatMemberships           ChatMember[]
+  chatMessages              ChatMessage[]                @relation("ChatMessageAuthor")
+  idempotencyKeys           IdempotencyKey[]
+  guideVideos               GuideVideo[]                 @relation("GuideVideoUploader")
   /// Audit F-9: meeting bookings.
-  bookingsOrganized        Booking[]                    @relation("BookingOrganizer")
-  bookingsToApprove        Booking[]                    @relation("BookingApprover")
-  bookingSeats             BookingParticipant[]
-  personHolds              PersonHold[]
-  guestsCheckedIn          BookingGuest[]               @relation("GuestCheckedInBy")
+  bookingsOrganized         Booking[]                    @relation("BookingOrganizer")
+  bookingsToApprove         Booking[]                    @relation("BookingApprover")
+  bookingSeats              BookingParticipant[]
+  personHolds               PersonHold[]
+  guestsCheckedIn           BookingGuest[]               @relation("GuestCheckedInBy")
   /// ADR-103: venues, deployment projects and rentals — each a column that is history.
-  venuesCreated            Venue[]                      @relation("VenueCreatedBy")
-  siteProjectsResponsible  SiteProject[]                @relation("SiteProjectResponsible")
-  siteProjectsCreated      SiteProject[]                @relation("SiteProjectCreatedBy")
-  siteNegotiationsOwned    SiteNegotiation[]            @relation("SiteNegotiationAssignee")
-  siteNegotiationsWritten  SiteNegotiation[]            @relation("SiteNegotiationCreatedBy")
-  siteNegotiationSeats     SiteNegotiationParticipant[]
-  siteContractsWritten     SiteContract[]               @relation("SiteContractCreatedBy")
-  siteContractsDecided     SiteContract[]               @relation("SiteContractDecidedBy")
-  siteApprovalsDecided     SiteApproval[]               @relation("SiteApprovalDecidedBy")
-  siteApprovalsRecorded    SiteApproval[]               @relation("SiteApprovalRecordedBy")
-  siteAssignments          SiteAssignment[]
-  siteObligationsWritten   SiteObligation[]             @relation("SiteObligationCreatedBy")
-  sitePaymentsRecorded     SitePayment[]                @relation("SitePaymentRecordedBy")
-  sitePaymentsReversed     SitePayment[]                @relation("SitePaymentReversedBy")
-  siteDepositsRecorded     SiteDepositEntry[]           @relation("SiteDepositRecordedBy")
-  siteDepositsDecided      SiteDepositEntry[]           @relation("SiteDepositDecidedBy")
-  venueMessagesSent        VenueMessage[]
-  siteImports              SiteImport[]
-  siteSavedViews           SiteSavedView[]
-  savedFilters             SavedFilter[]
-  dailySummaries           DailySummary[]
-  preference               UserPreference?
+  venuesCreated             Venue[]                      @relation("VenueCreatedBy")
+  siteProjectsResponsible   SiteProject[]                @relation("SiteProjectResponsible")
+  siteProjectsCreated       SiteProject[]                @relation("SiteProjectCreatedBy")
+  siteNegotiationsOwned     SiteNegotiation[]            @relation("SiteNegotiationAssignee")
+  siteNegotiationsWritten   SiteNegotiation[]            @relation("SiteNegotiationCreatedBy")
+  siteNegotiationSeats      SiteNegotiationParticipant[]
+  siteContractsWritten      SiteContract[]               @relation("SiteContractCreatedBy")
+  siteContractsDecided      SiteContract[]               @relation("SiteContractDecidedBy")
+  siteApprovalsDecided      SiteApproval[]               @relation("SiteApprovalDecidedBy")
+  siteApprovalsRecorded     SiteApproval[]               @relation("SiteApprovalRecordedBy")
+  siteAssignments           SiteAssignment[]
+  siteObligationsWritten    SiteObligation[]             @relation("SiteObligationCreatedBy")
+  sitePaymentsRecorded      SitePayment[]                @relation("SitePaymentRecordedBy")
+  sitePaymentsReversed      SitePayment[]                @relation("SitePaymentReversedBy")
+  siteDepositsRecorded      SiteDepositEntry[]           @relation("SiteDepositRecordedBy")
+  siteDepositsDecided       SiteDepositEntry[]           @relation("SiteDepositDecidedBy")
+  venueMessagesSent         VenueMessage[]
+  siteImports               SiteImport[]
+  siteSavedViews            SiteSavedView[]
+  savedFilters              SavedFilter[]
+  dailySummaries            DailySummary[]
+  preference                UserPreference?
 
   /// List 3, item 6: the team within the person's unit, if any.
   teamId   String?
@@ -438,16 +439,16 @@ model User {
   stepBacksToApprove StepBackRequest[] @relation("StepBackApprover")
   stepBacksDecided   StepBackRequest[] @relation("StepBackDecided")
 
-  managedUnits       Department[]   @relation("UnitManager")
-  metroBookingsOwned MetroBooking[] @relation("MetroBookingOwner")
+  managedUnits           Department[]        @relation("UnitManager")
+  metroBookingsOwned     MetroBooking[]      @relation("MetroBookingOwner")
+  updateRequestsMade     TaskUpdateRequest[] @relation("TaskUpdateRequester")
+  updateRequestsReceived TaskUpdateRequest[] @relation("TaskUpdateAssignee")
+  mfa                    UserMfa?
 
   @@unique([organizationId, email])
   @@index([organizationId, departmentId])
   @@index([email])
   @@map("users")
-  updateRequestsMade     TaskUpdateRequest[] @relation("TaskUpdateRequester")
-  updateRequestsReceived TaskUpdateRequest[] @relation("TaskUpdateAssignee")
-  mfa                UserMfa?
 }
 
 model UserRole {
@@ -1093,13 +1094,15 @@ model Task {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
-  dependsOn    TaskDependency[] @relation("DependentTask")
-  dependedOnBy TaskDependency[] @relation("PrerequisiteTask")
-  qcReviews    QcReview[]
-  revisions    Revision[]
-  comments     Comment[]
+  dependsOn      TaskDependency[]    @relation("DependentTask")
+  dependedOnBy   TaskDependency[]    @relation("PrerequisiteTask")
+  qcReviews      QcReview[]
+  revisions      Revision[]
+  comments       Comment[]
   /// ADR-138: people who share the work beside the one accountable assignee.
-  members      TaskMember[]
+  members        TaskMember[]
+  updateRequests TaskUpdateRequest[]
+  noticesSent    TaskNoticeSent[]
 
   @@index([organizationId, dueDate])
   @@index([organizationId, state])
@@ -1107,8 +1110,6 @@ model Task {
   @@index([assigneeId, state])
   @@index([departmentCode, state])
   @@map("tasks")
-  updateRequests TaskUpdateRequest[]
-  noticesSent    TaskNoticeSent[]
 }
 
 model TaskDependency {
@@ -2050,47 +2051,47 @@ model DocumentRoleAccess {
 }
 
 model Document {
-  id                 String            @id @default(uuid())
+  id                 String               @id @default(uuid())
   organizationId     String
   fileName           String
-  storedName         String            @unique
+  storedName         String               @unique
   mimeType           String
   /// A double holds any whole number of bytes up to 8 PiB, and stays a plain number in JSON (ADR-124).
   sizeBytes          Float
   checksum           String?
-  version            Int               @default(1)
+  version            Int                  @default(1)
   projectId          String?
-  project            Project?          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project            Project?             @relation(fields: [projectId], references: [id], onDelete: Cascade)
   companyId          String?
-  company            Company?          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company            Company?             @relation(fields: [companyId], references: [id], onDelete: Cascade)
   contractId         String?
-  contract           Contract?         @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  contract           Contract?            @relation(fields: [contractId], references: [id], onDelete: Cascade)
   deliverableId      String?
-  deliverable        Deliverable?      @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
+  deliverable        Deliverable?         @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
   submissionId       String?
-  submission         FormSubmission?   @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  submission         FormSubmission?      @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   /// Roadmap #35: a file presented with a proposal — the deck the client is asked to approve.
   proposalId         String?
-  proposal           Proposal?         @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  proposal           Proposal?            @relation(fields: [proposalId], references: [id], onDelete: Cascade)
   /// Evidence of a QC review (roadmap #49): a photo from the set is the review's, not the deliverable's.
   qcReviewId         String?
-  qcReview           QcReview?         @relation(fields: [qcReviewId], references: [id], onDelete: Cascade)
+  qcReview           QcReview?            @relation(fields: [qcReviewId], references: [id], onDelete: Cascade)
   /// Audit F-5: a file shared in a conversation — its members' alone, served only by the chat's own
   /// route; the message it went with, once sent.
   chatConversationId String?
-  chatConversation   ChatConversation? @relation(fields: [chatConversationId], references: [id], onDelete: Cascade)
+  chatConversation   ChatConversation?    @relation(fields: [chatConversationId], references: [id], onDelete: Cascade)
   chatMessageId      String?
-  chatMessage        ChatMessage?      @relation("ChatAttachments", fields: [chatMessageId], references: [id], onDelete: SetNull)
+  chatMessage        ChatMessage?         @relation("ChatAttachments", fields: [chatMessageId], references: [id], onDelete: SetNull)
   /// Audit F-6: the person whose photo this is — not a file of the organisation's records.
-  avatarOf           User?             @relation("UserAvatar")
+  avatarOf           User?                @relation("UserAvatar")
   /// ADR-103: a venue's photo, or a deployment project's file — read only with venue.read or site.read.
   /// `siteRecordType`/`siteRecordId` name what in the project it is evidence of: a contract version, an
   /// approval, an installation, a payment, a deposit deduction. `category` is a photo's kind (entrance,
   /// inside…) or the evidence's; `caption` and `takenAt` are what the uploader said of it.
   venueId            String?
-  venue              Venue?            @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  venue              Venue?               @relation(fields: [venueId], references: [id], onDelete: Cascade)
   siteProjectId      String?
-  siteProject        SiteProject?      @relation(fields: [siteProjectId], references: [id], onDelete: Cascade)
+  siteProject        SiteProject?         @relation(fields: [siteProjectId], references: [id], onDelete: Cascade)
   siteRecordType     String?
   siteRecordId       String?
   /// A file on any other record (ADR-121): FILE_RECORD_TYPES names the kind; read as that record is.
@@ -2100,10 +2101,10 @@ model Document {
   caption            String?
   takenAt            DateTime?
   /// Roadmap #34: shown to the client in the portal. Off unless someone in Account turns it on.
-  clientVisible      Boolean           @default(false)
+  clientVisible      Boolean              @default(false)
   /// ADR-139: a confidential file is read only by its uploader, the people they name (`access`) and the
   /// system administrator — whatever the record it sits on lets others see. Never shown to the client.
-  confidential       Boolean           @default(false)
+  confidential       Boolean              @default(false)
   access             DocumentAccess[]
   roleAccess         DocumentRoleAccess[]
   /// Roadmap #42: the family of versions this file belongs to — the first version's id — and, once
@@ -2115,13 +2116,13 @@ model Document {
   metadata           Json?
   /// On a client's brand library: LOGO | FONT | GUIDELINE | IMAGE | OTHER.
   brandRole          String?
-  tags               String[]          @default([])
+  tags               String[]             @default([])
   uploadedById       String
-  uploadedBy         User              @relation(fields: [uploadedById], references: [id])
-  createdAt          DateTime          @default(now())
+  uploadedBy         User                 @relation(fields: [uploadedById], references: [id])
+  createdAt          DateTime             @default(now())
   deletedAt          DateTime?
   /// Audit LOG-5: kept as it is, deleted or not, until the hold is lifted — a dispute, an inquiry.
-  legalHold          Boolean           @default(false)
+  legalHold          Boolean              @default(false)
   legalHoldReason    String?
   /// Audit LOG-5: when the file itself was removed, FILE_RETENTION_DAYS after the document was deleted.
   /// The row stays: what was here, who put it, and when it went.
@@ -2143,24 +2144,53 @@ model Document {
 }
 
 model Comment {
-  id          String   @id @default(uuid())
-  entityType  String
-  entityId    String
-  projectId   String?
-  project     Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  taskId      String?
-  task        Task?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  body        String
-  mentions    String[] @default([])
+  id              String          @id @default(uuid())
+  entityType      String
+  entityId        String
+  projectId       String?
+  project         Project?        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  taskId          String?
+  task            Task?           @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  body            String
+  mentions        String[]        @default([])
   /// Files that came with the note (ADR-134): a note may be a file's word, or stand alone.
-  documentIds String[] @default([])
-  authorId    String
-  author      User     @relation(fields: [authorId], references: [id])
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  documentIds     String[]        @default([])
+  authorId        String
+  author          User            @relation(fields: [authorId], references: [id])
+  /// ADR-162: a confidential note is read only by its writer, the people on it (`people`, readers and the
+  /// mentioned), holders of these roles in their own right, and the system administrator.
+  confidential    Boolean         @default(false)
+  readerRoleCodes String[]        @default([])
+  /// ADR-162: a note may carry a deadline; past it and not done, the writer and the mentioned are warned once.
+  deadlineAt      DateTime?
+  doneAt          DateTime?
+  doneById        String?
+  overdueNoticeAt DateTime?
+  people          CommentPerson[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   @@index([entityType, entityId])
+  @@index([deadlineAt])
   @@map("comments")
+}
+
+/// ADR-162 — a person on a note: mentioned (told, and asked to see it) or a chosen reader of a confidential
+/// note. When a mentioned person first had the note in front of them is kept (`seenAt`).
+model CommentPerson {
+  id        String    @id @default(uuid())
+  commentId String
+  comment   Comment   @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation("CommentPeople", fields: [userId], references: [id])
+  mentioned Boolean   @default(false)
+  reader    Boolean   @default(false)
+  seenAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([commentId, userId])
+  @@index([userId])
+  @@map("comment_people")
 }
 
 /**
@@ -2286,19 +2316,19 @@ model SecurityAlert {
 /// it early. Requests that carry a valid sign-in pass through a block — an office behind one
 /// address is never locked out because one machine on it misbehaved.
 model IpBlock {
-  id          String    @id @default(uuid())
-  ipAddress   String
+  id         String    @id @default(uuid())
+  ipAddress  String
   /// SCANNING | ATTACK_SIGNATURES | AUTH_FLOOD
-  reason      String
+  reason     String
   /// The score, the counts by kind and a sample of the requests: the case, not a verdict.
-  evidence    Json
+  evidence   Json
   /// 1 for the first block in a day, then 2, 3… — each doubles the length.
-  strike      Int       @default(1)
-  blockedAt   DateTime  @default(now())
-  until       DateTime
-  liftedAt    DateTime?
-  liftedById  String?
-  liftNote    String?
+  strike     Int       @default(1)
+  blockedAt  DateTime  @default(now())
+  until      DateTime
+  liftedAt   DateTime?
+  liftedById String?
+  liftNote   String?
 
   @@index([ipAddress, until])
   @@index([blockedAt])
@@ -2308,15 +2338,15 @@ model IpBlock {
 /// Two-step sign-in with an authenticator app (security mission 2026-12-19). The secret is sealed
 /// (auth/totp.ts); recovery codes are kept only as hashes. `lastStep` refuses a code used once already.
 model UserMfa {
-  userId           String    @id
-  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  secretSealed     String?
-  pendingSealed    String?
-  enabledAt        DateTime?
-  lastStep         Int       @default(0)
-  recoveryHashes   Json      @default("[]")
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  userId         String    @id
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  secretSealed   String?
+  pendingSealed  String?
+  enabledAt      DateTime?
+  lastStep       Int       @default(0)
+  recoveryHashes Json      @default("[]")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   @@map("user_mfa")
 }

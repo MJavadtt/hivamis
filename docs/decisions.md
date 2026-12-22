@@ -5110,3 +5110,36 @@ reads like a plan for the next client, not a current one, so it was not booked.
 **Tests.** `114-metro-bookings`: a dry run, one booking per brand, a rerun, a taken or inactive katibeh, an
 unknown code.
 
+
+## ADR-162 — Confidential notes, mentions with seen-times, deadlines and «پیگیری‌ها»; the account desk's filters
+
+**Date.** 2026-12-22. **Asked by.** The owner: «گزینه انتخاب محرمانگی نوشته ها و یادداشت ها و پیوست ها اجرا نشده،
+در آن بخش باید امکان منشن کردن افراد هم اضافه بشود. بخش ددلاین و پیگیری … هم نیست … میز اکانت فیلتر پیشرفته نداره.
+تو بخش گزارش گیری … هم تاریخ ثبت میخوام، هم منشن، هم بشه ددلاین اضافه کرد و اگه از ددلاین عبور کرد به طرفین نوتیف
+اخطار داده بشه. هم تاریخ ثبت و تاریخی که فرد منشن شده دیده نمایش داده بشه.» The owner mentioned an earlier
+description of deadlines; it was not found in the docs, so this paragraph is the specification.
+
+**Decision.**
+- A note (`comments`) may be **confidential**. It is read by its writer, the people on it (chosen readers and the
+  mentioned), holders of the chosen roles in their own right (a delegated role does not open it, as for files,
+  ADR-141) and the system administrator. Its files become confidential with the same readers. The rule is one
+  function, `mayReadNoteSync` (src/notes/access.ts), used by the record's notes, the follow-ups list, «سوابق من» and
+  the case report.
+- **Mentions** are rows of `comment_people` (`mentioned`, `reader`, `seenAt`). A mentioned person is notified
+  (`NOTE_MENTION`, also by messenger and push). The first time they open the record's notes or «پیگیری‌ها», `seenAt`
+  is kept, and it is never overwritten. The writer and the administrator see who was mentioned and when each saw it.
+- A note may have a **deadline**. The writer (or the administrator) sets, moves or removes it. The writer, anyone
+  mentioned or the administrator marks it done, or opens it again, and the others are told (`NOTE_DONE`). The job
+  `notes:remind` runs every five minutes. It warns the writer and everyone mentioned once per deadline
+  (`NOTE_OVERDUE`, WARNING), claiming the note in `overdueNoticeAt` before sending. Moving the deadline clears the claim.
+- A confidential note's notice never carries its words.
+- **«پیگیری‌ها»** (/follow-ups, under «کار من») lists the notes with a deadline or a mention: mine, written by me,
+  mentioning me, or for the administrator the whole organisation. It filters by status (open, overdue, unseen,
+  done, any), colleague, text, and a range of registered or deadline dates. Its Excel export is audited (EXPORT).
+- **Case report:** the notes section shows the registered time, the mentioned with their seen-times, the deadline
+  and the state. Confidential notes are left out for a reader who may not read them.
+- **Account desk:** the briefs list's advanced filters (ADR-146, by the server). Beside them, a search on title,
+  code or client, plus the desk section, the unit needed, the stage and an order.
+
+**Tests.** `115-note-follow-ups` covers mention, seen-time, confidential reading and its file, the notice without
+words, the deadline warning once and again after a move, done-marking rights, and the list's filters and export.

@@ -6,6 +6,7 @@ import { stateLabelFa } from '@hiva/contracts';
 import { prisma } from '../db.js';
 import { notFound } from '../lib/errors.js';
 import { mayReadFile } from '../documents/records.js';
+import { isOverdue, mayReadNoteSync } from '../notes/access.js';
 import { redactionFor } from '../pdf/access.js';
 import type { AccessTokenClaims } from '../auth/tokens.js';
 
@@ -107,7 +108,7 @@ export async function loadCase(projectId: string, user: AccessTokenClaims): Prom
 
     const [transitions, comments, activities, docs, events] = await Promise.all([
       tx.stateTransition.findMany({ where: { organizationId: user.organizationId, entityId: { in: ids } }, orderBy: { createdAt: 'asc' }, take: CAP * 2, include: { actor: { select: { fullName: true } } } }),
-      tx.comment.findMany({ where: { OR: [{ projectId: p.id }, { entityId: { in: ids } }] }, orderBy: { createdAt: 'asc' }, take: CAP, include: { author: { select: { fullName: true } } } }),
+      tx.comment.findMany({ where: { OR: [{ projectId: p.id }, { entityId: { in: ids } }] }, orderBy: { createdAt: 'asc' }, take: CAP, include: { author: { select: { fullName: true } }, people: { select: { userId: true, mentioned: true, seenAt: true, user: { select: { fullName: true } } } } } }),
       tx.activity.findMany({ where: { organizationId: user.organizationId, OR: [{ projectId: p.id }, ...(opp ? [{ opportunityId: opp.id }] : []), { companyId: p.company.id, projectId: null, opportunityId: null }] }, orderBy: { occurredAt: 'asc' }, take: CAP }),
       tx.document.findMany({
         where: { organizationId: user.organizationId, deletedAt: null, chatConversationId: null, OR: [{ projectId: p.id }, { deliverableId: { in: p.deliverables.map((d) => d.id) } }, { recordId: { in: ids } }, ...(opp ? [] : [])] },
@@ -201,8 +202,16 @@ export async function loadCase(projectId: string, user: AccessTokenClaims): Prom
 
     sections.push({
       key: 'notes', titleFa: '۷. یادداشت‌ها و نظرها',
-      columns: cols(['at', 'زمان'], ['on', 'روی'], ['author', 'نویسنده'], ['body', 'متن'], ['files', 'فایل‌ها']),
-      rows: comments.map((c) => ({ at: iso(c.createdAt), on: label(c.entityId), author: c.author.fullName, body: c.body, files: c.documentIds.filter((d) => !hiddenFiles.has(d)).length || null })),
+      // ADR-162: registered when, whom it names and when each saw it, its deadline and follow-up; a
+      // confidential note the reader may not read is left out.
+      columns: cols(['at', 'تاریخ ثبت'], ['on', 'روی'], ['author', 'نویسنده'], ['body', 'متن'], ['mentions', 'نام‌برده‌ها و زمان دیدن'], ['deadline', 'مهلت'], ['follow', 'پیگیری'], ['files', 'فایل‌ها']),
+      rows: comments.filter((c) => mayReadNoteSync(reader as never, c)).map((c) => ({
+        at: iso(c.createdAt), on: label(c.entityId), author: c.author.fullName, body: c.confidential ? `🔒 ${c.body}` : c.body,
+        mentions: c.people.filter((m) => m.mentioned).map((m) => `${m.user.fullName} (${m.seenAt ? `دیده: ${iso(m.seenAt)}` : 'هنوز ندیده'})`).join('، ') || null,
+        deadline: iso(c.deadlineAt),
+        follow: c.doneAt ? `انجام شد ${iso(c.doneAt)}` : isOverdue(c, now) ? 'از مهلت گذشته' : c.deadlineAt ? 'باز' : null,
+        files: c.documentIds.filter((d) => !hiddenFiles.has(d)).length || null,
+      })),
     });
 
     sections.push({
