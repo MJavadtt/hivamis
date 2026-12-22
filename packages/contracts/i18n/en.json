@@ -3930,5 +3930,9 @@
   "فیلتر پیشرفته، جستجو، بخش، واحد، مرحله و ترتیب در میز اکانت": "Advanced filters, search, section, unit, stage and order on the account desk",
   "گزارش پرونده: یادداشت‌ها با تاریخ ثبت، نام‌برده‌ها و زمان دیدنشان، مهلت و وضعیت؛ یادداشت محرمانه فقط برای کسی که اجازهٔ خواندنش را دارد": "Case report: notes with their registered date, the people mentioned and when they saw them, deadline and state; a confidential note only for those allowed to read it",
   "میز اکانت": "Account desk",
-  "گزارش پرونده": "Case report"
+  "گزارش پرونده": "Case report",
+  "ظاهر تازهٔ یادداشت‌ها و پیگیری‌ها": "A fresh look for notes and follow-ups",
+  "جعبهٔ یادداشت ساده‌تر شد: متن، و زیر آن چهار ابزار کوچک برای فایل، نام بردن، مهلت و محرمانگی؛ هر انتخاب به شکل برچسبی کوچک دیده می‌شود و یادداشت‌ها مثل یک گفت‌وگو زیر هم می‌آیند.": "The note box is simpler: the text, and under it four small tools for a file, a mention, a deadline and confidentiality; each choice shows as a small chip, and the notes follow one another like a conversation.",
+  "نوشتن @ فهرست همکاران را باز می‌کند و نام انتخاب‌شده در متن می‌نشیند؛ Ctrl+Enter یادداشت را ثبت می‌کند": "Typing @ opens the list of colleagues and puts the chosen name in the text; Ctrl+Enter saves the note",
+  "صفحهٔ «پیگیری‌ها» با زبانه‌های وضعیت و فیلترهای جمع‌وجور": "The Follow-ups page with status tabs and compact filters"
 }

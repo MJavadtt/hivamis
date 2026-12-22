@@ -4320,5 +4320,14 @@
   "همهٔ یادداشت‌های من": "Toutes mes notes",
   "کدام یادداشت‌ها": "Quelles notes",
   "یادداشتی برای پیگیری نیست": "Rien à suivre",
-  "یادداشت‌هایی که مهلت دارند یا در آن‌ها از کسی نام برده شده: کی ثبت شد، چه کسی کی دید، و آیا انجام شده است.": "Les notes avec une échéance ou une mention : quand elles ont été enregistrées, qui les a vues et quand, et si elles sont faites."
+  "یادداشت‌هایی که مهلت دارند یا در آن‌ها از کسی نام برده شده: کی ثبت شد، چه کسی کی دید، و آیا انجام شده است.": "Les notes avec une échéance ou une mention : quand elles ont été enregistrées, qui les a vues et quand, et si elles sont faites.",
+  "جستجوی نام همکار یا نقش": "Rechercher un collègue ou un rôle",
+  "Ctrl+Enter برای ثبت": "Ctrl+Entrée pour enregistrer",
+  "برداشتن محرمانگی": "Retirer la confidentialité",
+  "چه کسانی فایل‌های محرمانه را ببینند": "Qui peut voir les fichiers confidentiels",
+  "یادداشت محرمانه": "Note confidentielle",
+  "جستجو در متن یادداشت‌ها": "Rechercher dans le texte des notes",
+  "بازهٔ تاریخ (فعال)": "Période (active)",
+  "بازهٔ تاریخ": "Période",
+  "پاک کردن": "Effacer"
 }

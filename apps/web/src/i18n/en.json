@@ -4866,5 +4866,14 @@
   "همهٔ یادداشت‌های من": "All my notes",
   "کدام یادداشت‌ها": "Which notes",
   "یادداشتی برای پیگیری نیست": "Nothing to follow up",
-  "یادداشت‌هایی که مهلت دارند یا در آن‌ها از کسی نام برده شده: کی ثبت شد، چه کسی کی دید، و آیا انجام شده است.": "Notes with a deadline or a mention: when each was registered, who saw it when, and whether it is done."
+  "یادداشت‌هایی که مهلت دارند یا در آن‌ها از کسی نام برده شده: کی ثبت شد، چه کسی کی دید، و آیا انجام شده است.": "Notes with a deadline or a mention: when each was registered, who saw it when, and whether it is done.",
+  "جستجوی نام همکار یا نقش": "Search a colleague or role",
+  "Ctrl+Enter برای ثبت": "Ctrl+Enter to save",
+  "برداشتن محرمانگی": "Make it not confidential",
+  "چه کسانی فایل‌های محرمانه را ببینند": "Who may see the confidential files",
+  "یادداشت محرمانه": "Confidential note",
+  "جستجو در متن یادداشت‌ها": "Search the notes' text",
+  "بازهٔ تاریخ (فعال)": "Date range (on)",
+  "بازهٔ تاریخ": "Date range",
+  "پاک کردن": "Clear"
 }

@@ -4276,5 +4276,9 @@
   "صفحهٔ «پیگیری‌ها» با فیلتر وضعیت، همکار، متن و تاریخ، و خروجی Excel": "La page Suivis, filtrée par statut, collègue, texte et date, avec un export Excel",
   "فیلتر پیشرفته، جستجو، بخش، واحد، مرحله و ترتیب در میز اکانت": "Filtres avancés, recherche, section, unité, étape et tri sur le bureau du compte",
   "گزارش پرونده: یادداشت‌ها با تاریخ ثبت، نام‌برده‌ها و زمان دیدنشان، مهلت و وضعیت؛ یادداشت محرمانه فقط برای کسی که اجازهٔ خواندنش را دارد": "Rapport de dossier : les notes avec leur date d’enregistrement, les personnes mentionnées et leur date de lecture, l’échéance et l’état ; une note confidentielle seulement pour ceux qui peuvent la lire",
-  "گزارش پرونده": "Rapport de dossier"
+  "گزارش پرونده": "Rapport de dossier",
+  "ظاهر تازهٔ یادداشت‌ها و پیگیری‌ها": "Nouvelle présentation des notes et des suivis",
+  "جعبهٔ یادداشت ساده‌تر شد: متن، و زیر آن چهار ابزار کوچک برای فایل، نام بردن، مهلت و محرمانگی؛ هر انتخاب به شکل برچسبی کوچک دیده می‌شود و یادداشت‌ها مثل یک گفت‌وگو زیر هم می‌آیند.": "La zone de note est plus simple : le texte, puis quatre petits outils pour un fichier, une mention, une échéance et la confidentialité ; chaque choix apparaît comme une petite étiquette, et les notes se suivent comme une conversation.",
+  "نوشتن @ فهرست همکاران را باز می‌کند و نام انتخاب‌شده در متن می‌نشیند؛ Ctrl+Enter یادداشت را ثبت می‌کند": "Taper @ ouvre la liste des collègues et insère le nom choisi dans le texte ; Ctrl+Entrée enregistre la note",
+  "صفحهٔ «پیگیری‌ها» با زبانه‌های وضعیت و فیلترهای جمع‌وجور": "La page Suivis avec des onglets de statut et des filtres compacts"
 }

@@ -1,4 +1,4 @@
-import { useContext, useRef, useState } from 'react';
+import { useContext, useRef, useState, type ReactNode } from 'react';
 import { UNSAFE_LocationContext } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isViewableImage, type FileRecordType } from '@hiva/contracts';
@@ -6,7 +6,7 @@ import { apiBlob, apiDelete, apiGet, apiPost, apiUpload, downloadFile } from '..
 import { useAuth } from '../lib/auth';
 import { formatDateTime, formatRelative, localDigits } from '../lib/format';
 import { JalaliDateInput } from './JalaliDateInput';
-import { MentionPicker, NoteFollowUp, NoteMeta } from './NoteParts';
+import { Avatar, Chip, IconAt, IconClip, IconClock, IconLock, IconTrash, IconX, MentionPicker, NoteFollowUp, NoteMeta, Panel, ToolButton, usePeople } from './NoteParts';
 import { Button, Modal, Textarea, useToast } from './ui';
 import { tr } from '../i18n';
 import { AccessButton, Lock, ReaderPicker, splitReaders, useMayManageAccess } from './ConfidentialAccess';
@@ -131,7 +131,7 @@ async function sendStaged(target: FileTarget, staged: Staged[], readers: string[
 
 /**
  * The owner (2026-12-12): «به ازای هر فایل پیوست قابل انتخاب باشد» — of ten files perhaps two are
- * confidential. Each chosen file has its own box; the readers chosen go with the confidential ones, and
+ * confidential. Each chosen file has its own lock; the readers chosen go with the confidential ones, and
  * each file's lock changes its own readers afterwards.
  */
 function StagedList({ staged, setStaged, readers, setReaders }: {
@@ -140,38 +140,55 @@ function StagedList({ staged, setStaged, readers, setReaders }: {
   const { user } = useAuth();
   if (!staged.length) return null;
   return (
-    <div className="mt-2 space-y-2 rounded-lg bg-surface p-2 ring-1 ring-ink-200" data-testid="staged-files">
-      <p className="text-xs font-bold text-ink-600">{tr('آمادهٔ الصاق — هر فایلی را که باید محرمانه باشد علامت بزنید')}</p>
-      <ul className="space-y-1">
+    <div className="mt-2 rounded-lg ring-1 ring-ink-200" data-testid="staged-files">
+      <p className="border-b border-ink-100 px-3 py-1.5 text-xs text-ink-500">{tr('آمادهٔ الصاق — هر فایلی را که باید محرمانه باشد علامت بزنید')}</p>
+      <ul className="divide-y divide-ink-100">
         {staged.map((x, i) => (
-          <li key={`${x.file.name}-${i}`} className="flex items-center gap-2 text-sm">
-            <span className="min-w-0 flex-1 truncate">{x.file.name}</span>
-            <label className="flex items-center gap-1 text-xs">
-              <input type="checkbox" checked={x.secret} aria-label={tr('محرمانه: {0}', x.file.name)}
-                onChange={(e) => setStaged((was) => was.map((y, j) => (j === i ? { ...y, secret: e.target.checked } : y)))} />
-              {tr('محرمانه')}
-            </label>
-            <button type="button" className="text-ink-400 hover:text-rose-700" aria-label={tr('کنار گذاشتن {0}', x.file.name)}
-              onClick={() => setStaged((was) => was.filter((_, j) => j !== i))}>×</button>
+          <li key={`${x.file.name}-${i}`} className="flex items-center gap-2 px-3 py-1.5 text-sm">
+            <IconClip className="size-3.5 text-ink-400" />
+            <span className="min-w-0 flex-1 truncate text-ink-800">{x.file.name}</span>
+            <SecretToggle name={x.file.name} on={x.secret} flip={(on) => setStaged((was) => was.map((y, j) => (j === i ? { ...y, secret: on } : y)))} withWord />
+            <button type="button" className="rounded p-0.5 text-ink-400 hover:bg-ink-100 hover:text-rose-700" aria-label={tr('کنار گذاشتن {0}', x.file.name)}
+              onClick={() => setStaged((was) => was.filter((_, j) => j !== i))}><IconX className="size-3.5" /></button>
           </li>
         ))}
       </ul>
       {staged.some((x) => x.secret) && (
-        <>
+        <div className="border-t border-ink-100 p-3">
           <ReaderPicker value={readers} onChange={setReaders} exclude={user?.id} />
-          <p className="text-xs text-ink-500">{tr('فایل‌های محرمانه را فقط شما، این افراد و مدیر سیستم می‌بینند؛ بعداً با قفل کنار هر فایل، افرادش را جدا تغییر دهید.')}</p>
-        </>
+          <p className="mt-1.5 text-xs text-ink-500">{tr('فایل‌های محرمانه را فقط شما، این افراد و مدیر سیستم می‌بینند؛ بعداً با قفل کنار هر فایل، افرادش را جدا تغییر دهید.')}</p>
+        </div>
       )}
     </div>
   );
 }
 
+/** A file's own «محرمانه» box, drawn as a lock that closes. */
+function SecretToggle({ name, on, flip, withWord }: { name: string; on: boolean; flip: (on: boolean) => void; withWord?: boolean }) {
+  return (
+    <label className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-1.5 py-0.5 text-xs ${on ? 'bg-amber-50 text-amber-800' : 'text-ink-400 hover:text-ink-700'}`} title={tr('محرمانه')}>
+      <input type="checkbox" className="sr-only" checked={on} aria-label={tr('محرمانه: {0}', name)} onChange={(e) => flip(e.target.checked)} />
+      <IconLock className="size-3.5" />{withWord && tr('محرمانه')}
+    </label>
+  );
+}
+
+type NotePanel = 'mention' | 'deadline' | 'readers' | null;
+
+/**
+ * The writing box (the owner, 2026-12-22: «مینیمال‌تر، کاربرپسندتر و حرفه‌ای‌تر»): the words first; four
+ * small tools under them — a file, a colleague, a deadline, a lock — each opening its own panel, one at a
+ * time; what was chosen stays in view as chips that can be taken back. Ctrl/⌘+Enter saves.
+ */
 function NoteBox({ target }: { target: FileTarget }) {
   const { can, user } = useAuth();
   const toast = useToast();
   const qc = useQueryClient();
   const list = useNotes(target);
+  const people = usePeople();
   const picker = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const text = { get current() { return box.current?.querySelector('textarea') ?? null; } };
   const [body, setBody] = useState('');
   const [picked, setPicked] = useState<Staged[]>([]);
   const [readers, setReaders] = useState<string[]>([]);
@@ -179,12 +196,14 @@ function NoteBox({ target }: { target: FileTarget }) {
   const [secret, setSecret] = useState(false);
   const [noteReaders, setNoteReaders] = useState<string[]>([]);
   const [mentions, setMentions] = useState<string[]>([]);
-  const [mentionOpen, setMentionOpen] = useState(false);
   const [deadline, setDeadline] = useState('');
-  const [deadlineOpen, setDeadlineOpen] = useState(false);
+  const [panel, setPanel] = useState<NotePanel>(null);
   const [busy, setBusy] = useState(false);
-  const reset = () => { setBody(''); setPicked([]); setReaders([]); setSecret(false); setNoteReaders([]); setMentions([]); setMentionOpen(false); setDeadline(''); setDeadlineOpen(false); };
+  const flip = (p: Exclude<NotePanel, null>) => setPanel((was) => (was === p ? null : p));
+  const reset = () => { setBody(''); setPicked([]); setReaders([]); setSecret(false); setNoteReaders([]); setMentions([]); setDeadline(''); setPanel(null); };
+  const ready = !!body.trim() || picked.length > 0;
   const save = async () => {
+    if (!ready || busy) return;
     setBusy(true);
     try {
       // A confidential note's files go as confidential, read by the note's readers and the people it names.
@@ -212,77 +231,144 @@ function NoteBox({ target }: { target: FileTarget }) {
   };
   const reach = (f: DocumentRow) => void openFile(f).catch((e) => toast(e?.message ?? tr('دریافت ناموفق بود.'), 'danger'));
   const notes = Array.isArray(list.data) ? list.data : [];
+  const nameOf = (id: string) => people.data?.items.find((p) => p.id === id)?.fullName ?? '…';
   const typed = (next: string) => {
     // Writing «@» opens the list of colleagues to name.
-    if (next.length > body.length && next.endsWith('@')) setMentionOpen(true);
+    if (next.length > body.length && next.endsWith('@')) setPanel('mention');
     setBody(next);
   };
+  // Chosen right after «@»: the name takes the «@»'s place in the words, and the list closes, as in a chat.
+  const pickMention = (ids: string[]) => {
+    const added = ids.find((id) => !mentions.includes(id));
+    setMentions(ids);
+    if (added && /@$/.test(body)) {
+      setBody(`${body}${nameOf(added)} `);
+      setPanel(null);
+      requestAnimationFrame(() => text.current?.focus());
+    }
+  };
+  const readerCount = noteReaders.length + mentions.length;
+  const hasChips = picked.length > 0 || mentions.length > 0 || !!deadline || secret;
   return (
-    <section aria-label={tr('یادداشت‌ها')} data-testid="notes">
-      <div className="rounded-lg bg-ink-50/60 p-2.5 ring-1 ring-ink-200">
-        <Textarea value={body} onChange={(e) => typed(e.target.value)} rows={2} placeholder={tr('یادداشتی بنویسید — با @ از همکاری نام ببرید، یا فقط فایلی همراه کنید…')} aria-label={tr('یادداشت')} />
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+    <section aria-label={tr('یادداشت‌ها')} data-testid="notes" className="space-y-5">
+      <div ref={box} className={`rounded-xl bg-surface shadow-sm ring-1 transition-shadow focus-within:ring-2 ${secret ? 'ring-amber-300 focus-within:ring-amber-400' : 'ring-ink-200 focus-within:ring-brand-400'}`}>
+        <Textarea value={body} onChange={(e) => typed(e.target.value)} rows={2}
+          onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void save(); } }}
+          placeholder={tr('یادداشتی بنویسید — با @ از همکاری نام ببرید، یا فقط فایلی همراه کنید…')} aria-label={tr('یادداشت')}
+          className="resize-none! bg-transparent! px-3.5! pt-3! shadow-none! ring-0! focus:ring-0!" />
+        {hasChips && (
+          <div className="flex flex-wrap gap-1.5 px-3 pb-2" data-testid="note-chips">
+            {secret && (
+              <Chip tone="amber" onClick={() => setPanel('readers')} onRemove={() => { setSecret(false); if (panel === 'readers') setPanel(null); }} removeLabel={tr('برداشتن محرمانگی')}>
+                <IconLock className="size-3" />{tr('محرمانه')}{readerCount > 0 && <span className="ms-1 rounded-full bg-amber-100 px-1.5">{tr('{0} نفر', localDigits(readerCount))}</span>}
+              </Chip>
+            )}
+            {deadline && (
+              <Chip tone="amber" onClick={() => setPanel('deadline')} onRemove={() => setDeadline('')} removeLabel={tr('برداشتن مهلت')}>
+                <IconClock className="size-3" />{formatDateTime(deadline)}
+              </Chip>
+            )}
+            {mentions.map((id) => (
+              <Chip key={id} tone="brand" onRemove={() => setMentions((was) => was.filter((x) => x !== id))} removeLabel={tr('برداشتن {0}', nameOf(id))}>@{nameOf(id)}</Chip>
+            ))}
+            {picked.map((x, i) => (
+              <span key={`${x.file.name}-${i}`} className="inline-flex max-w-full items-center gap-1 rounded-full bg-ink-50 py-0.5 pe-1 ps-2 text-xs text-ink-700 ring-1 ring-ink-200">
+                <IconClip className="size-3 text-ink-400" /><span className="max-w-40 truncate">{x.file.name}</span>
+                {!secret && <SecretToggle name={x.file.name} on={x.secret} flip={(on) => setPicked((was) => was.map((y, j) => (j === i ? { ...y, secret: on } : y)))} />}
+                <button type="button" className="grid size-4 place-items-center rounded-full opacity-60 hover:bg-black/5 hover:opacity-100" aria-label={tr('کنار گذاشتن {0}', x.file.name)}
+                  onClick={() => setPicked((was) => was.filter((_, j) => j !== i))}><IconX className="size-3" /></button>
+              </span>
+            ))}
+          </div>
+        )}
+        <div className="flex items-center gap-0.5 border-t border-ink-100 px-1.5 py-1.5">
           {can('document.write') && (
             <>
               <input ref={picker} type="file" multiple className="hidden" onChange={(e) => { const add = Array.from(e.target.files ?? []).map((file) => ({ file, secret: false })); setPicked((was) => [...was, ...add]); e.target.value = ''; }} aria-label={tr('فایل همراه یادداشت')} />
-              <Button size="sm" variant="ghost" onClick={() => picker.current?.click()}><Paperclip />{picked.length ? tr('{0} فایل', localDigits(picked.length)) : tr('همراه کردن فایل')}</Button>
+              <ToolButton label={tr('همراه کردن فایل')} active={picked.length > 0} onClick={() => picker.current?.click()}><IconClip /></ToolButton>
             </>
           )}
-          <Button size="sm" variant={mentions.length ? 'secondary' : 'ghost'} onClick={() => setMentionOpen((v) => !v)} aria-expanded={mentionOpen} data-testid="note-mention-toggle">
-            @ {mentions.length ? tr('{0} نفر', localDigits(mentions.length)) : tr('نام بردن از همکار')}
-          </Button>
-          <Button size="sm" variant={deadline ? 'secondary' : 'ghost'} onClick={() => setDeadlineOpen((v) => !v)} aria-expanded={deadlineOpen} data-testid="note-deadline-toggle">
-            ⏰ {deadline ? formatDateTime(deadline) : tr('مهلت و پیگیری')}
-          </Button>
-          <label className="flex items-center gap-1.5 text-xs font-medium text-ink-700">
-            <input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} data-testid="note-confidential" />
-            <span className="text-amber-700"><Lock /></span>{tr('محرمانه')}
-          </label>
-          <Button size="sm" variant="primary" className="ms-auto" loading={busy} disabled={!body.trim() && !picked.length} onClick={() => void save()} data-testid="note-save">{tr('ثبت یادداشت')}</Button>
+          <ToolButton label={tr('نام بردن از همکار')} active={panel === 'mention' || mentions.length > 0} onClick={() => flip('mention')} testId="note-mention-toggle"><IconAt /></ToolButton>
+          <ToolButton label={tr('مهلت و پیگیری')} active={panel === 'deadline' || !!deadline} onClick={() => flip('deadline')} testId="note-deadline-toggle"><IconClock /></ToolButton>
+          <ToolButton label={tr('یادداشت محرمانه')} pressed={secret} active={secret} testId="note-confidential"
+            onClick={() => { if (secret) { setSecret(false); if (panel === 'readers') setPanel(null); } else { setSecret(true); setPanel('readers'); } }}><IconLock /></ToolButton>
+          <span className="ms-auto hidden pe-2 text-xs text-ink-400 sm:inline">{tr('Ctrl+Enter برای ثبت')}</span>
+          <Button size="sm" variant="primary" loading={busy} disabled={!ready} onClick={() => void save()} data-testid="note-save">{tr('ثبت یادداشت')}</Button>
         </div>
-        {mentionOpen && <div className="mt-2"><MentionPicker value={mentions} onChange={setMentions} exclude={user?.id} /></div>}
-        {deadlineOpen && (
-          <div className="mt-2 rounded-lg bg-surface p-2 ring-1 ring-ink-200" data-testid="note-deadline">
-            <p className="mb-1 text-xs font-bold text-ink-600">{tr('مهلت این یادداشت')}</p>
+        {panel === 'mention' && (
+          <Panel title={tr('از چه کسانی نام ببرید — به آن‌ها خبر داده می‌شود')} onClose={() => setPanel(null)}>
+            <MentionPicker value={mentions} onChange={pickMention} exclude={user?.id} />
+          </Panel>
+        )}
+        {panel === 'deadline' && (
+          <Panel title={tr('مهلت این یادداشت')} onClose={() => setPanel(null)} testId="note-deadline">
             <JalaliDateInput mode="datetime" value={deadline} onChange={setDeadline} label={tr('مهلت این یادداشت')} />
-            <p className="mt-1 text-xs text-ink-500">{tr('اگر تا این زمان «انجام شد» نخورد، به شما و کسانی که نامشان را برده‌اید هشدار داده می‌شود.')}</p>
-            {deadline && <button type="button" className="mt-1 text-xs text-rose-700 hover:underline" onClick={() => setDeadline('')}>{tr('برداشتن مهلت')}</button>}
-          </div>
+            <p className="mt-1.5 text-xs text-ink-500">{tr('اگر تا این زمان «انجام شد» نخورد، به شما و کسانی که نامشان را برده‌اید هشدار داده می‌شود.')}</p>
+          </Panel>
         )}
-        {secret && (
-          <div className="mt-2 space-y-1" data-testid="note-readers">
-            <ReaderPicker value={noteReaders} onChange={setNoteReaders} exclude={user?.id} title={tr('چه کسانی این یادداشت را ببینند')} />
-            <p className="text-xs text-ink-500">{tr('یادداشت محرمانه و فایل‌هایش را فقط شما، این افراد و نقش‌ها، کسانی که نامشان را برده‌اید و مدیر سیستم می‌بینند.')}</p>
-          </div>
+        {panel === 'readers' && secret && (
+          <Panel title={tr('چه کسانی این یادداشت را ببینند')} onClose={() => setPanel(null)} testId="note-readers">
+            <ReaderPicker value={noteReaders} onChange={setNoteReaders} exclude={user?.id} title={tr('چه کسانی این یادداشت را ببینند')} bare />
+            <p className="mt-1.5 text-xs text-ink-500">{tr('یادداشت محرمانه و فایل‌هایش را فقط شما، این افراد و نقش‌ها، کسانی که نامشان را برده‌اید و مدیر سیستم می‌بینند.')}</p>
+          </Panel>
         )}
-        {!secret && <StagedList staged={picked} setStaged={setPicked} readers={readers} setReaders={setReaders} />}
-        {secret && picked.length > 0 && <p className="mt-2 text-xs text-amber-800">{tr('{0} فایل همراه این یادداشت محرمانه می‌شود.', localDigits(picked.length))}</p>}
+        {!secret && picked.some((x) => x.secret) && (
+          <Panel title={tr('چه کسانی فایل‌های محرمانه را ببینند')} onClose={() => setPicked((was) => was.map((x) => ({ ...x, secret: false })))}>
+            <ReaderPicker value={readers} onChange={setReaders} exclude={user?.id} bare />
+          </Panel>
+        )}
       </div>
+
       {notes.length > 0 && (
-        <ul className="mt-3 space-y-2">
-          {notes.map((n) => (
-            <li key={n.id} className={`rounded-lg bg-surface px-3 py-2 text-[13.5px] ring-1 ${n.overdue ? 'ring-rose-300' : n.confidential ? 'ring-amber-300' : 'ring-ink-200'}`} data-testid="note">
-              <p className="mb-0.5 flex flex-wrap items-center gap-2 text-xs text-ink-500">
-                <span className="font-semibold text-ink-700">{n.author.fullName}</span>
-                <span title={formatRelative(n.createdAt)}>{tr('ثبت: {0}', formatDateTime(n.createdAt))}</span>
-                {n.confidential && <span className="inline-flex items-center gap-1 text-amber-700" data-testid="note-lock"><Lock />{tr('محرمانه')}</span>}
-                {n.mayDelete && <button type="button" onClick={() => void remove(n)} className="ms-auto text-ink-400 hover:text-rose-700" aria-label={tr('برداشتن یادداشت')}>×</button>}
-              </p>
-              {n.body && <p className="whitespace-pre-wrap text-ink-800">{n.body}</p>}
-              {n.documents.length > 0 && (
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {n.documents.map((f) => <button key={f.id} type="button" onClick={() => reach(f)} className="inline-flex items-center gap-1 rounded-full bg-ink-50 px-2.5 py-0.5 text-xs text-brand-700 ring-1 ring-ink-200 hover:underline">{f.confidential ? <span className="text-amber-700" aria-label={tr('محرمانه')}><Lock /></span> : <Paperclip />}{f.fileName}</button>)}
+        <div>
+          <SectionTitle text={tr('یادداشت‌ها')} count={notes.length} />
+          <ol className="space-y-4">
+            {notes.map((n) => (
+              <li key={n.id} className="group flex gap-3" data-testid="note">
+                <Avatar name={n.author.fullName} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="text-[13px] font-semibold text-ink-800">{n.author.fullName}</span>
+                    <time className="text-xs text-ink-400" dateTime={n.createdAt} title={formatRelative(n.createdAt)}>{tr('ثبت: {0}', formatDateTime(n.createdAt))}</time>
+                    {n.confidential && <span className="inline-flex items-center text-amber-600" data-testid="note-lock" title={tr('محرمانه')} aria-label={tr('محرمانه')}><IconLock className="size-3.5" /></span>}
+                    {n.mayDelete && (
+                      <button type="button" onClick={() => void remove(n)} aria-label={tr('برداشتن یادداشت')} title={tr('برداشتن یادداشت')}
+                        className="ms-auto rounded p-1 text-ink-300 opacity-0 transition-opacity hover:bg-rose-50 hover:text-rose-700 focus:opacity-100 group-hover:opacity-100">
+                        <IconTrash className="size-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  {n.body && <p className="mt-0.5 whitespace-pre-wrap text-[13.5px] leading-6 text-ink-800">{n.body}</p>}
+                  {n.documents.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {n.documents.map((f) => (
+                        <button key={f.id} type="button" onClick={() => reach(f)} className="inline-flex max-w-full items-center gap-1 rounded-md bg-ink-50 px-2 py-1 text-xs text-ink-700 ring-1 ring-ink-200 hover:bg-ink-100 hover:text-brand-700">
+                          {f.confidential ? <span className="text-amber-600" aria-label={tr('محرمانه')}><IconLock className="size-3.5" /></span> : <IconClip className="size-3.5 text-ink-400" />}
+                          <span className="truncate">{f.fileName}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <NoteMeta note={n} />
+                  <NoteFollowUp note={n} />
                 </div>
-              )}
-              <NoteMeta note={n} />
-              <NoteFollowUp note={n} />
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ol>
+        </div>
       )}
     </section>
   );
 }
+
+const SectionTitle = ({ text, count, action }: { text: string; count?: number; action?: ReactNode }) => (
+  <div className="mb-2.5 flex items-center gap-2">
+    <h3 className="text-xs font-semibold text-ink-500">{text}</h3>
+    {!!count && <span className="rounded-full bg-ink-100 px-1.5 text-xs font-semibold text-ink-500">{localDigits(count)}</span>}
+    <span className="h-px flex-1 bg-ink-100" aria-hidden />
+    {action}
+  </div>
+);
 
 function FilesOnly({ target, label, hideIds }: { target: FileTarget; label: string; hideIds: boolean }) {
   const { can } = useAuth();
@@ -321,37 +407,41 @@ function FilesOnly({ target, label, hideIds }: { target: FileTarget; label: stri
   // A file that came with a note is shown with it.
   const withNotes = new Set((Array.isArray(notes.data) ? notes.data : []).flatMap((n) => n.documents.map((d) => d.id)));
   const rows = (Array.isArray(files.data) ? files.data : []).filter((f) => !withNotes.has(f.id));
+  const mayWrite = can('document.write');
   return (
     <div data-testid="file-shelf">
-      {hideIds && <p className="mb-1 text-xs font-bold text-ink-600">{tr('فایل‌ها')}</p>}
-      {!rows.length ? <p className="text-sm text-ink-500">{tr('هنوز فایلی الصاق نشده است.')}</p> : (
-        <ul className="flex flex-wrap gap-2">
+      <SectionTitle text={tr('فایل‌ها')} count={rows.length} action={mayWrite && !staged.length ? (
+        <Button size="sm" variant="ghost" loading={uploading} onClick={() => picker.current?.click()}><Paperclip />{label}</Button>
+      ) : undefined} />
+      {!rows.length ? <p className="text-sm text-ink-400">{tr('هنوز فایلی الصاق نشده است.')}</p> : (
+        <ul className="divide-y divide-ink-100 rounded-lg ring-1 ring-ink-200">
           {rows.map((f) => (
-            <li key={f.id} className="inline-flex items-center gap-1 rounded-full bg-ink-50 px-3 py-1 text-xs ring-1 ring-ink-200">
-              {f.confidential && !mayManage(f) && <span className="text-amber-700" title={tr('محرمانه')} aria-label={tr('محرمانه')}><Lock /></span>}
-              <button type="button" onClick={() => reach(openFile, f)} className="text-brand-700 hover:underline">{f.fileName}</button>
-              {mayManage(f) && <AccessButton file={f} />}
-              {opensInBrowser(f.mimeType) && <button type="button" onClick={() => reach(download, f)} className="text-ink-400 hover:text-brand-700" aria-label={tr('دریافت {0}', f.fileName)} title={tr('دریافت')}><DownloadArrow /></button>}
-              {can('document.delete') && <button type="button" onClick={() => void remove(f)} className="text-ink-400 hover:text-rose-700" aria-label={tr('برداشتن {0}', f.fileName)}>×</button>}
+            <li key={f.id} className="group flex items-center gap-2 px-3 py-2 text-sm">
+              {f.confidential && !mayManage(f)
+                ? <span className="text-amber-600" title={tr('محرمانه')} aria-label={tr('محرمانه')}><Lock /></span>
+                : <IconClip className="size-3.5 shrink-0 text-ink-400" />}
+              <button type="button" onClick={() => reach(openFile, f)} className="min-w-0 flex-1 truncate text-start text-ink-800 hover:text-brand-700 hover:underline">{f.fileName}</button>
+              <span className="flex items-center gap-1 text-ink-400">
+                {mayManage(f) && <AccessButton file={f} />}
+                {opensInBrowser(f.mimeType) && <button type="button" onClick={() => reach(download, f)} className="rounded p-1 hover:bg-ink-100 hover:text-brand-700" aria-label={tr('دریافت {0}', f.fileName)} title={tr('دریافت')}><DownloadArrow /></button>}
+                {can('document.delete') && <button type="button" onClick={() => void remove(f)} className="rounded p-1 hover:bg-rose-50 hover:text-rose-700" aria-label={tr('برداشتن {0}', f.fileName)} title={tr('برداشتن')}><IconTrash className="size-3.5" /></button>}
+              </span>
             </li>
           ))}
         </ul>
       )}
-      {can('document.write') && (
+      {mayWrite && (
         <>
           <input ref={picker} type="file" multiple className="hidden" onChange={(e) => choose(e.target.files)} aria-label={label} />
           <StagedList staged={staged} setStaged={setStaged} readers={readers} setReaders={setReaders} />
           {staged.length > 0 && (
-            <div className="mt-2">
-              <div className="flex gap-2">
-                <Button size="sm" loading={uploading} onClick={() => void upload()}>{tr('الصاق {0} فایل', localDigits(staged.length))}</Button>
-                <Button size="sm" variant="secondary" onClick={() => picker.current?.click()}>{tr('افزودن فایل دیگر')}</Button>
-                <Button size="sm" variant="ghost" onClick={cancel}>{tr('انصراف')}</Button>
-              </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button size="sm" variant="primary" loading={uploading} onClick={() => void upload()}>{tr('الصاق {0} فایل', localDigits(staged.length))}</Button>
+              <Button size="sm" variant="secondary" onClick={() => picker.current?.click()}>{tr('افزودن فایل دیگر')}</Button>
+              <Button size="sm" variant="ghost" onClick={cancel}>{tr('انصراف')}</Button>
             </div>
           )}
-          {!staged.length && <Button size="sm" variant="secondary" className="mt-2" loading={uploading} onClick={() => picker.current?.click()}>{label}</Button>}
-          <p className="mt-1 text-xs text-ink-500">{tr('PDF، عکس، Word، Excel، PowerPoint، فایل طراحی، ویدیو، صدا و فایل فشرده.')}</p>
+          <p className="mt-2 text-xs text-ink-400">{tr('PDF، عکس، Word، Excel، PowerPoint، فایل طراحی، ویدیو، صدا و فایل فشرده.')}</p>
         </>
       )}
     </div>

@@ -38,32 +38,38 @@ export const Lock = () => (
 );
 
 /** The active colleagues to choose from, the signed-in person left out (their own file is always theirs). */
-export function ReaderPicker({ value, onChange, exclude, title }: { value: string[]; onChange: (ids: string[]) => void; exclude?: string; title?: string }) {
+export function ReaderPicker({ value, onChange, exclude, title, bare }: { value: string[]; onChange: (ids: string[]) => void; exclude?: string; title?: string; bare?: boolean }) {
   const people = useQuery<{ items: Person[] }>({ queryKey: ['/users', 'readers'], queryFn: () => apiGet('/users', { pageSize: 200, active: 'true' }) });
   const roles = useQuery<RoleRow[]>({ queryKey: ['/roles'], queryFn: () => apiGet('/roles'), staleTime: 300_000 });
-  const list = (people.data?.items ?? []).filter((p) => p.id !== exclude);
+  const [q, setQ] = useState('');
+  const needle = q.trim();
+  const list = (people.data?.items ?? []).filter((p) => p.id !== exclude && (!needle || p.fullName.includes(needle)));
+  const roleRows = (roles.data ?? []).filter((r) => !needle || loc(r, 'name').includes(needle));
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
+  const name = title ?? tr('چه کسانی این فایل را ببینند');
+  const row = (key: string, on: boolean, label: string, flip: () => void) => (
+    <label key={key} className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm ${on ? 'bg-amber-50 text-amber-900' : 'hover:bg-ink-50'}`}>
+      <input type="checkbox" className="accent-amber-600" checked={on} onChange={flip} />{label}
+    </label>
+  );
   return (
-    <fieldset className="max-h-64 overflow-y-auto rounded-lg p-2 ring-1 ring-ink-200" aria-label={title ?? tr('چه کسانی این فایل را ببینند')}>
-      <legend className="px-1 text-xs font-bold text-ink-600">{title ?? tr('چه کسانی این فایل را ببینند')}</legend>
-      {!!roles.data?.length && (
-        <div className="mb-2 border-b border-ink-100 pb-2" role="group" aria-label={tr('همهٔ دارندگان یک نقش')}>
-          <p className="text-[12.5px] font-medium text-ink-500">{tr('همهٔ دارندگان یک نقش')}</p>
-          {roles.data.map((r) => (
-            <label key={r.code} className="flex items-center gap-2 py-0.5 text-sm">
-              <input type="checkbox" checked={value.includes(roleKey(r.code))} onChange={() => toggle(roleKey(r.code))} />
-              {loc(r, 'name')}
-            </label>
-          ))}
+    <fieldset className={bare ? '' : 'rounded-lg p-2 ring-1 ring-ink-200'} aria-label={name}>
+      {!bare && <legend className="px-1 text-xs font-bold text-ink-600">{name}</legend>}
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('جستجوی نام همکار یا نقش')} aria-label={tr('جستجوی نام همکار یا نقش')}
+        className="mb-1.5 w-full rounded-md bg-surface px-2.5 py-1.5 text-sm ring-1 ring-ink-200 placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+      <div className="grid max-h-52 gap-x-3 overflow-y-auto sm:grid-cols-2">
+        {roleRows.length > 0 && (
+          <div role="group" aria-label={tr('همهٔ دارندگان یک نقش')}>
+            <p className="px-2 pb-0.5 text-xs font-semibold text-ink-400">{tr('همهٔ دارندگان یک نقش')}</p>
+            {roleRows.map((r) => row(r.code, value.includes(roleKey(r.code)), loc(r, 'name'), () => toggle(roleKey(r.code))))}
+          </div>
+        )}
+        <div>
+          <p className="px-2 pb-0.5 text-xs font-semibold text-ink-400">{tr('یا افراد')}</p>
+          {!list.length && !people.isLoading && <p className="px-2 text-xs text-ink-500">{tr('— همکاری پیدا نشد —')}</p>}
+          {list.map((p) => row(p.id, value.includes(p.id), p.fullName, () => toggle(p.id)))}
         </div>
-      )}
-      <p className="text-[12.5px] font-medium text-ink-500">{tr('یا افراد')}</p>
-      {!list.length && !people.isLoading && <p className="text-xs text-ink-500">{tr('— همکاری پیدا نشد —')}</p>}
-      {list.map((p) => (
-        <label key={p.id} className="flex items-center gap-2 py-0.5 text-sm">
-          <input type="checkbox" checked={value.includes(p.id)} onChange={() => toggle(p.id)} />{p.fullName}
-        </label>
-      ))}
+      </div>
     </fieldset>
   );
 }
