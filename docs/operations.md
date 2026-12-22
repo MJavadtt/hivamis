@@ -1383,3 +1383,25 @@ check after the step succeeds.
   nginx limits apply to it. To listen on the office address only, set `WEB_PORT=192.168.11.2:8080` in `.env`
   and run `docker compose up -d web`. To undo, set `WEB_PORT=8080` and run the same command.
 - **Remote access over HTTPS (ports 80/443)** needs `sudo ufw allow 80,443/tcp` as well.
+
+## Metro katibeh inventory (ADR-160)
+
+The owner's katibeh spreadsheet goes in in two steps. On the Mac:
+
+```bash
+python3 apps/api/scripts/metro-katibeh-from-xlsx.py "کتیبه جدید اصلی همشهری.xlsx" metro-katibeh.json
+```
+
+Then copy the file to the server and run:
+
+```bash
+infrastructure/hivamis import-metro-katibeh --file metro-katibeh.json --as info@hivaagency.org
+infrastructure/hivamis import-metro-katibeh --file metro-katibeh.json --as info@hivaagency.org --commit
+```
+
+- **The first command** writes nothing. It says how many trains, wagons and katibehs it would make or update.
+- **The second** takes a backup first, then writes.
+- **A newer sheet** can be imported the same way: changed notes and states are updated, nothing is made
+  twice, nothing is deleted. Katibehs the file no longer names are counted under `notInFile`.
+- **The JSON file** holds the owner's inventory. Keep it out of the repository.
+

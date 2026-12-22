@@ -5031,3 +5031,48 @@ tables in its own schema, `pgboss`, so pg-boss had no rights there and backgroun
   queue stayed down until a restart. `db-role` now uses `--force-recreate`.
 - **After the restart.** No permission errors; 12 jobs in the first two minutes (normal is about 7 a minute).
   Every object in both schemas belongs to `hiva_app`. The administrator's fingerprint is unchanged.
+
+## ADR-160 — The metro katibeh inventory, one space per katibeh
+
+**Context.** On 2026-12-22 the owner sent «کتیبه جدید اصلی همشهری.xlsx» and asked for the metro section to be
+analysed and the database updated. The module had lines and stations but no trains. The file lists every
+katibeh of lines 1, 2, 3, 4, 6 and 7 and of the airport branch:
+- 169 trains, 1,167 wagons, 17,212 katibehs;
+- each katibeh with a six-digit code (train number, wagon, position), an orientation, a size, a size code
+  and its current state: empty, cultural content, or out of service.
+
+**Decision.**
+- **One space per katibeh.** Each katibeh is its own `KATIBEH` space with quantity 1. Its label begins with
+  the code, so each keeps the identity the owner's team uses, and the import can find it again.
+- **The importer.** It runs as `cli import:metro-katibeh` and `infrastructure/hivamis import-metro-katibeh`.
+  - Its input is a file made beforehand from the spreadsheet (`metro-katibeh/1`), and every word a person
+    reads is already in that file.
+  - Without `--commit` it only reports what it would make.
+  - A train is matched by line and code, a wagon by number, a katibeh by code.
+  - Run again, it makes nothing twice. It updates what changed and deletes nothing. A katibeh the file no
+    longer names is counted in the report.
+- **What the file says, kept as it is.**
+  - A katibeh marked out of service, and train DC207 («ممنوع — خارج از قرارداد»), are inactive.
+  - "Cultural content" stays active and is written in the katibeh's note. It is not made into a booking,
+    because the file gives no dates.
+  - Train notes from the file are kept: پرگار, بدون فریم, فاقد لیبل فرهنگی.
+  - The airport trains go under line 1, whose stations include the airport branch.
+- **Fixes the file needed.**
+  - «Ac330» and «Ac310» became AC330 and AC310.
+  - The heading «502» became AC502. Its katibeh codes and sizes are those of the AC5xx trains.
+- **Not imported.**
+  - «مانده گیری»: its formulas are broken (#REF!), and the system counts what is free by itself.
+  - «معشوری»: it names commercial brands (بانک ملت, دکتر هداوند and others) on 152 katibehs of DC211, DC214
+    and DC215 where the line sheet says empty or cultural. Neither sheet has dates, so neither is made into a
+    booking. Each of the 192 katibehs it mentions carries a note saying what «معشوری» shows.
+- **Screens, for thousands of katibehs.**
+  - The line page shows each train's and each katibeh's note, so cultural content, an out-of-service
+    katibeh and the «معشوری» brand are seen without opening the katibeh.
+  - Katibehs are listed by code.
+  - The booking form narrows a line's katibehs by train and by a search on code or size. It shows at most
+    400 rows at a time, and one button picks every free katibeh in the list.
+  - The availability list and the reports read at most 5,000 and 20,000 spaces; now 30,000 and 60,000.
+    Measured with the full inventory: a line page in 0.1 s, a line's availability in 0.3 s, all lines in
+    0.7 s.
+
+Test: `113-metro-katibeh`.

@@ -4237,5 +4237,11 @@
   "مسدودسازی خودکار و موقت نشانی‌هایی که ترافیک مهاجم می‌فرستند، با هشدار به مدیر و امکان برداشتن مسدودی": "Blocage automatique et temporaire des adresses qui envoient un trafic hostile, avec une alerte à l’administrateur et la possibilité de lever le blocage",
   "هشدار وقتی از حساب یک همکار درخواستی با الگوی حمله فرستاده شود": "Une alerte quand une requête contenant un motif d’attaque est envoyée depuis le compte d’un collègue",
   "هشدارهای امنیتی": "Alertes de sécurité",
-  "ورود دومرحله‌ای با کد شش‌رقمی برنامهٔ احراز هویت گوشی، با ده کد بازیابی برای گوشی گم‌شده، از «صفحهٔ من»": "Connexion en deux étapes avec le code à six chiffres de l’application d’authentification, et dix codes de secours pour un téléphone perdu, depuis « Ma page »"
+  "ورود دومرحله‌ای با کد شش‌رقمی برنامهٔ احراز هویت گوشی، با ده کد بازیابی برای گوشی گم‌شده، از «صفحهٔ من»": "Connexion en deux étapes avec le code à six chiffres de l’application d’authentification, et dix codes de secours pour un téléphone perdu, depuis « Ma page »",
+  "خط {0} در سامانه نیست.": "La ligne {0} n’existe pas dans le système.",
+  "هیواترو: فهرست کامل کتیبه‌های قطارها": "Hivatro : tous les panneaux des rames, recensés",
+  "همهٔ قطارها، واگن‌ها و کتیبه‌های خطوط مترو از فایل کتیبه‌ها وارد سامانه شد؛ هر کتیبه با کد خودش، اندازه و وضعیتی که فایل گفته بود.": "Toutes les rames, voitures et panneaux des lignes de métro ont été importés du fichier des panneaux, chacun avec son code, sa taille et le statut indiqué par le fichier.",
+  "هر کتیبه با کد شش‌رقمی، جهت و اندازه‌اش در صفحهٔ هر خط، زیر قطار و واگن خودش": "Chaque panneau avec son code à six chiffres, son orientation et sa taille sur la page de sa ligne, sous sa rame et sa voiture",
+  "ورود دوبارهٔ فایل کتیبه‌ها: چیزی دو بار ساخته نمی‌شود و چیزی پاک نمی‌شود": "Réimporter le fichier des panneaux ne crée rien en double et ne supprime rien",
+  "صفحهٔ آزادی فضاها و گزارش‌ها برای هزاران کتیبه بدون جاافتادگی": "Les disponibilités et les rapports couvrent désormais des milliers de panneaux sans en omettre"
 }

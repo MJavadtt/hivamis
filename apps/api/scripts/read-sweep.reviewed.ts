@@ -339,6 +339,9 @@ export const REVIEWED: Record<string, Verdict> = {
   ...of('REFERENCE', ["onboarding/migration.ts#runMigration#department#1", "onboarding/migration.ts#runMigration#role#1"]),
   ...of('PEOPLE', ["onboarding/migration.ts#runMigration#user#1"]),
   ...of('NAMES', ["onboarding/migration.ts#runMigration#company#1"]),
+  // The katibeh import: the organisation's metro lines (a handful), one train's wagons, one wagon's katibehs.
+  ...of('REFERENCE', ["onboarding/metro-katibeh.ts#importMetroKatibeh#metroLine#1"]),
+  ...of('CHILDREN', ["onboarding/metro-katibeh.ts#importMetroKatibeh#metroWagon#1", "onboarding/metro-katibeh.ts#importMetroKatibeh#metroAdSpace#1"]),
   ...of('MOVE', ["onboarding/migration.ts#linksOf#importLink#1"]),
   // The owner's answer (2026-10-30): everyone a move brought in who never had a password — at most the headcount.
   ...of('PEOPLE', ["onboarding/passwords.ts#waitingForPassword#user#1"]),

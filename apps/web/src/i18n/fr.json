@@ -4267,5 +4267,10 @@
   "نوشتم": "Je les ai notés",
   "روشن کردن ورود دومرحله‌ای": "Activation de la connexion en deux étapes",
   "خاموش کردن ورود دومرحله‌ای": "Désactivation de la connexion en deux étapes",
-  "خاموش کردن ورود دومرحله‌ای همکار به دست مدیر": "Connexion en deux étapes réinitialisée par un administrateur"
+  "خاموش کردن ورود دومرحله‌ای همکار به دست مدیر": "Connexion en deux étapes réinitialisée par un administrateur",
+  "همهٔ قطارها": "Toutes les rames",
+  "جستجوی کد کتیبه یا اندازه": "Rechercher un code de panneau ou une taille",
+  "{0} فضا در فهرست": "{0} emplacements dans la liste",
+  "برگزیدن همهٔ آزادهای این فهرست": "Choisir tous les emplacements libres de cette liste",
+  "{0} ردیف نخست نشان داده می‌شود؛ قطار را برگزینید یا جستجو کنید.": "Les {0} premières lignes sont affichées ; choisissez une rame ou lancez une recherche."
 }

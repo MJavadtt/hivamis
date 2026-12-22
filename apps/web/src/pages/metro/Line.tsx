@@ -148,6 +148,7 @@ function Trains({ line, write, onRemove }: { line: LineDetail; write: boolean; o
                   {open === t.id ? '▾' : '▸'} {tr('قطار {0}', t.code)}
                 </button>
                 <span className="text-xs text-ink-500">{tr('{0} واگن', localDigits(t.wagons.length))}</span>
+                {t.notes && <span className="text-xs text-amber-800" data-testid="metro-train-note">{t.notes}</span>}
                 {!t.isActive && <Badge tone="warning">{tr('غیرفعال')}</Badge>}
                 <span className="ms-auto flex items-center gap-1">
                   <AttachButton target={onRecord('metroTrain', t.id)} title={tr('قطار {0}', t.code)} />
@@ -175,6 +176,7 @@ function Trains({ line, write, onRemove }: { line: LineDetail; write: boolean; o
                           <li key={s.id} className={cx('flex flex-wrap items-center gap-2 rounded bg-surface px-2 py-1 text-xs ring-1 ring-ink-100', !s.isActive && 'opacity-60')}>
                             <span className="font-semibold text-ink-800">{kindFa(s.kind)}</span>
                             {s.label && <span className="text-ink-600">{s.label}</span>}
+                            {s.notes && <span className="text-amber-800" data-testid="metro-space-note">{s.notes}</span>}
                             <span className="text-ink-500 nums">{tr('{0} واحد، {1} آزاد امروز', localDigits(s.quantity), localDigits(s.quantity - (s.takenToday ?? 0)))}</span>
                             <Money value={s.monthlyPrice} tone="muted" /><span className="text-ink-400">{tr('/ ماه')}</span>
                             <span className="ms-auto flex items-center">

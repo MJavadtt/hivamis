@@ -102,6 +102,9 @@ export function BookingForm({ booking, onClose }: { booking?: Detail; onClose: (
   });
   const [lineId, setLineId] = useState(booking?.items[0]?.space.wagon.train.line.id ?? '');
   const [kind, setKind] = useState<MetroSpaceKind | ''>('');
+  // With one space per katibeh (ADR-160) a line holds thousands: narrowed by train and by a search first.
+  const [trainCode, setTrainCode] = useState('');
+  const [search, setSearch] = useState('');
   const [picked, setPicked] = useState<Record<string, number>>(() => Object.fromEntries((booking?.items ?? []).map((i) => [i.spaceId, i.quantity])));
   const [busy, setBusy] = useState(false);
   const lines = useQuery<Line[]>({ queryKey: ['/metro/lines'], queryFn: () => apiGet('/metro/lines') });
@@ -114,6 +117,17 @@ export function BookingForm({ booking, onClose }: { booking?: Detail; onClose: (
   // What this booking itself holds is free to it.
   const mine = (id: string) => (booking?.items.find((i) => i.spaceId === id)?.quantity ?? 0);
   const rows = avail.data ?? [];
+  const trainCodes = useMemo(() => [...new Set(rows.map((r) => r.wagon.train.code))], [rows]);
+  const shown = useMemo(() => {
+    const q = search.trim();
+    return rows.filter((r) => (!trainCode || r.wagon.train.code === trainCode) && (!q || (r.label ?? '').includes(q) || r.wagon.train.code.includes(q.toUpperCase())));
+  }, [rows, trainCode, search]);
+  const SHOWN_MAX = 400;
+  const pickAllShown = () => setPicked((p) => {
+    const next = { ...p };
+    for (const r of shown) { const free = r.free + mine(r.id); if (free > 0) next[r.id] = free; }
+    return next;
+  });
   const priced = useMemo(() => {
     const known = new Map(rows.map((r) => [r.id, r.monthlyPrice]));
     for (const i of booking?.items ?? []) if (!known.has(i.spaceId)) known.set(i.spaceId, i.monthlyPrice);
@@ -154,7 +168,7 @@ export function BookingForm({ booking, onClose }: { booking?: Detail; onClose: (
         </div>
         <div className="rounded-lg bg-ink-50/60 p-3 ring-1 ring-ink-200">
           <div className="mb-2 flex flex-wrap gap-2">
-            <Select value={lineId} onChange={(e) => setLineId(e.target.value)} aria-label={tr('خط')} className="w-48">
+            <Select value={lineId} onChange={(e) => { setLineId(e.target.value); setTrainCode(''); }} aria-label={tr('خط')} className="w-48">
               <option value="">{tr('— خط را برگزینید —')}</option>
               {(lines.data ?? []).map((l) => <option key={l.id} value={l.id}>{l.nameFa}</option>)}
             </Select>
@@ -162,14 +176,28 @@ export function BookingForm({ booking, onClose }: { booking?: Detail; onClose: (
               <option value="">{tr('همهٔ فضاها')}</option>
               {METRO_SPACE_KINDS.map((k) => <option key={k} value={k}>{kindFa(k)}</option>)}
             </Select>
+            {trainCodes.length > 1 && (
+              <Select value={trainCode} onChange={(e) => setTrainCode(e.target.value)} aria-label={tr('قطار')} className="w-36" data-testid="metro-train-filter">
+                <option value="">{tr('همهٔ قطارها')}</option>
+                {trainCodes.map((c) => <option key={c} value={c}>{c}</option>)}
+              </Select>
+            )}
+            {rows.length > 0 && <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr('جستجوی کد کتیبه یا اندازه')} aria-label={tr('جستجوی کد کتیبه یا اندازه')} className="w-48" />}
             <span className="ms-auto self-center text-xs text-ink-600">{tr('{0} فضا برگزیده', localDigits(priced.length))}</span>
           </div>
+          {shown.length > 0 && (
+            <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-ink-600">
+              <span>{tr('{0} فضا در فهرست', localDigits(shown.length))}</span>
+              <Button size="sm" variant="ghost" onClick={pickAllShown} data-testid="metro-pick-all">{tr('برگزیدن همهٔ آزادهای این فهرست')}</Button>
+              {shown.length > SHOWN_MAX && <span>{tr('{0} ردیف نخست نشان داده می‌شود؛ قطار را برگزینید یا جستجو کنید.', localDigits(SHOWN_MAX))}</span>}
+            </div>
+          )}
           {!lineId ? <p className="text-sm text-ink-500">{tr('خط را برگزینید تا فضاهای آزادش در این تاریخ‌ها دیده شود.')}</p> : avail.isLoading ? <LoadingBlock /> : !rows.length ? <p className="text-sm text-ink-500">{tr('در این خط فضایی ثبت نشده است.')}</p> : (
             <div className="max-h-72 overflow-y-auto">
               <table className="w-full text-sm" data-testid="metro-availability">
                 <thead><tr className="text-xs text-ink-500"><th className="text-start">{tr('قطار / واگن')}</th><th className="text-start">{tr('فضا')}</th><th className="text-start">{tr('آزاد')}</th><th className="text-start">{tr('قیمت ماهانه')}</th><th className="text-start">{tr('تعداد')}</th></tr></thead>
                 <tbody>
-                  {rows.map((r) => {
+                  {shown.slice(0, SHOWN_MAX).map((r) => {
                     const free = r.free + mine(r.id);
                     return (
                       <tr key={r.id} className="border-t border-ink-100">

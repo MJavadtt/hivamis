@@ -111,7 +111,7 @@ const metroRoutes: FastifyPluginAsync = async (app) => {
       where: { id, organizationId: actor.organizationId },
       include: {
         stations: { orderBy: [{ branch: { sort: 'asc', nulls: 'first' } }, { order: 'asc' }] },
-        trains: { orderBy: { code: 'asc' }, include: { wagons: { orderBy: { number: 'asc' }, include: { spaces: { orderBy: [{ kind: 'asc' }, { createdAt: 'asc' }] } } } } },
+        trains: { orderBy: { code: 'asc' }, include: { wagons: { orderBy: { number: 'asc' }, include: { spaces: { orderBy: [{ kind: 'asc' }, { label: 'asc' }, { createdAt: 'asc' }] } } } } },
       },
     });
     if (!line) throw notFound('خط');
@@ -316,8 +316,8 @@ const metroRoutes: FastifyPluginAsync = async (app) => {
     if (q.to < q.from) throw badRequest('BAD_PERIOD', 'پایان بازه پیش از آغاز آن است.');
     const spaces = await prisma.metroAdSpace.findMany({
       where: { organizationId: actor.organizationId, isActive: true, ...(q.kind ? { kind: q.kind } : {}), ...(q.lineId ? { wagon: { train: { lineId: q.lineId } } } : {}) },
-      orderBy: [{ wagon: { train: { line: { number: 'asc' } } } }, { wagon: { train: { code: 'asc' } } }, { wagon: { number: 'asc' } }, { kind: 'asc' }],
-      take: 5000,
+      orderBy: [{ wagon: { train: { line: { number: 'asc' } } } }, { wagon: { train: { code: 'asc' } } }, { wagon: { number: 'asc' } }, { kind: 'asc' }, { label: 'asc' }],
+      take: 30_000,
       select: { id: true, kind: true, label: true, quantity: true, monthlyPrice: true, wagon: { select: { id: true, number: true, train: { select: { id: true, code: true, line: { select: { id: true, number: true, nameFa: true, color: true } } } } } } },
     });
     const taken = await takenOf(prisma, actor.organizationId, spaces.map((s) => s.id), day(q.from), day(q.to));
@@ -525,7 +525,7 @@ const metroRoutes: FastifyPluginAsync = async (app) => {
     const from = day(q.from), to = day(q.to);
     const span = metroDays(q.from, q.to);
     const [spaces, items, bookings, payments] = await Promise.all([
-      prisma.metroAdSpace.findMany({ where: { organizationId: actor.organizationId, isActive: true, ...(q.lineId ? { wagon: { train: { lineId: q.lineId } } } : {}) }, select: { id: true, kind: true, quantity: true, wagon: { select: { train: { select: { lineId: true } } } } }, take: 20_000 }),
+      prisma.metroAdSpace.findMany({ where: { organizationId: actor.organizationId, isActive: true, ...(q.lineId ? { wagon: { train: { lineId: q.lineId } } } : {}) }, select: { id: true, kind: true, quantity: true, wagon: { select: { train: { select: { lineId: true } } } } }, take: 60_000 }),
       prisma.metroBookingItem.findMany({
         where: { booking: { organizationId: actor.organizationId, state: { in: ['CONFIRMED', 'ACTIVE', 'ENDED'] }, startDate: { lte: to }, endDate: { gte: from } }, ...(q.lineId ? { space: { wagon: { train: { lineId: q.lineId } } } } : {}) },
         select: { quantity: true, spaceId: true, booking: { select: { startDate: true, endDate: true } }, space: { select: { kind: true, wagon: { select: { train: { select: { lineId: true } } } } } } }, take: 50_000,

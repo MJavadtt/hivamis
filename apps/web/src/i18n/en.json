@@ -4813,5 +4813,10 @@
   "نوشتم": "I have written them down",
   "روشن کردن ورود دومرحله‌ای": "Two-step sign-in turned on",
   "خاموش کردن ورود دومرحله‌ای": "Two-step sign-in turned off",
-  "خاموش کردن ورود دومرحله‌ای همکار به دست مدیر": "Two-step sign-in reset by an administrator"
+  "خاموش کردن ورود دومرحله‌ای همکار به دست مدیر": "Two-step sign-in reset by an administrator",
+  "همهٔ قطارها": "All trains",
+  "جستجوی کد کتیبه یا اندازه": "Search a panel code or size",
+  "{0} فضا در فهرست": "{0} spaces in the list",
+  "برگزیدن همهٔ آزادهای این فهرست": "Pick every free one in this list",
+  "{0} ردیف نخست نشان داده می‌شود؛ قطار را برگزینید یا جستجو کنید.": "The first {0} rows are shown; choose a train or search."
 }

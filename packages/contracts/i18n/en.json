@@ -3890,5 +3890,11 @@
   "مسدودسازی خودکار و موقت نشانی‌هایی که ترافیک مهاجم می‌فرستند، با هشدار به مدیر و امکان برداشتن مسدودی": "Automatic, temporary blocking of addresses that send hostile traffic, with an alert to the administrator and a way to lift the block",
   "هشدار وقتی از حساب یک همکار درخواستی با الگوی حمله فرستاده شود": "An alert when a request with an attack pattern is sent from a colleague’s account",
   "هشدارهای امنیتی": "Security alerts",
-  "ورود دومرحله‌ای با کد شش‌رقمی برنامهٔ احراز هویت گوشی، با ده کد بازیابی برای گوشی گم‌شده، از «صفحهٔ من»": "Two-step sign-in with the six-digit code from your phone’s authenticator app, with ten recovery codes for a lost phone, from “My page”"
+  "ورود دومرحله‌ای با کد شش‌رقمی برنامهٔ احراز هویت گوشی، با ده کد بازیابی برای گوشی گم‌شده، از «صفحهٔ من»": "Two-step sign-in with the six-digit code from your phone’s authenticator app, with ten recovery codes for a lost phone, from “My page”",
+  "خط {0} در سامانه نیست.": "Line {0} is not in the system.",
+  "هیواترو: فهرست کامل کتیبه‌های قطارها": "Hivatro: every train panel, listed",
+  "همهٔ قطارها، واگن‌ها و کتیبه‌های خطوط مترو از فایل کتیبه‌ها وارد سامانه شد؛ هر کتیبه با کد خودش، اندازه و وضعیتی که فایل گفته بود.": "Every train, wagon and panel of the metro lines came in from the panel spreadsheet, each panel with its own code, its size and the status the file gave it.",
+  "هر کتیبه با کد شش‌رقمی، جهت و اندازه‌اش در صفحهٔ هر خط، زیر قطار و واگن خودش": "Each panel with its six-digit code, orientation and size on its line’s page, under its train and wagon",
+  "ورود دوبارهٔ فایل کتیبه‌ها: چیزی دو بار ساخته نمی‌شود و چیزی پاک نمی‌شود": "Importing the panel file again makes nothing twice and deletes nothing",
+  "صفحهٔ آزادی فضاها و گزارش‌ها برای هزاران کتیبه بدون جاافتادگی": "Availability and reports now cover thousands of panels without leaving any out"
 }
