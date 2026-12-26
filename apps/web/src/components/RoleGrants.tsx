@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { OVERSIGHT_GRANTOR_ROLE, OVERSIGHT_PERMISSIONS, PERMISSIONS, PERMISSION_GROUPS, permissionGroup, type Permission } from '@hiva/contracts';
+import { FULL_ACCESS_GRANT, OVERSIGHT_GRANTOR_ROLE, OVERSIGHT_PERMISSIONS, PERMISSIONS, PERMISSION_GROUPS, permissionGroup, type Permission } from '@hiva/contracts';
 import { apiGet, apiPut } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { formatDateTime, localDigits } from '../lib/format';
@@ -17,6 +17,10 @@ import { DeleteRole, RoleForm, RoleHolders } from './RoleEditor';
 
 interface RoleRow {
   id: string; code: string; nameFa: string; nameEn: string; userCount: number; fullAccess: boolean;
+  /** ADR-164: the system administrator's own role — never narrowed. */
+  fixed?: boolean;
+  /** ADR-164: a full-access role the system administrator narrowed. */
+  restricted?: boolean;
   /** The organisation's own (audit F-3): renamed, recoloured, deleted here. */
   custom: boolean; color: string | null; description: string | null;
   permissions: string[]; defaults: string[]; differsFromDefault: boolean;
@@ -29,6 +33,7 @@ const GROUPED = PERMISSION_GROUPS.map((g) => ({
 })).filter((g) => g.permissions.length);
 
 function status(r: RoleRow): { tone: 'success' | 'warning' | 'info'; text: string } {
+  if (r.fullAccess && r.restricted) return { tone: 'warning', text: tr('دسترسی کامل — محدودشده') };
   if (r.fullAccess) return { tone: 'info', text: tr('دسترسی کامل') };
   if (r.custom) return { tone: 'success', text: tr('نقش سازمان') };
   if (!r.review) return { tone: 'warning', text: tr('پیش‌فرض — بازبینی نشده') };
@@ -64,18 +69,19 @@ export function RoleGrants() {
   if (isLoading) return <LoadingBlock />;
   if (error || !data || !role) return <ErrorBlock error={error} onRetry={() => void refetch()} />;
 
-  const locked = role.fullAccess || !editable;
   // Audit F-5: oversight is given by the system administrator in their own right, and only by them.
   const watched = (p: string) => (OVERSIGHT_PERMISSIONS as readonly string[]).includes(p);
   const grantsOversight = !!user?.roles.includes(OVERSIGHT_GRANTOR_ROLE) && !user?.delegatedRoles?.[OVERSIGHT_GRANTOR_ROLE];
+  // ADR-164: a full-access role is narrowed by the system administrator alone; their own role never.
+  const locked = !editable || !!role.fixed || (role.fullAccess && !grantsOversight);
   const toggle = (p: string) => setPicked((s) => { const n = new Set(s); if (n.has(p)) n.delete(p); else n.add(p); return n; });
   // "All" never reaches for oversight: that is a choice of its own (audit F-5).
   const toggleGroup = (ps: string[], on: boolean) => setPicked((s) => { const n = new Set(s); for (const p of ps) { if (on && !watched(p)) n.add(p); else if (!on) n.delete(p); } return n; });
 
-  const save = async () => {
+  const save = async (whole = false) => {
     setBusy(true);
     try {
-      const r = await apiPut<{ added: string[]; removed: string[] }>(`/roles/${role.code}/permissions`, { permissions: [...picked], note: note.trim() || undefined });
+      const r = await apiPut<{ added: string[]; removed: string[] }>(`/roles/${role.code}/permissions`, { permissions: whole ? [FULL_ACCESS_GRANT] : [...picked], note: note.trim() || undefined });
       toast(tr('دسترسی «{0}» ثبت شد — {1} داده، {2} گرفته.', role.nameFa, localDigits(r.added.length), localDigits(r.removed.length)));
       await qc.invalidateQueries({ queryKey: ['/roles'] });
       await qc.invalidateQueries({ queryKey: [`/roles/${role.code}/grants`] });
@@ -84,7 +90,7 @@ export function RoleGrants() {
 
   return (
     <div className="space-y-4" data-testid="role-grants">
-      <p className="rounded-lg bg-ink-50 px-4 py-3 text-xs leading-6 text-ink-600">{tr('مدیرعامل، قائم‌مقام، مدیر سیستم و مدیر اکانت به همهٔ سامانه دسترسی دارند. دسترسی هر نقش دیگر را مدیر سیستم همین‌جا می‌دهد؛ هر بخشی که به نقشی داده نشود، دارندگانش حتی آن را نمی‌بینند. قوانین فرآیند (Doc_H) برای همه برقرار می‌ماند — دسترسی، کسی را از قانون معاف نمی‌کند.')}</p>
+      <p className="rounded-lg bg-ink-50 px-4 py-3 text-xs leading-6 text-ink-600">{tr('مدیرعامل، قائم‌مقام، مدیر سیستم و مدیر اکانت به‌طور پیش‌فرض به همهٔ سامانه دسترسی دارند؛ مدیر سیستم می‌تواند دسترسی مدیرعامل، قائم‌مقام و مدیر اکانت را هم محدود کند یا دوباره کامل کند. دسترسی هر نقش دیگر را مدیر سیستم همین‌جا می‌دهد؛ هر بخشی که به نقشی داده نشود، دارندگانش حتی آن را نمی‌بینند. قوانین فرآیند (Doc_H) برای همه برقرار می‌ماند — دسترسی، کسی را از قانون معاف نمی‌کند.')}</p>
       <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
         <Card title={tr('نقش‌ها')} action={editable ? <Button size="sm" variant="secondary" onClick={() => setDialog('new')} data-testid="new-role">{tr('نقش تازه')}</Button> : undefined}>
           <ul className="divide-y divide-ink-100" role="listbox" aria-label={tr('نقش‌ها')}>
@@ -111,10 +117,12 @@ export function RoleGrants() {
 
         <Card
           title={loc(role, 'name')}
-          subtitle={role.fullAccess ? tr('به همهٔ سامانه دسترسی دارد؛ ثابت است.')
+          subtitle={role.fixed ? tr('به همهٔ سامانه دسترسی دارد؛ ثابت است.')
+            : role.fullAccess && role.restricted ? tr('دسترسی کامل این نقش را مدیر سیستم محدود کرده است: {0}، {1}', role.review?.grantedBy?.fullName ?? '—', role.review ? formatDateTime(role.review.at) : '—')
+            : role.fullAccess ? (grantsOversight ? tr('به همهٔ سامانه دسترسی دارد؛ با برداشتن تیک‌ها و ذخیره، محدود می‌شود.') : tr('به همهٔ سامانه دسترسی دارد؛ فقط مدیر سیستم می‌تواند آن را محدود کند.'))
             : role.review ? tr('آخرین تأیید: {0}، {1}{2}', role.review.grantedBy?.fullName ?? '—', formatDateTime(role.review.at), role.review.note ? ` — ${role.review.note}` : '')
             : tr('هنوز بازبینی نشده؛ دسترسی پیش‌فرض Doc_H برقرار است تا مدیر سیستم آن را تأیید یا تغییر دهد.')}
-          action={editable && !role.fullAccess ? (
+          action={editable && !role.fixed ? (
             <span className="flex flex-wrap items-center gap-1">
               <Button size="sm" variant="ghost" onClick={() => setShowHolders((v) => !v)}>{showHolders ? tr('بستن دارندگان') : tr('دارندگان')}</Button>
               <Button size="sm" variant="ghost" onClick={() => setShowHistory((v) => !v)}>{showHistory ? tr('بستن سابقه') : tr('سابقه')}</Button>
@@ -130,7 +138,7 @@ export function RoleGrants() {
               {!history.data?.length ? <p className="text-ink-500">{tr('هنوز چیزی ثبت نشده است.')}</p> : (
                 <ul className="space-y-1">
                   {history.data.map((h) => (
-                    <li key={h.id}>{tr('{0} — {1}: {2} دسترسی{3}{4}', formatDateTime(h.createdAt), h.grantedBy?.fullName ?? '—', localDigits(h.permissions.length), h.note ? ` — ${h.note}` : '', h.supersededAt ? '' : tr(' (در حال اجرا)'))}</li>
+                    <li key={h.id}>{tr('{0} — {1}: {2}{3}{4}', formatDateTime(h.createdAt), h.grantedBy?.fullName ?? '—', h.permissions.includes(FULL_ACCESS_GRANT) ? tr('دسترسی کامل') : tr('{0} دسترسی', localDigits(h.permissions.length)), h.note ? ` — ${h.note}` : '', h.supersededAt ? '' : tr(' (در حال اجرا)'))}</li>
                   ))}
                 </ul>
               )}
@@ -177,8 +185,10 @@ export function RoleGrants() {
                   : role.review ? tr('بدون تغییر') : tr('با «تأیید» همین دسترسی‌ها به نام شما ثبت می‌شود.')}
               </span>
               <div className="min-w-48 flex-1"><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr('یادداشت (اختیاری) — چرا؟')} aria-label={tr('یادداشت')} /></div>
-              {!role.custom && <Button variant="ghost" onClick={() => setPicked(new Set(role.defaults))}>{tr('پیش‌فرض Doc_H')}</Button>}
-              <Button variant="primary" loading={busy} disabled={!changes.added.length && !changes.removed.length && !!role.review} onClick={() => void save()}>
+              {role.fullAccess
+                ? role.restricted && <Button variant="secondary" loading={busy} onClick={() => void save(true)} data-testid="restore-full">{tr('بازگرداندن دسترسی کامل')}</Button>
+                : !role.custom && <Button variant="ghost" onClick={() => setPicked(new Set(role.defaults))}>{tr('پیش‌فرض Doc_H')}</Button>}
+              <Button variant="primary" loading={busy} disabled={!changes.added.length && !changes.removed.length && (!!role.review || role.fullAccess)} onClick={() => void save()}>
                 {changes.added.length || changes.removed.length ? tr('ذخیره و تأیید') : tr('تأیید')}
               </Button>
             </div>

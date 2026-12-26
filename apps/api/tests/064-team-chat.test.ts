@@ -50,7 +50,12 @@ describe('Team chat (audit F-5)', () => {
 
   it('gives oversight to nobody by default — the full-access roles included', async () => {
     for (const [role, ps] of Object.entries(ROLE_PERMISSIONS)) expect(ps, role).not.toContain('chat.oversight');
-    for (const role of FULL_ACCESS_ROLES) expect(effectiveRoleMap({ [role]: ['chat.oversight'] })[role as RoleCode]).not.toContain('chat.oversight');
+    for (const role of FULL_ACCESS_ROLES) {
+      expect(effectiveRoleMap({})[role as RoleCode]).not.toContain('chat.oversight');
+      expect(effectiveRoleMap({ [role]: ['*'] })[role as RoleCode]).not.toContain('chat.oversight');
+    }
+    // The system administrator's own role is fixed (ADR-164): whatever is stored, it holds everything but oversight.
+    expect(effectiveRoleMap({ SUPER_ADMIN: ['chat.oversight'] }).SUPER_ADMIN).not.toContain('chat.oversight');
     for (const token of [admin, ceo]) expect(expectOk(await get('/auth/me', token), 'me').permissions).not.toContain('chat.oversight');
     expect((await get('/chat/oversight/conversations', admin)).status).toBe(403);
     // Everyone chats; managers open channels.

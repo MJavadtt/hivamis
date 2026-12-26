@@ -3940,5 +3940,11 @@
   "افزودن شرکت همکار به دسترسی «crm.lead.write» نیاز دارد.": "Adding a partner company requires the “crm.lead.write” permission.",
   "افزودن بازاریاب تازه برای همکاران اکانت": "Account colleagues can add a new marketer",
   "کارشناسان اکانت و امور مشتریان هنگام ثبت مشتری یا سرنخ تازه، اگر بازاریاب در فهرست نباشد، همان‌جا آن را می‌افزایند و انتخاب می‌کنند. ویرایش و کنار گذاشتن بازاریابان همچنان با مدیر سیستم است.": "When registering a new client or lead, account and customer-affairs executives add a marketer who isn't on the list right there and pick them. Editing and retiring marketers stays with the system administrator.",
-  "دکمهٔ «+ بازاریاب تازه» در ثبت مشتری و سرنخ برای کارشناسان اکانت و امور مشتریان": "A “+ New marketer” button when registering a client or lead, for account and customer-affairs executives"
+  "دکمهٔ «+ بازاریاب تازه» در ثبت مشتری و سرنخ برای کارشناسان اکانت و امور مشتریان": "A “+ New marketer” button when registering a client or lead, for account and customer-affairs executives",
+  "نقش مدیر سیستم به همهٔ سامانه دسترسی دارد و دسترسی‌اش کم یا زیاد نمی‌شود.": "The system administrator role has access to the whole system; its access is not narrowed or widened.",
+  "دسترسی نقش‌هایی که دسترسی کامل دارند را فقط مدیر سیستم تغییر می‌دهد.": "Only the system administrator changes the access of full-access roles.",
+  "کنترل دسترسی نقش‌های با دسترسی کامل به دست مدیر سیستم": "The system administrator controls the access of full-access roles",
+  "مدیر سیستم حالا می‌تواند دسترسی مدیرعامل، قائم‌مقام و مدیر اکانت را هم مثل هر نقش دیگر محدود کند و هر وقت خواست دوباره کامل کند. نقش خود مدیر سیستم ثابت می‌ماند.": "The system administrator can now narrow the managing director's, deputy's and account manager's access like any other role's, and make it complete again whenever they choose. The system administrator's own role stays fixed.",
+  "محدود کردن دسترسی نقش‌های با دسترسی کامل و دکمهٔ «بازگرداندن دسترسی کامل» در صفحهٔ نقش‌ها": "Narrowing full-access roles, and a “Restore full access” button on the roles page",
+  "مدیریت سامانه": "System administration"
 }

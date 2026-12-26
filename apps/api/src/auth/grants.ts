@@ -9,7 +9,7 @@
  */
 import {
   SPLIT_PERMISSIONS, withSplitPermissions,
-  FULL_ACCESS_ROLES, OVERSIGHT_GRANTOR_ROLE, OVERSIGHT_PERMISSIONS, PERMISSIONS, effectiveRoleMap, permissionsForRoles,
+  FIXED_ROLES, FULL_ACCESS_GRANT, FULL_ACCESS_ROLES, OVERSIGHT_GRANTOR_ROLE, OVERSIGHT_PERMISSIONS, PERMISSIONS, effectiveRoleMap, permissionsForRoles,
   type Permission, type RoleCode, type RoleMap,
 } from '@hiva/contracts';
 import type { Tx } from '../db.js';
@@ -95,12 +95,16 @@ export const mayGrantOversight = (actor: { roles: readonly string[]; delegatedRo
  */
 export const isSystemAdmin = mayGrantOversight;
 
+/** What a full-access role holds when given back everything. */
+const effectiveRoleMapAfterWhole = (role: RoleCode): readonly Permission[] => effectiveRoleMap({ [role]: [FULL_ACCESS_GRANT] })[role] ?? [];
+
 export const oversightRefused = () =>
   new AppError(403, 'OVERSIGHT_GRANTOR_ONLY', 'دسترسی بازبینی گفت‌وگوها را فقط مدیر سیستم می‌دهد.');
 
 /**
- * Grant a role exactly these permissions in an organisation. The full-access roles are not grantable:
- * they hold everything but oversight. Returns what changed against what the role held a moment ago.
+ * Grant a role exactly these permissions in an organisation. A full-access role is granted by the system
+ * administrator alone (ADR-164): narrowed to a list, or given back everything with `['*']`; the system
+ * administrator's own role is never granted. Returns what changed against what the role held a moment ago.
  * Adding an oversight permission is the system administrator's alone; taking it away is anyone's who
  * manages roles.
  */
@@ -108,18 +112,25 @@ export async function setRoleGrant(tx: Tx, input: {
   organizationId: string; roleCode: string; permissions: readonly string[]; note?: string | null; actorId: string;
   mayGrantOversight: boolean;
 }) {
-  if (FULL_ACCESS_ROLES.includes(input.roleCode as RoleCode)) {
-    throw badRequest('FULL_ACCESS_ROLE', 'این نقش به همهٔ سامانه دسترسی دارد و دسترسی‌اش کم یا زیاد نمی‌شود.');
+  const fullRole = FULL_ACCESS_ROLES.includes(input.roleCode as RoleCode);
+  if (FIXED_ROLES.includes(input.roleCode as RoleCode)) {
+    throw badRequest('FIXED_ROLE', 'نقش مدیر سیستم به همهٔ سامانه دسترسی دارد و دسترسی‌اش کم یا زیاد نمی‌شود.');
   }
-  const unknown = input.permissions.filter((p) => !(p in PERMISSIONS));
+  // ADR-164: a full-access role is narrowed, or given back everything, by the system administrator alone.
+  if (fullRole && !input.mayGrantOversight) {
+    throw new AppError(403, 'SYSTEM_ADMIN_ONLY', 'دسترسی نقش‌هایی که دسترسی کامل دارند را فقط مدیر سیستم تغییر می‌دهد.');
+  }
+  const whole = fullRole && input.permissions.includes(FULL_ACCESS_GRANT);
+  const unknown = input.permissions.filter((p) => !(p in PERMISSIONS) && !(fullRole && p === FULL_ACCESS_GRANT));
   if (unknown.length) throw badRequest('UNKNOWN_PERMISSION', `دسترسی ناشناخته: ${unknown.join('، ')}`);
-  const permissions = [...new Set(input.permissions)].sort();
+  const permissions = whole ? [FULL_ACCESS_GRANT] : [...new Set(input.permissions)].sort();
   const before = new Set<string>((await grantsOf(input.organizationId, tx)).map[input.roleCode as RoleCode] ?? []);
   await tx.roleGrant.updateMany({ where: { organizationId: input.organizationId, roleCode: input.roleCode, supersededAt: null }, data: { supersededAt: new Date() } });
   const row = await tx.roleGrant.create({
     data: { organizationId: input.organizationId, roleCode: input.roleCode, permissions, note: input.note ?? null, grantedById: input.actorId },
   });
-  const added = permissions.filter((p) => !before.has(p));
+  const now: string[] = whole ? [...effectiveRoleMapAfterWhole(input.roleCode as RoleCode)] : permissions;
+  const added = now.filter((p) => !before.has(p)).sort();
   if (!input.mayGrantOversight && added.some((p) => OVERSIGHT_PERMISSIONS.includes(p as Permission))) throw oversightRefused();
-  return { row, added, removed: [...before].filter((p) => !permissions.includes(p)).sort() };
+  return { row, added, removed: [...before].filter((p) => !now.includes(p)).sort() };
 }

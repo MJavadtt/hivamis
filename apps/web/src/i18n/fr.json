@@ -4329,5 +4329,13 @@
   "جستجو در متن یادداشت‌ها": "Rechercher dans le texte des notes",
   "بازهٔ تاریخ (فعال)": "Période (active)",
   "بازهٔ تاریخ": "Période",
-  "پاک کردن": "Effacer"
+  "پاک کردن": "Effacer",
+  "بازاریاب را مدیر سیستم و همکاران اکانت می‌افزایند و ویرایش آن با مدیر سیستم است؛ شرکت همکار را فروشنده هم هنگام ثبت سرنخ می‌تواند بیفزاید.": "L’administrateur système et les collègues du compte ajoutent les apporteurs d’affaires, et seul l’administrateur les modifie ; un vendeur peut aussi ajouter une société partenaire en enregistrant un prospect.",
+  "دسترسی کامل — محدودشده": "Accès complet — restreint",
+  "مدیرعامل، قائم‌مقام، مدیر سیستم و مدیر اکانت به‌طور پیش‌فرض به همهٔ سامانه دسترسی دارند؛ مدیر سیستم می‌تواند دسترسی مدیرعامل، قائم‌مقام و مدیر اکانت را هم محدود کند یا دوباره کامل کند. دسترسی هر نقش دیگر را مدیر سیستم همین‌جا می‌دهد؛ هر بخشی که به نقشی داده نشود، دارندگانش حتی آن را نمی‌بینند. قوانین فرآیند (Doc_H) برای همه برقرار می‌ماند — دسترسی، کسی را از قانون معاف نمی‌کند.": "Le directeur général, l’adjoint, l’administrateur système et le responsable de compte ont par défaut accès à tout le système ; l’administrateur système peut aussi restreindre l’accès du directeur général, de l’adjoint et du responsable de compte, ou le rendre de nouveau complet. L’administrateur système accorde ici l’accès de chaque autre rôle ; ce qui n’est pas accordé à un rôle, ses titulaires ne le voient même pas. Les règles du processus (Doc_H) s’appliquent à tous — un accès n’exempte personne.",
+  "دسترسی کامل این نقش را مدیر سیستم محدود کرده است: {0}، {1}": "L’administrateur système a restreint l’accès complet de ce rôle : {0}, {1}",
+  "به همهٔ سامانه دسترسی دارد؛ با برداشتن تیک‌ها و ذخیره، محدود می‌شود.": "A accès à tout le système ; décochez et enregistrez pour le restreindre.",
+  "به همهٔ سامانه دسترسی دارد؛ فقط مدیر سیستم می‌تواند آن را محدود کند.": "A accès à tout le système ; seul l’administrateur système peut le restreindre.",
+  "{0} — {1}: {2}{3}{4}": "{0} — {1} : {2}{3}{4}",
+  "بازگرداندن دسترسی کامل": "Rétablir l’accès complet"
 }

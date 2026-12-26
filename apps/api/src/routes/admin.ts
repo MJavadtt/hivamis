@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import {
   createUserSchema, updateUserSchema, paginationSchema, roleGrantSchema, createRoleSchema, updateRoleSchema,
   setUserPasswordSchema, userPermissionsSchema, actAsSchema, removeUserSchema, OVERSIGHT_GRANTOR_ROLE,
-  ALL_PERMISSIONS, FULL_ACCESS_ROLES, OVERSIGHT_PERMISSIONS, PERMISSIONS, ROLE_PERMISSIONS, type RoleCode,
+  ALL_PERMISSIONS, FIXED_ROLES, FULL_ACCESS_GRANT, FULL_ACCESS_ROLES, OVERSIGHT_PERMISSIONS, PERMISSIONS, ROLE_PERMISSIONS, type RoleCode,
 } from '@hiva/contracts';
 import { findRoles, newRoleCode, roleReferences, rolesOf } from '../auth/roles.js';
 import type { Tx } from '../db.js';
@@ -560,6 +560,9 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         custom: r.organizationId !== null,
         userCount: holders.find((h) => h.roleId === r.id)?._count._all ?? 0,
         fullAccess: FULL_ACCESS_ROLES.includes(code),
+        // ADR-164: the system administrator's own role is fixed; another full-access role may have been narrowed.
+        fixed: FIXED_ROLES.includes(code),
+        restricted: FULL_ACCESS_ROLES.includes(code) && !!grant && !grant.permissions.includes(FULL_ACCESS_GRANT),
         permissions, defaults,
         review: grant ? { at: grant.createdAt, note: grant.note, grantedBy: granters.find((g) => g.id === grant.grantedById) ?? null } : null,
         differsFromDefault: permissions.length !== defaults.length || permissions.some((p) => !defaults.includes(p)),

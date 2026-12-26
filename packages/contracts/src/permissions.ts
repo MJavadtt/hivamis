@@ -345,6 +345,15 @@ export const NON_KEY_PERMISSIONS: Permission[] = [
  * exception (waiver) remains the way past one.
  */
 export const FULL_ACCESS_ROLES: readonly RoleCode[] = ['SUPER_ADMIN', 'CEO', 'DEPUTY', 'ACCOUNT_MANAGER'];
+/**
+ * The owner (2026-12-26; ADR-164): «مدیر سیستم باید بتواند دسترسی کسانی که دسترسی کامل دارند را هم کنترل کند».
+ * The full-access roles start with everything, but the system administrator — in their own right, and only they —
+ * may narrow one, and give it back in full. The system administrator's own role stays fixed: it is the one that
+ * controls the others, and narrowing it could leave nobody able to undo the change.
+ */
+export const FIXED_ROLES: readonly RoleCode[] = ['SUPER_ADMIN'];
+/** A grant of a full-access role that gives it back everything — including permissions added to the code later. */
+export const FULL_ACCESS_GRANT = '*';
 /** «مدیران بالاتر»: who sees every colleague's records whatever is granted (the owner, 2026-11-14; ADR-127). */
 // Account works with every client and project (the owner, 2026-11-17; ADR-134): it sees them all.
 export const SEE_ALL_ROLES: readonly RoleCode[] = ['SUPER_ADMIN', 'CEO', 'DEPUTY', 'ACCOUNT_MANAGER', 'ACCOUNT_EXEC'];
@@ -427,16 +436,18 @@ export function withSplitPermissions(permissions: readonly string[], savedAt: Da
 export type RoleMap = Record<string, readonly Permission[]>;
 
 /**
- * The roles as an organisation has them: the full-access roles hold everything but oversight, whatever is stored;
- * the rest hold what the administrator granted, or the default until one has been.
+ * The roles as an organisation has them: the full-access roles hold everything but oversight unless the system
+ * administrator narrowed one (ADR-164; the administrator's own role, never); the rest hold what the administrator granted, or the default until one has been.
  */
 export function effectiveRoleMap(granted: Partial<Record<string, readonly string[]>> = {}): RoleMap {
   const out: Record<string, readonly Permission[]> = {};
   const known = (ps: readonly string[]) => ps.filter((p): p is Permission => p in PERMISSIONS);
   for (const role of Object.keys(ROLE_PERMISSIONS) as RoleCode[]) {
+    const g = granted[role];
     out[role] = FULL_ACCESS_ROLES.includes(role)
-      ? fullAccessFor(role)
-      : (granted[role] ? known(granted[role]!) : ROLE_PERMISSIONS[role]);
+      // ADR-164: a full-access role holds everything until the system administrator narrows it.
+      ? (!g || FIXED_ROLES.includes(role) || g.includes(FULL_ACCESS_GRANT) ? fullAccessFor(role) : known(g))
+      : (g ? known(g) : ROLE_PERMISSIONS[role]);
   }
   // An organisation's own roles (audit F-3) hold exactly what they were granted — there is no default.
   for (const [role, ps] of Object.entries(granted)) if (!(role in out) && ps) out[role] = known(ps);

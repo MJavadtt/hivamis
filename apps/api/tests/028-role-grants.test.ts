@@ -41,12 +41,42 @@ describe('Who may do what', () => {
     expect(rep.permissions.sort()).toEqual([...ROLE_PERMISSIONS.SALES_REP].sort());
   });
 
-  it('lets only an administrator grant, never to the full-access roles, and only real permissions', async () => {
+  it('lets only an administrator grant, a full-access role only the system administrator, never theirs, and only real permissions', async () => {
     expect((await put('/roles/SALES_REP/permissions', T.sales, { permissions: [] })).status).toBe(403);
-    expect((await put('/roles/CEO/permissions', T.admin, { permissions: [] })).body.error.code).toBe('FULL_ACCESS_ROLE');
+    expect((await put('/roles/SUPER_ADMIN/permissions', T.admin, { permissions: [] })).body.error.code).toBe('FIXED_ROLE');
+    // The managing director holds `admin.roles` too, but narrowing a full-access role is the system administrator's (ADR-164).
+    expect((await put('/roles/DEPUTY/permissions', T.ceo, { permissions: [] })).body.error.code).toBe('SYSTEM_ADMIN_ONLY');
+    expect((await put('/roles/SALES_REP/permissions', T.admin, { permissions: ['*'] })).body.error.code).toBe('UNKNOWN_PERMISSION');
     expect((await put('/roles/SALES_REP/permissions', T.admin, { permissions: ['crm.lead.read', 'nonsense.do'] })).body.error.code).toBe('UNKNOWN_PERMISSION');
     expect((await put('/roles/NO_SUCH_ROLE/permissions', T.admin, { permissions: [] })).status).toBe(404);
-    await expect(prisma.roleGrant.create({ data: { organizationId: 'x', roleCode: 'DEPUTY', permissions: [], grantedById: 'x' } })).rejects.toThrow();
+    const org = (await prisma.user.findFirstOrThrow({ where: { email: 'admin@hiva.local' } })).organizationId;
+    const adminId = (await prisma.user.findFirstOrThrow({ where: { email: 'admin@hiva.local' } })).id;
+    await expect(prisma.roleGrant.create({ data: { organizationId: org, roleCode: 'SUPER_ADMIN', permissions: [], grantedById: adminId } })).rejects.toThrow(/role_grants_not_fixed_role/);
+  });
+
+  it('lets the system administrator narrow a full-access role and give it back in full (ADR-164)', async () => {
+    const before = await session('deputy@hiva.local');
+    const full = expectOk(await get('/auth/me', before.accessToken), 'me').permissions as string[];
+    expect(full).toContain('crm.lead.write');
+    const narrowed = expectOk(await put('/roles/DEPUTY/permissions', T.admin, { permissions: full.filter((p) => p !== 'crm.lead.write' && p !== 'admin.roles'), note: 'سرنخ با فروش' }), 'narrow');
+    expect(narrowed).toMatchObject({ added: [], removed: ['admin.roles', 'crm.lead.write'] });
+    // In force at once: the older token is sent for a fresh one, which lacks what was taken.
+    expect((await call('GET', '/auth/me', { token: before.accessToken })).body.error.code).toBe('GRANTS_CHANGED');
+    const now = await refresh(before.refreshToken);
+    const me = expectOk(await get('/auth/me', now.accessToken), 'me after');
+    expect(me.permissions).not.toContain('crm.lead.write');
+    expect(me.permissions).toContain('crm.lead.read');
+    const row = expectOk(await get('/roles', T.admin), 'roles').find((r: any) => r.code === 'DEPUTY');
+    expect(row).toMatchObject({ fullAccess: true, fixed: false, restricted: true });
+    expect(expectOk(await get('/roles', T.admin), 'roles').find((r: any) => r.code === 'SUPER_ADMIN')).toMatchObject({ fixed: true, restricted: false });
+
+    const back = expectOk(await put('/roles/DEPUTY/permissions', T.admin, { permissions: ['*'] }), 'restore');
+    expect(back).toMatchObject({ added: ['admin.roles', 'crm.lead.write'], removed: [], permissions: ['*'] });
+    const again = await refresh(now.refreshToken);
+    expect([...expectOk(await get('/auth/me', again.accessToken), 'me full').permissions].sort()).toEqual([...full].sort());
+    expect(expectOk(await get('/roles', T.admin), 'roles').find((r: any) => r.code === 'DEPUTY')).toMatchObject({ restricted: false });
+    const trail = await prisma.auditEvent.findMany({ where: { entityType: 'role', entityId: 'DEPUTY' }, orderBy: { createdAt: 'asc' } });
+    expect(trail.length).toBeGreaterThanOrEqual(2);
   });
 
   it('takes a permission away at once — the next request with an older token is sent for a fresh one', async () => {

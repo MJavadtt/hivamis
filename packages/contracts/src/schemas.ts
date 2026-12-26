@@ -258,7 +258,8 @@ export const convertLeadSchema = z.object({
 
 /** A role's permissions as the system administrator grants them (Hivamis task 6). */
 export const roleGrantSchema = z.object({
-  permissions: z.array(z.string().trim().min(3).max(60)).max(200),
+  // '*' (ADR-164): a full-access role given back everything — accepted for those roles alone, by the server.
+  permissions: z.array(z.union([z.literal('*'), z.string().trim().min(3).max(60)])).max(200),
   note: z.string().trim().max(500).optional(),
 });
 

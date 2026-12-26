@@ -5162,3 +5162,23 @@ words, the deadline warning once and again after a move, done-marking rights, an
 
 **Tests.** `027-lead-sources`: the account executive sees the option, adds a marketer (audited), cannot retire it;
 the sales representative is still refused.
+
+## ADR-164 — The system administrator controls the full-access roles too
+
+**Date.** 2026-12-26. **Asked by.** The owner: «مدیر سیستم باید بتواند دسترسی کسانی که دسترسی کامل دارند را هم کنترل کند».
+This revises Hivamis task 6, where the four full-access roles were fixed.
+
+**Decision.**
+- `CEO`, `DEPUTY` and `ACCOUNT_MANAGER` still start with every permission but oversight. The system administrator,
+  in their own right (`isSystemAdmin`, never by delegation), may grant one of them a list in the role editor, like
+  any other role. Another holder of `admin.roles` gets `403 SYSTEM_ADMIN_ONLY`.
+- «بازگرداندن دسترسی کامل» saves the grant `['*']` (`FULL_ACCESS_GRANT`). It means everything, including permissions
+  added to the code later; a narrowed list does not gain later permissions, as for any role.
+- `SUPER_ADMIN` (`FIXED_ROLES`) is never granted (`400 FIXED_ROLE`, and the database check `role_grants_not_fixed_role`
+  in place of `role_grants_not_full_access`). It controls the others, and narrowing it could leave nobody able to undo it.
+- Per-person denials already applied to holders of these roles (the system administrator excepted); unchanged.
+- Each grant is a new version of the rules and stamps holders' tokens stale, so a narrowing applies on the next
+  request; the grant history shows «دسترسی کامل» for a `'*'` row.
+
+**Tests.** `028-role-grants`: the system administrator narrows the deputy and restores it; the managing director is
+refused; `SUPER_ADMIN` is refused by the route and the database. `064-team-chat`: oversight stays nobody's by default.

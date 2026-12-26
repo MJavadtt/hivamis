@@ -4286,5 +4286,11 @@
   "افزودن شرکت همکار به دسترسی «crm.lead.write» نیاز دارد.": "Ajouter une société partenaire nécessite l’autorisation « crm.lead.write ».",
   "افزودن بازاریاب تازه برای همکاران اکانت": "Les collègues du compte peuvent ajouter un nouvel apporteur d’affaires",
   "کارشناسان اکانت و امور مشتریان هنگام ثبت مشتری یا سرنخ تازه، اگر بازاریاب در فهرست نباشد، همان‌جا آن را می‌افزایند و انتخاب می‌کنند. ویرایش و کنار گذاشتن بازاریابان همچنان با مدیر سیستم است.": "Lors de l’enregistrement d’un nouveau client ou prospect, les chargés de compte et du service client ajoutent sur place un apporteur d’affaires absent de la liste et le choisissent. La modification et le retrait des apporteurs restent du ressort de l’administrateur système.",
-  "دکمهٔ «+ بازاریاب تازه» در ثبت مشتری و سرنخ برای کارشناسان اکانت و امور مشتریان": "Un bouton « + Nouvel apporteur d’affaires » à l’enregistrement d’un client ou prospect, pour les chargés de compte et du service client"
+  "دکمهٔ «+ بازاریاب تازه» در ثبت مشتری و سرنخ برای کارشناسان اکانت و امور مشتریان": "Un bouton « + Nouvel apporteur d’affaires » à l’enregistrement d’un client ou prospect, pour les chargés de compte et du service client",
+  "نقش مدیر سیستم به همهٔ سامانه دسترسی دارد و دسترسی‌اش کم یا زیاد نمی‌شود.": "Le rôle d’administrateur système a accès à tout le système ; son accès n’est ni restreint ni étendu.",
+  "دسترسی نقش‌هایی که دسترسی کامل دارند را فقط مدیر سیستم تغییر می‌دهد.": "Seul l’administrateur système modifie l’accès des rôles à accès complet.",
+  "کنترل دسترسی نقش‌های با دسترسی کامل به دست مدیر سیستم": "L’administrateur système contrôle l’accès des rôles à accès complet",
+  "مدیر سیستم حالا می‌تواند دسترسی مدیرعامل، قائم‌مقام و مدیر اکانت را هم مثل هر نقش دیگر محدود کند و هر وقت خواست دوباره کامل کند. نقش خود مدیر سیستم ثابت می‌ماند.": "L’administrateur système peut désormais restreindre l’accès du directeur général, de l’adjoint et du responsable de compte comme celui de tout autre rôle, et le rendre de nouveau complet quand il le souhaite. Le rôle de l’administrateur système reste fixe.",
+  "محدود کردن دسترسی نقش‌های با دسترسی کامل و دکمهٔ «بازگرداندن دسترسی کامل» در صفحهٔ نقش‌ها": "Restreindre les rôles à accès complet, et un bouton « Rétablir l’accès complet » sur la page des rôles",
+  "مدیریت سامانه": "Administration du système"
 }

@@ -238,7 +238,7 @@ export function LeadReferrers() {
 
   return (
     <div className="space-y-5">
-      <Card title={tr('افزودن به فهرست')} subtitle={tr('بازاریابان را فقط مدیر سیستم می‌افزاید؛ شرکت همکار را فروشنده هم هنگام ثبت سرنخ می‌تواند بیفزاید.')}>
+      <Card title={tr('افزودن به فهرست')} subtitle={tr('بازاریاب را مدیر سیستم و همکاران اکانت می‌افزایند و ویرایش آن با مدیر سیستم است؛ شرکت همکار را فروشنده هم هنگام ثبت سرنخ می‌تواند بیفزاید.')}>
         <div className="flex flex-wrap items-end gap-3 p-4">
           <div className="flex gap-1.5" role="group" aria-label={tr('نوع')}>
             <Chip on={form.kind === 'MARKETER'} onClick={() => setForm((f) => ({ ...f, kind: 'MARKETER' }))}>{tr('بازاریاب')}</Chip>

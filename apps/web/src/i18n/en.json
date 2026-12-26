@@ -4875,5 +4875,13 @@
   "جستجو در متن یادداشت‌ها": "Search the notes' text",
   "بازهٔ تاریخ (فعال)": "Date range (on)",
   "بازهٔ تاریخ": "Date range",
-  "پاک کردن": "Clear"
+  "پاک کردن": "Clear",
+  "بازاریاب را مدیر سیستم و همکاران اکانت می‌افزایند و ویرایش آن با مدیر سیستم است؛ شرکت همکار را فروشنده هم هنگام ثبت سرنخ می‌تواند بیفزاید.": "The system administrator and account colleagues add marketers, and only the administrator edits them; a seller can also add a partner company while recording a lead.",
+  "دسترسی کامل — محدودشده": "Full access — narrowed",
+  "مدیرعامل، قائم‌مقام، مدیر سیستم و مدیر اکانت به‌طور پیش‌فرض به همهٔ سامانه دسترسی دارند؛ مدیر سیستم می‌تواند دسترسی مدیرعامل، قائم‌مقام و مدیر اکانت را هم محدود کند یا دوباره کامل کند. دسترسی هر نقش دیگر را مدیر سیستم همین‌جا می‌دهد؛ هر بخشی که به نقشی داده نشود، دارندگانش حتی آن را نمی‌بینند. قوانین فرآیند (Doc_H) برای همه برقرار می‌ماند — دسترسی، کسی را از قانون معاف نمی‌کند.": "The managing director, deputy, system administrator and account manager have access to the whole system by default; the system administrator can also narrow the managing director's, deputy's and account manager's access, or make it complete again. The system administrator grants every other role's access here; whatever a role is not given, its holders don't even see. The process rules (Doc_H) apply to everyone — access exempts no one from them.",
+  "دسترسی کامل این نقش را مدیر سیستم محدود کرده است: {0}، {1}": "The system administrator narrowed this role's full access: {0}, {1}",
+  "به همهٔ سامانه دسترسی دارد؛ با برداشتن تیک‌ها و ذخیره، محدود می‌شود.": "Has access to the whole system; untick and save to narrow it.",
+  "به همهٔ سامانه دسترسی دارد؛ فقط مدیر سیستم می‌تواند آن را محدود کند.": "Has access to the whole system; only the system administrator can narrow it.",
+  "{0} — {1}: {2}{3}{4}": "{0} — {1}: {2}{3}{4}",
+  "بازگرداندن دسترسی کامل": "Restore full access"
 }
