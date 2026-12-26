@@ -23,6 +23,9 @@ export const PERMISSIONS = {
   'crm.contact.write': 'ایجاد/ویرایش مخاطب',
   'crm.activity.read': 'مشاهده فعالیت/مذاکره',
   'crm.activity.write': 'ثبت فعالیت/مذاکره',
+  // The owner (2026-12-26; ADR-163): the account and customer-affairs colleagues add a new marketer where they
+  // register a client. Editing or retiring one stays the list keeper's (`admin.settings`).
+  'crm.marketer.add': 'افزودن بازاریاب تازه به فهرست بازاریابان',
 
   // Brief
   'brief.read': 'مشاهده بریف',
@@ -369,7 +372,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, Permission[]> = {
   ACCOUNT_MANAGER: fullAccessFor('ACCOUNT_MANAGER'),
   // Every account colleague may edit anything (ADR-134): every field of every record it sees — and it sees
   // them all. Creating, approving and signing stay each role's own (Doc_H's separation of duties).
-  ACCOUNT_EXEC: [...ACCOUNT_CORE.filter((p) => p !== 'project.close'), 'crm.lead.read', 'record.edit_all', 'record.see_all', 'system.updates', ...EVERYONE],
+  ACCOUNT_EXEC: [...ACCOUNT_CORE.filter((p) => p !== 'project.close'), 'crm.lead.read', 'record.edit_all', 'record.see_all', 'system.updates', 'crm.marketer.add', ...EVERYONE],
   UNIT_MANAGER: [...UNIT_CORE, 'record.delete', 'form.approve', 'proposal.unit_approve', 'supplier.write', 'supplier.evaluate', 'task.assign', 'brand.manage', 'chat.channel.create', 'meeting.approve', 'record.see_unit', ...EVERYONE],
   UNIT_MEMBER: [...UNIT_CORE, ...EVERYONE],
   PMO_MANAGER: [...PMO_CORE, 'record.delete', 'report.executive', 'form.approve', 'project.close', 'rules.manage', 'chat.channel.create', 'meeting.approve', 'venue.manage', 'venue.sms', 'site.close', 'site.configure', 'record.see_all', ...EVERYONE],
@@ -406,6 +409,8 @@ export const SPLIT_PERMISSIONS: readonly { permission: Permission; from: Permiss
   { permission: 'task.monitor', from: 'task.assign' },
   // ADR-152: the account team hears of the system's own updates.
   { permission: 'system.updates', from: 'record.edit_all' },
+  // ADR-163: the account team adds a new marketer where it registers a client.
+  { permission: 'crm.marketer.add', from: 'record.edit_all' },
 ];
 
 /** `arrived`: when each split reached this server, by permission (absent: not yet, so every grant predates it). */

@@ -75,8 +75,8 @@ function PersonPicker({ people, value, onChange, emptyFa }: { people: Person[]; 
 
 /**
  * Phase 14 (ADR-143): a marketer or partner company added where the lead is being registered, without
- * leaving the form. Who may add which is the server's rule (a marketer: the system administrator's
- * list, `admin.settings`; a partner company: anyone who registers leads). A name already on the list is
+ * leaving the form. Who may add which is the server's rule (a marketer: the system administrator, or
+ * whoever holds `crm.marketer.add` — the account team, ADR-163; a partner company: anyone who registers leads). A name already on the list is
  * picked instead of added twice.
  */
 export function ReferrerQuickAdd({ kind, onAdded }: { kind: 'MARKETER' | 'PARTNER'; onAdded: (id: string) => void }) {

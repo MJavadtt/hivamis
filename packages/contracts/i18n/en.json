@@ -3934,5 +3934,11 @@
   "ظاهر تازهٔ یادداشت‌ها و پیگیری‌ها": "A fresh look for notes and follow-ups",
   "جعبهٔ یادداشت ساده‌تر شد: متن، و زیر آن چهار ابزار کوچک برای فایل، نام بردن، مهلت و محرمانگی؛ هر انتخاب به شکل برچسبی کوچک دیده می‌شود و یادداشت‌ها مثل یک گفت‌وگو زیر هم می‌آیند.": "The note box is simpler: the text, and under it four small tools for a file, a mention, a deadline and confidentiality; each choice shows as a small chip, and the notes follow one another like a conversation.",
   "نوشتن @ فهرست همکاران را باز می‌کند و نام انتخاب‌شده در متن می‌نشیند؛ Ctrl+Enter یادداشت را ثبت می‌کند": "Typing @ opens the list of colleagues and puts the chosen name in the text; Ctrl+Enter saves the note",
-  "صفحهٔ «پیگیری‌ها» با زبانه‌های وضعیت و فیلترهای جمع‌وجور": "The Follow-ups page with status tabs and compact filters"
+  "صفحهٔ «پیگیری‌ها» با زبانه‌های وضعیت و فیلترهای جمع‌وجور": "The Follow-ups page with status tabs and compact filters",
+  "افزودن بازاریاب تازه به فهرست بازاریابان": "Adding a new marketer to the marketers list",
+  "افزودن بازاریاب به دسترسی «crm.marketer.add» یا «admin.settings» نیاز دارد.": "Adding a marketer requires the “crm.marketer.add” or “admin.settings” permission.",
+  "افزودن شرکت همکار به دسترسی «crm.lead.write» نیاز دارد.": "Adding a partner company requires the “crm.lead.write” permission.",
+  "افزودن بازاریاب تازه برای همکاران اکانت": "Account colleagues can add a new marketer",
+  "کارشناسان اکانت و امور مشتریان هنگام ثبت مشتری یا سرنخ تازه، اگر بازاریاب در فهرست نباشد، همان‌جا آن را می‌افزایند و انتخاب می‌کنند. ویرایش و کنار گذاشتن بازاریابان همچنان با مدیر سیستم است.": "When registering a new client or lead, account and customer-affairs executives add a marketer who isn't on the list right there and pick them. Editing and retiring marketers stays with the system administrator.",
+  "دکمهٔ «+ بازاریاب تازه» در ثبت مشتری و سرنخ برای کارشناسان اکانت و امور مشتریان": "A “+ New marketer” button when registering a client or lead, for account and customer-affairs executives"
 }

@@ -124,7 +124,8 @@ const crmRoutes: FastifyPluginAsync = async (app) => {
       staff: people.filter((u) => u.department?.code !== SALES_DEPARTMENT).map(person),
       marketers: referrers.filter((r) => r.kind === 'MARKETER').map(({ id, name }) => ({ id, name })),
       partners: referrers.filter((r) => r.kind === 'PARTNER').map(({ id, name }) => ({ id, name })),
-      canManageMarketers: actor.permissions.includes('admin.settings'),
+      // Who may add a marketer (ADR-163): the list's keeper, or whoever was given `crm.marketer.add`.
+      canManageMarketers: actor.permissions.includes('admin.settings') || actor.permissions.includes('crm.marketer.add'),
       canAddPartners: actor.permissions.includes('crm.lead.write'),
     };
   });
@@ -144,8 +145,10 @@ const crmRoutes: FastifyPluginAsync = async (app) => {
     const actor = actorFrom(req);
     const input = parse(createLeadReferrerSchema, req.body);
     // Marketers may be owed a commission, so the admin keeps their list; a partner company is a name.
-    const needed = input.kind === 'MARKETER' ? 'admin.settings' : 'crm.lead.write';
-    if (!actor.permissions.includes(needed as never)) throw forbidden(`افزودن ${input.kind === 'MARKETER' ? 'بازاریاب' : 'شرکت همکار'} به دسترسی «${needed}» نیاز دارد.`);
+    // ADR-163: adding one is also `crm.marketer.add`'s (the account team); editing or retiring one stays the admin's.
+    if (input.kind === 'MARKETER') {
+      if (!actor.permissions.includes('admin.settings') && !actor.permissions.includes('crm.marketer.add')) throw forbidden('افزودن بازاریاب به دسترسی «crm.marketer.add» یا «admin.settings» نیاز دارد.');
+    } else if (!actor.permissions.includes('crm.lead.write')) throw forbidden('افزودن شرکت همکار به دسترسی «crm.lead.write» نیاز دارد.');
     const name = referrerName(input.name);
     const exists = await prisma.leadReferrer.findFirst({ where: { organizationId: actor.organizationId, kind: input.kind, name } });
     if (exists) throw new AppError(409, 'REFERRER_EXISTS', `«${name}» پیش‌تر در فهرست هست${exists.isActive ? '' : ' (کنار گذاشته شده)'}.`, { id: exists.id });

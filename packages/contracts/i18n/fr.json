@@ -4280,5 +4280,11 @@
   "ظاهر تازهٔ یادداشت‌ها و پیگیری‌ها": "Nouvelle présentation des notes et des suivis",
   "جعبهٔ یادداشت ساده‌تر شد: متن، و زیر آن چهار ابزار کوچک برای فایل، نام بردن، مهلت و محرمانگی؛ هر انتخاب به شکل برچسبی کوچک دیده می‌شود و یادداشت‌ها مثل یک گفت‌وگو زیر هم می‌آیند.": "La zone de note est plus simple : le texte, puis quatre petits outils pour un fichier, une mention, une échéance et la confidentialité ; chaque choix apparaît comme une petite étiquette, et les notes se suivent comme une conversation.",
   "نوشتن @ فهرست همکاران را باز می‌کند و نام انتخاب‌شده در متن می‌نشیند؛ Ctrl+Enter یادداشت را ثبت می‌کند": "Taper @ ouvre la liste des collègues et insère le nom choisi dans le texte ; Ctrl+Entrée enregistre la note",
-  "صفحهٔ «پیگیری‌ها» با زبانه‌های وضعیت و فیلترهای جمع‌وجور": "La page Suivis avec des onglets de statut et des filtres compacts"
+  "صفحهٔ «پیگیری‌ها» با زبانه‌های وضعیت و فیلترهای جمع‌وجور": "La page Suivis avec des onglets de statut et des filtres compacts",
+  "افزودن بازاریاب تازه به فهرست بازاریابان": "Ajouter un nouvel apporteur d’affaires à la liste",
+  "افزودن بازاریاب به دسترسی «crm.marketer.add» یا «admin.settings» نیاز دارد.": "Ajouter un apporteur d’affaires nécessite l’autorisation « crm.marketer.add » ou « admin.settings ».",
+  "افزودن شرکت همکار به دسترسی «crm.lead.write» نیاز دارد.": "Ajouter une société partenaire nécessite l’autorisation « crm.lead.write ».",
+  "افزودن بازاریاب تازه برای همکاران اکانت": "Les collègues du compte peuvent ajouter un nouvel apporteur d’affaires",
+  "کارشناسان اکانت و امور مشتریان هنگام ثبت مشتری یا سرنخ تازه، اگر بازاریاب در فهرست نباشد، همان‌جا آن را می‌افزایند و انتخاب می‌کنند. ویرایش و کنار گذاشتن بازاریابان همچنان با مدیر سیستم است.": "Lors de l’enregistrement d’un nouveau client ou prospect, les chargés de compte et du service client ajoutent sur place un apporteur d’affaires absent de la liste et le choisissent. La modification et le retrait des apporteurs restent du ressort de l’administrateur système.",
+  "دکمهٔ «+ بازاریاب تازه» در ثبت مشتری و سرنخ برای کارشناسان اکانت و امور مشتریان": "Un bouton « + Nouvel apporteur d’affaires » à l’enregistrement d’un client ou prospect, pour les chargés de compte et du service client"
 }

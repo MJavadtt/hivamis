@@ -5143,3 +5143,22 @@ description of deadlines; it was not found in the docs, so this paragraph is the
 
 **Tests.** `115-note-follow-ups` covers mention, seen-time, confidential reading and its file, the notice without
 words, the deadline warning once and again after a move, done-marking rights, and the list's filters and export.
+
+## ADR-163 — The account team adds a new marketer where it registers a client
+
+**Date.** 2026-12-26. **Asked by.** The owner: «گزینه بازیاب تازه در صفحه ثبت مشتری تازه برای کارشناسان اکانت و
+کارشناسان امور مشتریان نمایش داده نشده، آنها باید بتوانند بازاریاب جدید اضافه کنند». On the server both job titles
+(«کارشناس اکانت», «کارشناس امور مشتریان») hold the role `ACCOUNT_EXEC`.
+
+**Decision.**
+- A new permission, `crm.marketer.add`, lets its holder add a marketer (`POST /lead-referrers` with kind MARKETER)
+  and shows «+ بازاریاب تازه» in the lead source picker and the form engine's marketer field. `admin.settings`
+  still allows it as before. Editing or retiring a marketer stays `admin.settings` only, since marketers may be owed
+  a commission and the administrator keeps that list. Permissions are now 146.
+- `ACCOUNT_EXEC` holds it by default; the full-access roles hold it as everything. The administrator can take it
+  from the role, or give it to another role, in the role editor; no role is named in the check.
+- It is split from `record.edit_all` (`SPLIT_PERMISSIONS`), so an account role grant saved before this change
+  gains it, and a grant saved after says exactly what the administrator chose.
+
+**Tests.** `027-lead-sources`: the account executive sees the option, adds a marketer (audited), cannot retire it;
+the sales representative is still refused.

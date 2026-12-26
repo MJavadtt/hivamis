@@ -676,7 +676,7 @@ export function EntitySelect({ entity, value, onChange }: { entity: string; valu
   return <div className="space-y-1.5"><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('جستجو…')} aria-label={tr('جستجو…')} />{select}{add}</div>;
 }
 
-/** Offered only to whom the server lets add one: a marketer by the list's keeper, a partner by any lead registrar. */
+/** Offered only to whom the server lets add one: a marketer by the list's keeper or the account team (ADR-163), a partner by any lead registrar. */
 function ReferrerAddInForm({ entity, onAdded }: { entity: 'marketer' | 'partner'; onAdded: (id: string) => void }) {
   const { data } = useSourceOptions();
   const may = entity === 'marketer' ? data?.canManageMarketers : data?.canAddPartners;

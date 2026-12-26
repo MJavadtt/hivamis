@@ -142,6 +142,18 @@ describe('Registering a lead', () => {
     expect(o).toMatchObject({ canManageMarketers: false, canAddPartners: true });
   });
 
+  it('lets the account team add a new marketer where it registers a client, but not edit or retire one (ADR-163)', async () => {
+    const account = await login('account@hiva.local');
+    expect(expectOk(await get('/leads/source-options', account), 'options').canManageMarketers).toBe(true);
+    const name = `بازاریاب اکانت ${Math.random().toString(36).slice(2, 7)}`;
+    const m = expectOk(await post('/lead-referrers', account, { kind: 'MARKETER', name, phone: '09121112233' }), 'add');
+    expect(m).toMatchObject({ kind: 'MARKETER', name, isActive: true });
+    expect((await patch(`/lead-referrers/${m.id}`, account, { isActive: false })).status).toBe(403);
+    expect((await post('/lead-referrers', T.sales, { kind: 'MARKETER', name: `${name} ۲` })).status).toBe(403);
+    const row = await prisma.auditEvent.findFirst({ where: { entityType: 'leadReferrer', entityId: m.id, action: 'CREATE' } });
+    expect(row).toBeTruthy();
+  });
+
   it('applies the same rules to the lead form of the form engine', async () => {
     const s = expectOk(await post('/forms/submissions', T.sales, {
       formCode: 'A01_LEAD', data: { name: 'سرنخ فرم', companyName: 'شرکت فرم', phone: '۰۹۳۵ ۲۲۲ ۳۳۴۴', source: 'SALES_TEAM', sourceUserId: ids['sales.manager'] },
